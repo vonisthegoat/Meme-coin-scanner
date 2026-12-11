@@ -2,7 +2,7 @@ name: scan
 
 "on":
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/5 * * * *"   # every 5 min; GitHub may delay or skip a slot
   workflow_dispatch:
 
 permissions:
@@ -22,21 +22,34 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
 
-      - run: pip install requests
+      - run: pip install -r requirements.txt
 
       - name: Run scanner
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
           DRY_RUN: ${{ vars.DRY_RUN }}
-          BUY_LINK_TEMPLATE: ${{ vars.BUY_LINK_TEMPLATE }}
-          AXIOM_REF_LINK: https://axiom.trade/@d2op
-          FOMO_REF_LINK: https://fomo.family/r/d2op
+          AXIOM_REF_LINK: ${{ vars.AXIOM_REF_LINK || 'https://axiom.trade/@d2op' }}
+          FOMO_REF_LINK: ${{ vars.FOMO_REF_LINK || 'https://fomo.family/r/d2op' }}
+          PHANTOM_REFERRAL_URL: ${{ vars.PHANTOM_REFERRAL_URL || 'https://phantom.com/r/devtrades09' }}
+          PHANTOM_ICON_EMOJI_ID: ${{ vars.PHANTOM_ICON_EMOJI_ID }}
+          AXIOM_ICON_EMOJI_ID: ${{ vars.AXIOM_ICON_EMOJI_ID }}
+          FOMO_ICON_EMOJI_ID: ${{ vars.FOMO_ICON_EMOJI_ID }}
+          FOLLOW_LEVELS: ${{ vars.FOLLOW_LEVELS }}
+          DEX_FALLBACK: ${{ vars.DEX_FALLBACK }}
+          DEX_FALLBACK_EMPTY_SCANS: ${{ vars.DEX_FALLBACK_EMPTY_SCANS }}
+          DEX_FALLBACK_CANDIDATES: ${{ vars.DEX_FALLBACK_CANDIDATES }}
+          WINS_CTA: "Join VIP 👑 https://t.me/+QFDj5yQOi14zOGI5"
         run: python scanner.py
 
       - name: Commit state.json
+        if: always()
         run: |
           if [ -z "$(git status --porcelain -- state.json)" ]; then
             echo "state unchanged"; exit 0

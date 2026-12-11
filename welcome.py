@@ -44,14 +44,14 @@ def vip_welcome():
         "Welcome to Meme Coin Lounge VIP 👑",
         "",
         "How to read an alert:",
-        "The first line is BUY WITH ONLY HALF YOUR MONEY. Size small.",
+        "Each alert says to buy with only half your money. Size small.",
         "Hold time on each alert is about 15–30 minutes.",
         "The confidence line is a score from the numbers. Higher is steadier. Lower is a quick trade.",
         "",
         "🚀 2x and 🚀 3x mean the market cap reached 2× or 3× the call. Each is sent once.",
         "⚠️ means the coin is down 50% from its high since the call. Take profit or get out.",
         "",
-        "Buttons: Chart opens DexScreener, Buy opens a swap for that coin, RugCheck opens the safety report, plus Trade on Axiom and Trade on Fomo (10% off fees).",
+        "Buttons: Buy on Phantom, Trade on Axiom, and Trade on FOMO are each their own row. Chart and RugCheck sit together under those.",
         "",
         links.trade_line(),
         "",
@@ -62,19 +62,19 @@ def vip_welcome():
 def free_keyboard():
     return {"inline_keyboard": [
         [{"text": "Join VIP 👑", "url": links.VIP_JOIN_URL}],
-        [
-            {"text": "🎁 Trade on Axiom", "url": links.axiom_url()},
-            {"text": "📱 Trade on Fomo (10% off fees)", "url": links.fomo_url()},
-        ],
+        [{"text": "👻 Buy on Phantom", "url": links.phantom_url()}],
+        [{"text": "⚡ Trade on Axiom", "url": links.axiom_url()}],
+        [{"text": "🚀 Trade on FOMO", "url": links.fomo_url()}],
         [{"text": "Track record", "url": links.PAGES_URL}],
     ]}
 
 
 def vip_keyboard():
-    return {"inline_keyboard": [[
-        {"text": "🎁 Trade on Axiom", "url": links.axiom_url()},
-        {"text": "📱 Trade on Fomo (10% off fees)", "url": links.fomo_url()},
-    ]]}
+    return {"inline_keyboard": [
+        [{"text": "👻 Buy on Phantom", "url": links.phantom_url()}],
+        [{"text": "⚡ Trade on Axiom", "url": links.axiom_url()}],
+        [{"text": "🚀 Trade on FOMO", "url": links.fomo_url()}],
+    ]}
 
 
 def _api(token, method, payload):
@@ -125,7 +125,10 @@ def main():
     if not token:
         log("TELEGRAM_BOT_TOKEN is not set (add it as a repo secret).")
         return 1
-    vip_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or links.VIP_CHAT_ID
+    vip_chat = links.vip_chat_id()
+    if not vip_chat:
+        log("TELEGRAM_CHAT_ID is not set (repository variable or secret).")
+        return 1
     failed = False
     for name, chat, text, kb in (
         ("free", links.FREE_CHAT_ID, free_welcome(), free_keyboard()),

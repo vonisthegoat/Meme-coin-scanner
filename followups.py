@@ -3,12 +3,14 @@
 Market caps come from DexScreener, plus a GeckoTerminal high when that price
 scale matches. No number is filled in.
 """
+import os
 import time
 from datetime import datetime, timezone
 
 import requests
 
 import links
+import templates
 
 DUMP_WINDOW = 72 * 3600
 TEASER_CAP = 6
@@ -40,16 +42,14 @@ def num(x):
         return None
 
 
+MILESTONE_MULT = (("2x", 2), ("3x", 3), ("5x", 5), ("10x", 10))
+
+
 def new_milestones(call_mc, reached_mc, already):
     if call_mc is None or call_mc <= 0 or reached_mc is None or reached_mc <= 0:
         return []
     sent = set(already or [])
-    out = []
-    if reached_mc >= 2 * call_mc and "2x" not in sent:
-        out.append("2x")
-    if reached_mc >= 3 * call_mc and "3x" not in sent:
-        out.append("3x")
-    return out
+    return [kind for kind, mult in MILESTONE_MULT if reached_mc >= mult * call_mc and kind not in sent]
 
 
 def dump_due(call_mc, peak_mc, current_mc, age_s, already):
@@ -89,10 +89,25 @@ def mark_teaser(state, now):
     state["free_teasers"] = {"utc_day": day, "count": count + 1}
 
 
-def milestone_text(sym, kind, call_mc, reached_mc):
-    return (
-        f"🚀 ${sym} just hit {kind} from our call "
-        f"({links.fmt_money(call_mc)} → {links.fmt_money(reached_mc)})"
+def _span(call_ts, now):
+    """Short honest age, without the word 'ago'."""
+    if not isinstance(call_ts, (int, float)) or now < call_ts:
+        return "just now"
+    mins = int((now - call_ts) // 60)
+    if mins < 1:
+        return "just now"
+    if mins < 120:
+        return f"{mins} minutes"
+    return f"{mins / 60:.1f} hours"
+
+
+def milestone_text(sym, kind, call_mc, reached_mc, call_ts, now):
+    pct = (reached_mc / call_mc - 1) * 100
+    span = _span(call_ts, now)
+    ago = span if span == "just now" else span + " ago"
+    return templates.MILESTONE_VIP.format(
+        sym=sym, kind=kind, pct=pct, ago=ago,
+        call_mc=links.fmt_money(call_mc), now_mc=links.fmt_money(reached_mc),
     )
 
 
@@ -100,30 +115,69 @@ def dump_text(sym):
     return f"⚠️ ${sym} down 50% from its high, take profit or get out"
 
 
-def reveal_text(sym, call_mc, reached_mc, call_ts, now):
-    mins = 0
-    if isinstance(call_ts, (int, float)) and now >= call_ts:
-        mins = int((now - call_ts) // 60)
-    return (
-        f"🔓 That VIP call just did 2x: ${sym} {links.fmt_money(call_mc)} → {links.fmt_money(reached_mc)}. "
-        f"VIP had it {mins} minutes before this post. Join VIP 👑 to get the next one early"
+def reveal_text(sym, kind, call_mc, reached_mc, call_ts, now):
+    pct = (reached_mc / call_mc - 1) * 100
+    ago = _span(call_ts, now)
+    return templates.MILESTONE_FREE.format(
+        kind=kind, sym=sym, pct=pct, ago=ago,
+        call_mc=links.fmt_money(call_mc), now_mc=links.fmt_money(reached_mc),
     )
 
 
-def teaser_body():
-    return TEASER_TEXT + "\n" + links.join_cta()
+def mc_bucket(mc):
+    if mc is None or mc <= 0:
+        return "not measured"
+    if mc < 50_000:
+        return "under $50K"
+    if mc < 150_000:
+        return "$50–150K"
+    if mc < 500_000:
+        return "$150–500K"
+    if mc < 1_500_000:
+        return "$500K–$1.5M"
+    return "over $1.5M"
+
+
+def teaser_body(hint=None):
+    hint = hint or {}
+    chain = str(hint.get("chain") or "Solana")
+    if chain.lower() == "solana":
+        chain = "Solana"
+    elif chain.lower() == "robinhood":
+        chain = "Robinhood"
+    ago = "just now"
+    called = hint.get("called_ts")
+    if isinstance(called, (int, float)):
+        ago = _span(called, time.time())
+    score = hint.get("score")
+    score_bit = f" (RugCheck {score:g})" if isinstance(score, (int, float)) else ""
+    return templates.TEASER.format(
+        chain=chain, ago=ago, score=score_bit, bucket=mc_bucket(hint.get("mc")), cta=links.join_cta(),
+    )
 
 
 def reveal_keyboard(chart_url):
     row = []
     if chart_url:
-        row.append({"text": "Chart", "url": chart_url})
+        row.append({"text": "📊 Chart", "url": chart_url})
     row.append({"text": "Join VIP 👑", "url": links.VIP_JOIN_URL})
-    return {"inline_keyboard": [row]}
+    return {"inline_keyboard": [row, [links.share_button()]]}
 
 
 def join_keyboard():
-    return {"inline_keyboard": [[{"text": "Join VIP 👑", "url": links.VIP_JOIN_URL}]]}
+    return {"inline_keyboard": [
+        [{"text": "Join VIP 👑", "url": links.VIP_JOIN_URL}],
+        [links.share_button()],
+    ]}
+
+
+def _revealed(rec, kind):
+    rev = rec.get("free_reveals")
+    if isinstance(rev, dict) and kind in rev:
+        return True
+    if kind == "2x" and rec.get("free_revealed") and not isinstance(rev, dict):
+        return True
+    return False
 
 
 def plan(rec, current_mc, reached_mc, now):
@@ -140,20 +194,40 @@ def plan(rec, current_mc, reached_mc, now):
     chart = rec.get("pair_url")
     out = []
     already = rec.get("milestones") or {}
-    for kind in new_milestones(call_mc, reached_mc, already):
+    fresh = new_milestones(call_mc, reached_mc, already)
+    for kind in fresh:
         out.append({
             "channel": "vip",
             "kind": kind,
-            "text": milestone_text(sym, kind, call_mc, reached_mc),
+            "text": milestone_text(sym, kind, call_mc, reached_mc, ts, now),
             "markup": links.vip_keyboard(rec.get("ca") or "", chart),
         })
-    if reached_mc >= 2 * call_mc and not rec.get("free_revealed"):
-        out.append({
-            "channel": "free",
-            "kind": "reveal",
-            "text": reveal_text(sym, call_mc, reached_mc, ts, now) + "\n" + links.join_cta(),
-            "markup": reveal_keyboard(chart),
-        })
+        if not _revealed(rec, kind):
+            out.append({
+                "channel": "free",
+                "kind": "reveal",
+                "milestone": kind,
+                "text": reveal_text(sym, kind, call_mc, reached_mc, ts, now) + "\n" + links.join_cta(),
+                "markup": reveal_keyboard(chart),
+            })
+    if os.environ.get("FOLLOW_LEVELS", "").strip() == "1":
+        gain = (current_mc - call_mc) / call_mc
+        if gain >= templates.TP_GAIN and not rec.get("tp_sent"):
+            out.append({
+                "channel": "vip", "kind": "tp",
+                "text": templates.TP_TEXT.format(
+                    sym=sym, pct=gain * 100, call_mc=links.fmt_money(call_mc), now_mc=links.fmt_money(current_mc),
+                ),
+                "markup": links.vip_keyboard(rec.get("ca") or "", chart),
+            })
+        if gain <= templates.STOP_LOSS and not rec.get("stop_sent"):
+            out.append({
+                "channel": "vip", "kind": "stop",
+                "text": templates.STOP_TEXT.format(
+                    sym=sym, pct=gain * 100, call_mc=links.fmt_money(call_mc), now_mc=links.fmt_money(current_mc),
+                ),
+                "markup": links.vip_keyboard(rec.get("ca") or "", chart),
+            })
     if dump_due(call_mc, reached_mc, current_mc, now - ts, bool(rec.get("dump_sent"))):
         out.append({
             "channel": "vip",
@@ -280,12 +354,12 @@ def _sync(state, ca, **fields):
             rec.update(fields)
 
 
-def maybe_teaser(state, token, dry_run, now=None):
+def maybe_teaser(state, token, dry_run, now=None, hint=None):
     now = time.time() if now is None else now
     if not teaser_allowed(state, now):
         log("free teaser skipped (6/day cap)")
         return
-    text = teaser_body()
+    text = teaser_body(hint)
     if dry_run or not token:
         print("\n----- would teaser FREE -----\n" + text + "\n----------------------------\n")
         return
@@ -344,14 +418,25 @@ def run(state, token, dry_run, vip_chat, now=None, deadline=None):
             log(f"{item['kind']} {rec.get('sym')}: {msg}")
             if not ok:
                 continue
-            if item["kind"] in ("2x", "3x"):
+            if item["kind"] in ("2x", "3x", "5x", "10x"):
                 ms = dict(rec.get("milestones") or {})
                 ms[item["kind"]] = now
                 _sync(state, ca, milestones=ms)
                 rec["milestones"] = ms
             elif item["kind"] == "reveal":
-                _sync(state, ca, free_revealed=now)
+                reveals = dict(rec.get("free_reveals") or {})
+                if isinstance(rec.get("free_revealed"), (int, float)) and "2x" not in reveals:
+                    reveals["2x"] = rec["free_revealed"]
+                reveals[item.get("milestone") or "2x"] = now
+                _sync(state, ca, free_reveals=reveals, free_revealed=now)
+                rec["free_reveals"] = reveals
                 rec["free_revealed"] = now
+            elif item["kind"] == "tp":
+                _sync(state, ca, tp_sent=now)
+                rec["tp_sent"] = now
+            elif item["kind"] == "stop":
+                _sync(state, ca, stop_sent=now)
+                rec["stop_sent"] = now
             elif item["kind"] == "dump":
                 _sync(state, ca, dump_sent=now)
                 rec["dump_sent"] = now

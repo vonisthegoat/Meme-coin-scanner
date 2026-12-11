@@ -556,7 +556,15 @@ def post_video(path, caption, token, chat_id):
             with open(path, "rb") as f:
                 r = SESSION.post(
                     url,
-                    data={"chat_id": chat_id, "caption": caption, "supports_streaming": "true"},
+                    data={
+                        "chat_id": chat_id,
+                        "caption": caption,
+                        "supports_streaming": "true",
+                        "reply_markup": json.dumps({"inline_keyboard": [
+                            [{"text": "Join VIP 👑", "url": links.VIP_JOIN_URL}],
+                            [links.share_button()],
+                        ]}),
+                    },
                     files={"video": ("win.mp4", f, "video/mp4")},
                     timeout=90,
                 )

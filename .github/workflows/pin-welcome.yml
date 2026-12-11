@@ -17,12 +17,12 @@ jobs:
         with:
           python-version: "3.11"
 
-      - run: pip install requests
+      - run: pip install -r requirements.txt
 
       - name: Pin welcome
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID }}
           WINS_CTA: "Join VIP 👑 https://t.me/+QFDj5yQOi14zOGI5"
           AXIOM_REF_LINK: https://axiom.trade/@d2op
           FOMO_REF_LINK: https://fomo.family/r/d2op
