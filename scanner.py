@@ -16,9 +16,6 @@ Env vars:
   FOMO_REF_LINK       optional override of the Fomo referral button
   PHANTOM_REFERRAL_URL  optional override of the Phantom buy button (default is the public referral link)
   PHANTOM_REFERRAL_ID   optional username; used only when PHANTOM_REFERRAL_URL is empty
-  HEARTBEAT           "1" = post a status ping (off unless set)
-  HEARTBEAT_MINUTES   gap between pings, default 360, minimum 5
-  REPLY_START         "1" = answer private /start messages (off unless set)
   STATE_PATH          optional, default state.json next to this file
 """
 import base64
@@ -32,9 +29,9 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-import community
 import followups
 import links
+import templates
 
 # ============================ THRESHOLDS (edit these) ============================
 MC_MIN = 20_000              # market cap range, USD
@@ -811,111 +808,67 @@ def alert_variant(ca, n):
 
 
 def build_alert(m, info):
-    """Conversational caption. Confidence % and the 15–30 min hold are unchanged."""
+    """Same sections as the live VIP alerts, with warmer lines. % and hold time are unchanged."""
     name = html_escape(m["name"])
     sym = html_escape(str(m["sym"]).lstrip("$"))
     v = alert_variant(m.get("ca"), 3)
     ratio = m["b1"] / max(m["s1"], 1)
-    why = f"Up {m['h1']:+.0f}% on the hour. Buys {int(m['b1'])}, sells {int(m['s1'])} ({ratio:.1f}x)."
+    why = f"1h {m['h1']:+.0f}%, buys {int(m['b1'])} / sells {int(m['s1'])} ({ratio:.1f}x)"
     if m.get("buy_usd") is not None and m.get("sell_usd") is not None:
-        why += f" Recent buys ${m['buy_usd']:,.0f}, sells ${m['sell_usd']:,.0f}."
+        why += f", recent buy volume ${m['buy_usd']:,.0f} vs sell ${m['sell_usd']:,.0f}"
+    whys = tuple(s.format(why=why) for s in templates.WHY)
     conf = confidence(m, info)
-    openers = (
-        "🚨 <b>Hey, quick one</b>",
-        "🚨 <b>Alright, look at this</b>",
-        "🚨 <b>This just cleared the checks</b>",
-    )
-    sizes = (
-        "Only put in half of what you were about to.",
-        "Half size on this. Don't get cute.",
-        "If you take it, use half the size you had in mind.",
-    )
-    takes = (
-        "I'd skim some around +30–60%, and most of it if it actually doubles.",
-        "Take profit around +30–60%. If it runs to +100%, sell most.",
-        "Pay yourself around +30–60%. A real runner, I'm out of most by +100%.",
-    )
-    stops = (
-        "If it's down about 25%, I'm out.",
-        "Stop is about -25% for me.",
-        "Down about 25% and I'd cut it.",
-    )
-    holds = (
-        "I'd give it about 15–30 minutes.",
-        "The hold I'm using is about 15–30 minutes.",
-        "Check back in about 15–30 minutes.",
-    )
     if conf >= 50:
-        feels = (
-            f"I'm {conf}% sure this coin is a longer hold.",
-            f"I'm {conf}% sure this one can be held longer than a quick flip.",
-            f"Longer hold, not a scalp. I'm {conf}% sure.",
-        )
+        longs = tuple(s.format(conf=conf) for s in templates.LONG_STEADY)
     else:
-        feels = (
-            f"I'm only {conf}% sure, so I'd treat this as a quick trade.",
-            f"This feels like a quick trade. I'm {conf}% sure.",
-            f"I wouldn't sit in it. I'm {conf}% sure, so in and out.",
-        )
-    dex_notes = (
-        "I didn't see this on X. DexScreener is where it turned up.",
-        "This one came from the DexScreener scan, not from a tweet.",
-        "Heads up, this is a DexScreener find, not an X post.",
-    )
-    lines = [
-        openers[v],
-        "It passed the safety checks. Still a meme coin.",
-        "",
-        f"🪙 <b>{name}</b>",
-        f"${sym}",
-    ]
+        longs = tuple(s.format(conf=conf) for s in templates.LONG_QUICK)
+    tweet = safe_href(m.get("tweet_url"))
     if m.get("source") == "dexscreener":
-        lines += ["", dex_notes[v]]
-    lines += [
+        source = templates.DEX_SOURCE[v]
+    elif tweet:
+        source = f'Source: <a href="{tweet}">the X post</a>'
+    else:
+        source = "Source: X search"
+    mint_freeze = "off" if info["mint_off"] and info["freeze_off"] else "ON"
+    score = info.get("score")
+    rug_bit = f", RugCheck {score}" if isinstance(score, (int, float)) else ""
+    lines = [
+        templates.HALF,
+        templates.AUTO,
         "",
-        "📋 <b>Contract</b>",
-        "Tap to copy",
+        f"🪙 <b>{name}</b> (${sym})",
+        "CA (tap to copy)",
         f"<code>{html_escape(m['ca'])}</code>",
         "",
-        "📊 <b>Where it sits</b>",
+        source,
+        f"Why it's moving: {html_escape(whys[v])}",
+        "",
+        f"MC: {fmt_money(m['mc'])} | Liquidity: {fmt_money(m['liq'])} | Age: {fmt_age(m['age_min'])}",
     ]
     if m.get("price"):
-        lines.append(f"Price  ·  {fmt_price(m['price'])}")
-    lines.append(f"Market cap  ·  {fmt_money(m['mc'])}")
-    lines.append(f"Liquidity  ·  {fmt_money(m['liq'])}")
+        lines.append(f"Price: {fmt_price(m['price'])}")
     if m.get("vol1h") is not None:
-        lines.append(f"Volume 1h  ·  {fmt_stat_money(m['vol1h'])}")
+        lines.append(f"Volume 1h: {fmt_stat_money(m['vol1h'])}")
     holders = info.get("holders")
     if isinstance(holders, (int, float)):
-        lines.append(f"Holders  ·  {int(holders):,}")
-    if m.get("age_min") is not None:
-        lines.append(f"Age  ·  {fmt_age(m['age_min'])}")
-    mint_freeze = "off" if info["mint_off"] and info["freeze_off"] else "ON"
+        lines.append(f"Holders: {int(holders):,}")
     lines += [
         "",
         "🛡️ <b>Safety</b>",
-        f"Dev  ·  {info['creator_pct']:.1f}%",
-        f"Insiders  ·  {info['insiders']:.1f}%",
-        f"Top wallet  ·  {info['top_wallet']:.1f}%",
-        f"Top 10  ·  {info['top10']:.1f}%",
-        f"Mint / freeze  ·  {mint_freeze}",
-        f"LP  ·  {html_escape(info['lp'])}",
+        f"Dev {info['creator_pct']:.1f}%",
+        f"Insiders {info['insiders']:.1f}%",
+        "Bundle: none detected",
+        f"Biggest wallet {info['top_wallet']:.1f}%",
+        f"Top 10 {info['top10']:.1f}%",
+        f"Mint/freeze {mint_freeze}",
+        f"LP {html_escape(info['lp'])}{rug_bit}",
         "",
-        "📈 <b>Why it's moving</b>",
-        html_escape(why),
-    ]
-    tweet = safe_href(m.get("tweet_url"))
-    if tweet:
-        lines += ["", "📡 <b>The post</b>", f'<a href="{tweet}">Here it is on X</a>']
-    lines += [
+        templates.TAKE_PROFIT,
+        templates.STOP,
+        templates.HOLD,
+        longs[v],
         "",
-        takes[v],
-        stops[v],
-        holds[v],
-        feels[v],
-        "",
-        sizes[v],
-        "Not financial advice, DYOR.",
+        templates.NFA,
     ]
     return "\n".join(lines)
 
@@ -1008,7 +961,10 @@ def _tg_send(token, method, payload):
                 continue
             if r.status_code == 200 and r.json().get("ok"):
                 return True, "sent"
-            return False, f"Telegram HTTP {r.status_code}: {redact(r.text[:150], token)}"
+            note = redact(r.text[:150], token)
+            if r.status_code in (400, 403):
+                note = "bot is not an admin of that chat, or it cannot post there. " + note
+            return False, f"Telegram HTTP {r.status_code}: {note}"
         except requests.RequestException:
             err = "RequestException"  # the exception text contains the request URL
             time.sleep(2)
@@ -1036,7 +992,10 @@ def _tg_send_photo_file(token, chat_id, text, reply_markup, path):
                 continue
             if r.status_code == 200 and r.json().get("ok"):
                 return True, "sent"
-            return False, f"Telegram HTTP {r.status_code}: {redact(r.text[:150], token)}"
+            note = redact(r.text[:150], token)
+            if r.status_code in (400, 403):
+                note = "bot is not an admin of that chat, or it cannot post there. " + note
+            return False, f"Telegram HTTP {r.status_code}: {note}"
         except requests.RequestException:
             err = "RequestException"
             time.sleep(2)
@@ -1063,16 +1022,6 @@ def post_telegram(text, token, chat_id, reply_markup=None, photo_url=None, photo
     return _tg_send(token, method, payload)
 
 
-# ------------------------------------------------------------------ optional telegram extras
-START_TEXT = "\n".join([
-    "👋 Scanner bot is on.",
-    "",
-    "Every 5 minutes it reads public X posts and Solana market data.",
-    "A coin is posted only when the safety checks pass.",
-    "Alerts are automated. Not financial advice.",
-    "",
-    "Size small: buy with only half your money.",
-])
 
 
 def dex_fallback_enabled():
@@ -1270,8 +1219,6 @@ def deliver_alert(state, token, chat_id, m, info):
         except Exception as e:
             log("banner skipped:", type(e).__name__)
             photo_path = None
-    meta = {"ca": m["ca"], "name": m.get("name"), "sym": m.get("sym"), "photo": logo,
-            "chart": m.get("url") or "", "tweet": m.get("tweet_url") or ""}
     if DRY_RUN:
         print("\n----- DRY RUN: would post to Telegram -----\n" + text)
         print("photo:", logo or "branded banner (no logo from DexScreener)")
@@ -1282,8 +1229,6 @@ def deliver_alert(state, token, chat_id, m, info):
                 os.remove(photo_path)
             except OSError:
                 pass
-        if community.consider_free_share(state, text, meta):
-            log(f"queued free share for {m.get('sym')} in {community.free_delay_minutes()} min")
         _remember_call(state, m)
         return True
     try:
@@ -1298,10 +1243,13 @@ def deliver_alert(state, token, chat_id, m, info):
     if not ok:
         return False
     _remember_call(state, m)
-    if community.consider_free_share(state, text, meta):
-        log(f"queued free share for {m.get('sym')} in {community.free_delay_minutes()} min")
     try:
-        followups.maybe_teaser(state, token, DRY_RUN)
+        followups.maybe_teaser(state, token, DRY_RUN, hint={
+            "chain": m.get("chain") or "solana",
+            "mc": m.get("mc"),
+            "score": info.get("score"),
+            "called_ts": time.time(),
+        })
     except Exception as e:
         log("teaser error:", redact(f"{type(e).__name__}: {e}", token))
     return True
@@ -1389,217 +1337,11 @@ def run_dex_fallback(state, token, chat_id):
     return 0
 
 
-def heartbeat_minutes():
-    raw = os.environ.get("HEARTBEAT_MINUTES", "").strip()
-    try:
-        n = int(raw)
-    except ValueError:
-        n = 360
-    return max(5, n)
-
-
-def heartbeat_text(checked=None):
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    lines = [
-        "🟢 <b>Scanner is live</b>",
-        "",
-        f"The scheduled check just ran ({stamp}).",
-    ]
-    if isinstance(checked, int):
-        lines.append(f"Coins checked this run: {checked}.")
-    lines += ["This is a status ping, not a coin call.", "Not financial advice."]
-    return "\n".join(lines)
-
-
-def maybe_heartbeat(state, token, chat_id, checked=None):
-    """Off unless HEARTBEAT=1. This is the only live-status post."""
-    if os.environ.get("HEARTBEAT", "").strip() != "1":
-        return
-    last = state.get("heartbeat_ts")
-    gap = heartbeat_minutes() * 60
-    if isinstance(last, (int, float)) and time.time() - last < gap:
-        return
-    text = heartbeat_text(checked)
-    if DRY_RUN or not token or not chat_id:
-        print("\n----- HEARTBEAT (not sent) -----\n" + text + "\n-------------------------------\n")
-        return
-    ok, msg = post_telegram(text, token, chat_id)
-    log("heartbeat:", msg)
-    if ok:
-        state["heartbeat_ts"] = time.time()
-
-
-def reply_starts(state, token):
-    """Off unless REPLY_START=1. Answers private /start only. Does not invent stats."""
-    if os.environ.get("REPLY_START", "").strip() != "1":
-        return
-    if DRY_RUN or not token:
-        log("start replies skipped (need a live token and REPLY_START=1)")
-        return
-    params = {"timeout": 0, "allowed_updates": json.dumps(["message"])}
-    offset = state.get("tg_update_offset")
-    if isinstance(offset, int):
-        params["offset"] = offset
-    url = f"https://api.telegram.org/bot{token}/getUpdates"
-    try:
-        r = SESSION.get(url, params=params, timeout=15)
-    except requests.RequestException:
-        log("start replies skipped: RequestException")
-        return
-    try:
-        body = r.json()
-    except ValueError:
-        log("start replies skipped: bad json")
-        return
-    if r.status_code != 200 or not body.get("ok"):
-        log("start replies skipped:", f"HTTP {r.status_code}")
-        return
-    next_offset = offset if isinstance(offset, int) else None
-    for upd in body.get("result") or []:
-        if not isinstance(upd, dict):
-            continue
-        uid = upd.get("update_id")
-        if isinstance(uid, int):
-            next_offset = uid + 1
-        msg = upd.get("message") or {}
-        chat = msg.get("chat") or {}
-        text = str(msg.get("text") or "").strip()
-        if chat.get("type") != "private" or not text.startswith("/start"):
-            continue
-        ok, note = post_telegram(START_TEXT, token, chat.get("id"))
-        log("start reply:", note)
-        if not ok:
-            # Retry this update next run instead of skipping it or repeating earlier replies.
-            next_offset = uid if isinstance(uid, int) else offset
-            break
-    if isinstance(next_offset, int):
-        state["tg_update_offset"] = next_offset
-
-
 def persist(state, token, chat_id, checked=None):
-    try:
-        maybe_heartbeat(state, token, chat_id, checked)
-    except Exception as e:
-        log("heartbeat error:", redact(f"{type(e).__name__}: {e}", token))
     if not DRY_RUN or os.environ.get("STATE_PATH"):
         save_state(state)
+    log(f"heartbeat: ok checked={checked if checked is not None else '?'}")
 
-
-def flush_free_queue(state, token):
-    chat = links.free_chat_id()
-    for item in community.pop_due_free(state):
-        text = community.free_caption(item)
-        kb = community.free_keyboard(item)
-        logo = item.get("photo") if isinstance(item.get("photo"), str) and item["photo"].startswith("https://") else ""
-        photo_path = None
-        if not logo:
-            try:
-                fd, photo_path = tempfile.mkstemp(suffix=".png", prefix="free-")
-                os.close(fd)
-                render_banner({"name": item.get("name") or "Coin", "sym": item.get("sym") or "?"}, photo_path)
-            except Exception as e:
-                log("free banner skipped:", type(e).__name__)
-                photo_path = None
-        if DRY_RUN or not token or not chat:
-            print("\n----- FREE DELAYED (not sent) -----\n" + text + "\n")
-            if photo_path:
-                try:
-                    os.remove(photo_path)
-                except OSError:
-                    pass
-            continue
-        try:
-            ok, msg = post_telegram(text, token, chat, kb, logo, photo_path)
-        finally:
-            if photo_path:
-                try:
-                    os.remove(photo_path)
-                except OSError:
-                    pass
-        log("free delayed", item.get("sym"), msg)
-        if not ok:
-            community.requeue_free(state, item)
-
-
-def _latest_mc(rows):
-    found = {}
-    by_chain = {}
-    for r in rows:
-        by_chain.setdefault(r.get("chain") or "solana", []).append(r["ca"])
-    for chain, cas in by_chain.items():
-        for i in range(0, len(cas), 30):
-            chunk = cas[i:i + 30]
-            d, _e = get_json("https://api.dexscreener.com/tokens/v1/" + chain + "/" + ",".join(chunk), tries=2)
-            if not isinstance(d, list):
-                continue
-            for p in d:
-                if not isinstance(p, dict):
-                    continue
-                addr = (p.get("baseToken") or {}).get("address")
-                mc = num(p.get("marketCap") or p.get("fdv"), None)
-                if addr and mc and mc > 0:
-                    found[addr] = mc
-                    found[addr.lower()] = mc
-            time.sleep(0.2)
-    return found
-
-
-def maybe_daily_recap(state, token, chat_id):
-    if not community.recap_due(state):
-        return
-    now = time.time()
-    rows = community.calls_since(state, now - 86400, now)
-    mcs = _latest_mc(rows) if rows else {}
-    for r in rows:
-        cur = mcs.get(r["ca"]) or mcs.get(str(r["ca"]).lower())
-        if cur:
-            r["current_mc"] = cur
-            r["pct"] = (cur - r["mc"]) / r["mc"] * 100.0
-        else:
-            r["pct"] = None
-    text = community.recap_text(rows)
-    if not text:
-        community.mark_recap(state)
-        log("daily recap: no calls in the last 24h")
-        return
-    chats = []
-    if chat_id:
-        chats.append(chat_id)
-    free = links.free_chat_id()
-    if free and free not in chats:
-        chats.append(free)
-    if DRY_RUN or not token:
-        print("\n----- DAILY RECAP (not sent) -----\n" + text + "\n")
-        return
-    sent = False
-    for chat in chats:
-        ok, msg = post_telegram(text, token, chat)
-        log("daily recap:", msg)
-        sent = sent or ok
-    if sent:
-        community.mark_recap(state)
-
-
-def maybe_poll(state, token, chat_id):
-    if not community.poll_due(state) or not chat_id:
-        return
-    if DRY_RUN or not token:
-        log("poll skipped (off, or dry run)")
-        return
-    url = f"https://api.telegram.org/bot{token}/sendPoll"
-    try:
-        r = SESSION.post(url, json={
-            "chat_id": chat_id,
-            "question": community.POLL_QUESTION,
-            "options": community.POLL_OPTIONS,
-            "is_anonymous": True,
-        }, timeout=20)
-        ok = r.status_code == 200 and r.json().get("ok")
-    except requests.RequestException:
-        ok = False
-    log("poll:", "sent" if ok else "not sent")
-    if ok:
-        community.mark_poll(state)
 
 
 # ------------------------------------------------------------------ main
@@ -1614,10 +1356,6 @@ def main():
         return 1
     log(f"start | DRY_RUN={DRY_RUN} | chat={'set' if chat_id else 'unset'}")
     state = load_state()
-    try:
-        reply_starts(state, token)
-    except Exception as e:
-        log("start reply error:", redact(f"{type(e).__name__}: {e}", token))
     try:
         followups.run(state, token, DRY_RUN, chat_id)
     except Exception as e:
@@ -1723,18 +1461,6 @@ def main():
                 log("dex fallback error:", redact(f"{type(e).__name__}: {e}", token))
             state["x_empty_streak"] = 0
             log("DexScreener fallback done, streak reset")
-    try:
-        flush_free_queue(state, token)
-    except Exception as e:
-        log("free queue error:", redact(f"{type(e).__name__}: {e}", token))
-    try:
-        maybe_daily_recap(state, token, chat_id)
-    except Exception as e:
-        log("daily recap error:", redact(f"{type(e).__name__}: {e}", token))
-    try:
-        maybe_poll(state, token, chat_id)
-    except Exception as e:
-        log("poll error:", redact(f"{type(e).__name__}: {e}", token))
     log("summary:", json.dumps(summary), "| http:", json.dumps(STATS))
     persist(state, token, chat_id, summary.get("candidates"))
     return 0
@@ -1745,5 +1471,5 @@ if __name__ == "__main__":
         sys.exit(main())
     except Exception as e:  # never leak a token through a traceback; keep the job green so state is still committed
         tok = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-        log("unexpected error:", redact(f"{type(e).__name__}: {e}", tok))
-        sys.exit(0)
+        log("heartbeat: FAIL", redact(f"{type(e).__name__}: {e}", tok))
+        sys.exit(1)

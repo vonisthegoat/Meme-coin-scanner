@@ -1,5 +1,8 @@
 """Public links. The VIP join URL is fixed; nothing else is an invite."""
 import os
+from urllib.parse import quote
+
+import templates
 
 VIP_JOIN_URL = "https://t.me/+QFDj5yQOi14zOGI5"
 JOIN_CTA = "Join VIP 👑 https://t.me/+QFDj5yQOi14zOGI5"
@@ -64,18 +67,8 @@ def trade_line():
 
 
 def vip_chat_id():
-    """Paid group. TELEGRAM_PAID_CHAT_ID wins, then TELEGRAM_CHAT_ID. No built-in id."""
-    return os.environ.get("TELEGRAM_PAID_CHAT_ID", "").strip() or os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-
-
-def free_chat_id():
-    """Free group. Defaults to the public @MemeCoinLoungeFree channel."""
-    return os.environ.get("TELEGRAM_FREE_CHAT_ID", "").strip() or FREE_CHAT_ID
-
-
-def paid_join_url():
-    """Join Paid button. Override with PAID_JOIN_URL. Default is the VIP invite already in the repo."""
-    return os.environ.get("PAID_JOIN_URL", "").strip() or VIP_JOIN_URL
+    """Paid VIP channel. No chat id is built into the code."""
+    return os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 
 
 def fmt_money(x):
@@ -89,7 +82,7 @@ def vip_keyboard(ca, chart_url=None, tweet_url=None):
     if ax:
         rows.append([{"text": "⚡ Trade on Axiom", "url": ax}])
     if fo:
-        rows.append([{"text": "🚀 Trade on FOMO", "url": fo}])
+        rows.append([{"text": "🚀 Trade on Fomo (10% off fees)", "url": fo}])
     tools = []
     if chart_url:
         tools.append({"text": "📊 Chart", "url": chart_url})
@@ -97,4 +90,23 @@ def vip_keyboard(ca, chart_url=None, tweet_url=None):
     rows.append(tools)
     if isinstance(tweet_url, str) and tweet_url.startswith("https://"):
         rows.append([{"text": "↗ Source", "url": tweet_url}])
+    rows.append([share_button()])
     return {"inline_keyboard": rows}
+
+
+def share_url():
+    """Telegram's share sheet, pointed at the free channel."""
+    return (
+        "https://t.me/share/url?url="
+        + quote(templates.FREE_CHANNEL_URL, safe="")
+        + "&text="
+        + quote(templates.SHARE_TEXT, safe="")
+    )
+
+
+def share_button():
+    return {"text": "📤 Share", "url": share_url()}
+
+
+def share_keyboard():
+    return {"inline_keyboard": [[share_button()]]}

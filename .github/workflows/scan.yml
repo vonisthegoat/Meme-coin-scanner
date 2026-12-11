@@ -38,17 +38,7 @@ jobs:
           AXIOM_REF_LINK: ${{ vars.AXIOM_REF_LINK || 'https://axiom.trade/@d2op' }}
           FOMO_REF_LINK: ${{ vars.FOMO_REF_LINK || 'https://fomo.family/r/d2op' }}
           PHANTOM_REFERRAL_URL: ${{ vars.PHANTOM_REFERRAL_URL || 'https://phantom.com/r/devtrades09' }}
-          HEARTBEAT: ${{ vars.HEARTBEAT }}
-          HEARTBEAT_MINUTES: ${{ vars.HEARTBEAT_MINUTES }}
-          REPLY_START: ${{ vars.REPLY_START }}
-          TELEGRAM_FREE_CHAT_ID: ${{ vars.TELEGRAM_FREE_CHAT_ID }}
-          TELEGRAM_PAID_CHAT_ID: ${{ vars.TELEGRAM_PAID_CHAT_ID }}
-          PAID_JOIN_URL: ${{ vars.PAID_JOIN_URL }}
-          FREE_ALERT_EVERY: ${{ vars.FREE_ALERT_EVERY }}
-          FREE_ALERT_DELAY_MINUTES: ${{ vars.FREE_ALERT_DELAY_MINUTES }}
-          DAILY_RECAP: ${{ vars.DAILY_RECAP }}
-          DAILY_RECAP_HOUR: ${{ vars.DAILY_RECAP_HOUR }}
-          POLL: ${{ vars.POLL }}
+          FOLLOW_LEVELS: ${{ vars.FOLLOW_LEVELS }}
           DEX_FALLBACK: ${{ vars.DEX_FALLBACK }}
           DEX_FALLBACK_EMPTY_SCANS: ${{ vars.DEX_FALLBACK_EMPTY_SCANS }}
           DEX_FALLBACK_CANDIDATES: ${{ vars.DEX_FALLBACK_CANDIDATES }}

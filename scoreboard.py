@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import requests
 
 import links
+import templates
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE_PATH = os.environ.get("STATE_PATH") or os.path.join(HERE, "state.json")
@@ -135,7 +136,7 @@ def _line(sym, mc, other, mult):
     return f"${sym} {(mult - 1) * 100:+.0f}% ({links.fmt_money(mc)} → {links.fmt_money(other)})"
 
 
-def vip_text(summary, kind, start, end):
+def vip_text(summary, kind, start, end, all_rows=None):
     if summary["n"] == 0:
         return None
     title = "Weekly scoreboard" if kind == "weekly" else "Monthly scoreboard"
@@ -158,18 +159,48 @@ def vip_text(summary, kind, start, end):
         lines.append("Worst: " + _line(w["sym"], w["mc"], w["worst_mc"], w["worst_mult"]))
     else:
         lines.append("Worst: not measured yet")
+    lines += all_time_lines(all_rows or [])
     lines += ["", "Not financial advice.", links.trade_line()]
     return "\n".join(lines)
 
 
-def free_text(summary, kind, start, end):
-    if summary["n"] == 0 or not summary["wins"]:
+def all_time_lines(rows):
+    """Honest lifetime stats. Unmeasured calls are counted, not given a made-up percent."""
+    if not rows:
+        return []
+    measured = [r for r in rows if r.get("best_mc")]
+    hits = [r for r in measured if r["best_mc"] >= 2 * r["mc"]]
+    lines = ["", templates.ALL_TIME_TITLE, f"Calls: {len(rows)}"]
+    if not measured:
+        lines.append("Win rate: not measured yet")
+        return lines
+    pct = round(100 * len(hits) / len(measured))
+    lines.append(f"Hit 2x: {len(hits)} of {len(measured)} measured ({pct}%)")
+    missing = len(rows) - len(measured)
+    if missing:
+        lines.append(f"{missing} not measured yet")
+    best = sorted(measured, key=lambda r: -r["best_mc"] / r["mc"])[:3]
+    for r in best:
+        mult = r["best_mc"] / r["mc"]
+        lines.append("Best: " + _line(r["sym"], r["mc"], r["best_mc"], mult))
+    return lines
+
+
+def free_text(summary, kind, start, end, all_rows=None):
+    lines = []
+    if summary["n"] and summary["wins"]:
+        title = "Weekly wins" if kind == "weekly" else "Monthly wins"
+        lines = [f"📊 {title}", _span(start, end), ""]
+        for w in summary["wins"]:
+            lines.append(_line(w["sym"], w["mc"], w["best_mc"], w["mult"]))
+    extra = all_time_lines(all_rows or [])
+    if not lines and not extra:
         return None
-    title = "Weekly wins" if kind == "weekly" else "Monthly wins"
-    lines = [f"📊 {title}", _span(start, end), ""]
-    for w in summary["wins"]:
-        lines.append(_line(w["sym"], w["mc"], w["best_mc"], w["mult"]))
-    lines += ["", "Join VIP 👑 for the calls early", links.join_cta(), links.trade_line()]
+    if not lines:
+        lines = ["📊 Track record"]
+    lines += extra
+    lines += ["", "Join VIP 👑 for the calls early", links.join_cta(), links.trade_line(), ""]
+    lines.append("📤 " + links.share_url())
     return "\n".join(lines)
 
 
@@ -214,9 +245,10 @@ def main():
         start, end = bounds(kind, now)
         rows = calls_between(state, start, end)
         summary = summarize(rows)
+        lifetime = calls_between(state, 0, now + 1)
         key = period_key(kind, end)
-        vip = vip_text(summary, kind, start, end)
-        free = free_text(summary, kind, start, end)
+        vip = vip_text(summary, kind, start, end, lifetime)
+        free = free_text(summary, kind, start, end, lifetime)
         if vip is None and free is None:
             log(f"{kind}: no calls, nothing posted")
             continue

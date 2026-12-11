@@ -1,10 +1,11 @@
 """Offline checks. No network, no Telegram, no X."""
 import json
 import os
+import time
 
-import community
 import links
 import scanner
+import followups
 
 CA = "38M2z4UCfZEkUHFzD48vhKQhFhNyRGto8pZbLjNipump"
 CA2 = "63SErNtBMa4oM2P2QFFu62YTzuNQCtxwBufH5rLHpump"
@@ -57,7 +58,8 @@ def test_keyboard_layout():
     rows = kb["inline_keyboard"]
     assert rows[0] == [{"text": "👻 Buy on Phantom", "url": "https://phantom.com/r/devtrades09"}]
     assert rows[1] == [{"text": "⚡ Trade on Axiom", "url": "https://axiom.trade/@d2op"}]
-    assert rows[2] == [{"text": "🚀 Trade on FOMO", "url": "https://fomo.family/r/d2op"}]
+    assert rows[2] == [{"text": "🚀 Trade on Fomo (10% off fees)", "url": "https://fomo.family/r/d2op"}]
+    assert any(b["text"] == "📤 Share" for row in rows for b in row)
     assert rows[3] == [
         {"text": "📊 Chart", "url": "https://dexscreener.com/solana/pair"},
         {"text": "🛡️ RugCheck", "url": f"https://rugcheck.xyz/tokens/{CA}"},
@@ -87,9 +89,11 @@ def test_alert_text_and_photo_payload():
     assert "jup.ag" not in text
     assert "fomo.family/tokens" not in text
     assert "https://x.com/i/web/status/99" in text
-    assert "Market cap" in text and "Liquidity" in text and "Volume 1h" in text
+    assert "MC:" in text and "Liquidity" in text and "Volume 1h" in text
     assert "Holders" in text and "1,200" in text and "Price" in text and "Age" in text
     assert "Safety" in text
+    assert text.startswith("BUY WITH ONLY HALF YOUR MONEY")
+    assert "Safety" in text and "Bundle" in text
     assert "15–30 minutes" in text
     assert f"{scanner.confidence(m, info)}%" in text
     assert text.endswith("Not financial advice, DYOR.")
@@ -111,14 +115,7 @@ def test_x_and_heartbeat_stay_quiet_without_config():
     os.environ.pop("X_BEARER_TOKEN", None)
     os.environ.pop("X_API_KEY", None)
     os.environ.pop("X_API_SECRET", None)
-    os.environ.pop("HEARTBEAT", None)
-    os.environ.pop("REPLY_START", None)
     assert scanner.x_hook({}) == []
-    state = {}
-    scanner.maybe_heartbeat(state, "token", "chat")
-    scanner.reply_starts(state, "token")
-    assert "heartbeat_ts" not in state
-    assert "tg_update_offset" not in state
     assert links.vip_chat_id() == "" or os.environ.get("TELEGRAM_CHAT_ID", "").strip() == links.vip_chat_id()
 
 
@@ -151,36 +148,20 @@ def test_early_score_and_streak_defaults():
     assert scanner.dex_candidate_cap() == 1000
 
 
-def test_free_queue_and_recap():
-    os.environ["FREE_ALERT_EVERY"] = "2"
-    os.environ["FREE_ALERT_DELAY_MINUTES"] = "15"
-    state = {}
-    meta = {"ca": CA, "name": "N", "sym": "N", "photo": "", "chart": "", "tweet": ""}
-    assert community.consider_free_share(state, "hello\nNot financial advice, DYOR.", meta, now=1000) is False
-    assert community.consider_free_share(state, "second\nNot financial advice, DYOR.", meta, now=1000) is True
-    assert community.pop_due_free(state, now=1000 + 14 * 60) == []
-    due = community.pop_due_free(state, now=1000 + 15 * 60)
-    assert len(due) == 1
-    cap = community.free_caption(due[0], now=1000 + 17 * 60)
-    assert "Paid members got this 17 min ago." in cap
-    assert cap.endswith("Not financial advice, DYOR.")
-    kb = community.free_keyboard(due[0])
-    assert kb["inline_keyboard"][-1][0]["text"] == "Join Paid"
-    assert "t.me/" in kb["inline_keyboard"][-1][0]["url"]
-    rows = [
-        {"sym": "UP", "mc": 100, "current_mc": 150, "pct": 50},
-        {"sym": "DN", "mc": 100, "current_mc": 40, "pct": -60},
-        {"sym": "NA", "mc": 100, "pct": None},
-    ]
-    text = community.recap_text(rows)
-    assert "Up: 1" in text and "Down: 1" in text and "Not measured: 1" in text
-    assert community.recap_enabled() is False
-    assert community.poll_enabled() is False
-    os.environ["DAILY_RECAP"] = "1"
-    assert community.recap_due({"daily_recap_day": "2099-01-01"}, now=1_797_000_000) in (True, False)
-    os.environ.pop("DAILY_RECAP", None)
-    os.environ.pop("FREE_ALERT_EVERY", None)
-    os.environ.pop("FREE_ALERT_DELAY_MINUTES", None)
+def test_milestones_teaser_and_levels():
+    kinds = followups.new_milestones(100, 1000, {})
+    assert kinds == ["2x", "3x", "5x", "10x"]
+    assert followups.new_milestones(100, 350, {"2x": 1}) == ["3x"]
+    text = followups.teaser_body({"chain": "solana", "mc": 80_000, "score": 12, "called_ts": time.time()})
+    assert "Solana" in text and "Safety checks passed" in text and "$50–150K" in text
+    assert CA not in text and "JIMMY" not in text
+    os.environ["FOLLOW_LEVELS"] = "1"
+    rec = {"mc": 100, "ts": 1_000, "sym": "N", "ca": CA}
+    planned = followups.plan(rec, 140, 140, 1_000 + 600)
+    assert any(p["kind"] == "tp" for p in planned)
+    os.environ.pop("FOLLOW_LEVELS", None)
+    quiet = followups.plan(rec, 140, 140, 1_000 + 600)
+    assert not any(p["kind"] == "tp" for p in quiet)
 
 
 if __name__ == "__main__":
@@ -191,5 +172,5 @@ if __name__ == "__main__":
     test_alert_text_and_photo_payload()
     test_x_and_heartbeat_stay_quiet_without_config()
     test_early_score_and_streak_defaults()
-    test_free_queue_and_recap()
+    test_milestones_teaser_and_levels()
     print("offline tests ok")

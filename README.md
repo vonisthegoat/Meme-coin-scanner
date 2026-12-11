@@ -41,17 +41,7 @@ GitHub: repo → **Settings** → **Secrets and variables** → **Actions**.
 | `FOMO_REF_LINK` | Overrides the FOMO button. Default `https://fomo.family/r/d2op`. |
 | `PHANTOM_REFERRAL_URL` | Overrides the Phantom button. Default `https://phantom.com/r/devtrades09`. |
 | `PHANTOM_REFERRAL_ID` | Used only when the URL above is empty. Becomes `https://phantom.com/r/<id>`. |
-| `HEARTBEAT` | `1` posts the only "scanner is live" ping, including how many coins that run checked. Off if unset. |
-| `HEARTBEAT_MINUTES` | Gap between pings. Default 360. Minimum 5. Set `60` for about hourly. |
-| `REPLY_START` | `1` answers a private `/start` to the bot. Off if unset. |
-| `TELEGRAM_PAID_CHAT_ID` | Paid group. If empty, `TELEGRAM_CHAT_ID` is the paid group. |
-| `TELEGRAM_FREE_CHAT_ID` | Free group. Default `@MemeCoinLoungeFree`. |
-| `PAID_JOIN_URL` | Join Paid button. Default is the VIP invite already in the repo. |
-| `FREE_ALERT_EVERY` | Share every Nth paid alert with the free group. Default 3. `0` turns it off. |
-| `FREE_ALERT_DELAY_MINUTES` | How long the free copy waits. Default 15. The queue is in `state.json`. |
-| `DAILY_RECAP` | `1` posts today's calls, up and down, to both groups. Off if unset. |
-| `DAILY_RECAP_HOUR` | UTC hour to send that recap. Default 23. |
-| `POLL` | `1` sends an occasional poll in the paid group. Off if unset. |
+| `FOLLOW_LEVELS` | `1` tells VIP when a call hits the alert's +30% take-profit or -25% stop. Off if unset. |
 | `DEX_FALLBACK` | `0` turns off the big DexScreener scan. On if unset. |
 | `DEX_FALLBACK_EMPTY_SCANS` | Empty X scans in a row before that scan. Default 3. |
 | `DEX_FALLBACK_CANDIDATES` | How many coins that scan may check. Default 1000. |
@@ -86,11 +76,9 @@ It uses the same `TELEGRAM_BOT_TOKEN` secret and runs free on GitHub Actions. @T
 Every wins caption ends with `Join VIP 👑 https://t.me/+QFDj5yQOi14zOGI5` and `Trade the calls on Axiom: https://axiom.trade/@d2op or Fomo (10% off fees): https://fomo.family/r/d2op`. That join link is the only VIP invite.
 
 ## Paid group and free group
-The paid group (`TELEGRAM_CHAT_ID` or `TELEGRAM_PAID_CHAT_ID`) gets every alert as soon as it passes. The free group gets every 3rd one (change with `FREE_ALERT_EVERY`) about 15 minutes later. The wait is stored in `state.json`, so it still happens when each run is a fresh GitHub Actions job. The free copy says how many minutes ago paid members got it, and adds a Join Paid button.
+VIP (`TELEGRAM_CHAT_ID`) still gets every alert immediately. The free channel still gets the locked teaser, the 2x/3x/5x/10x reveal, the morning pulse, the win clips, and the weekly scoreboard. Those were already there. Teasers now say the chain, how long ago VIP got it, that safety passed, and a market-cap bucket. They still hide the name and the contract. Milestone posts in VIP say we called it, with the real percent and how long ago. Wording for new lines lives in `templates.py`.
 
-Locked teasers, the daily win clips, and the weekly scoreboard were already there. They are unchanged. `DAILY_RECAP=1` is separate: once a day it lists that day's calls in both groups, including the ones that went down. If a live market cap is missing, that row says "not measured".
-
-`HEARTBEAT=1` is the status post (coins checked, not a coin call). It stays off until you set it. `POLL=1` is an occasional paid-group poll and also stays off.
+Every run logs a `heartbeat: ok` line (or `heartbeat: FAIL` and a red job if the scanner crashes). A Telegram 400 or 403 says the bot is not an admin of that chat.
 
 ## DexScreener fallback
 X runs every time. If three X runs in a row post nothing, the next run checks up to 1000 Solana and Robinhood coins from DexScreener, with its own filter block at the top of `scanner.py` (`DEX_*` and `EXAMPLE_COINS`). Rug checks are still required. Solana coins go through RugCheck. Robinhood is included in the search, but RugCheck does not cover that chain, so those coins are not posted. At most one coin is posted, and only if it passes. The score mixes "looks like the example coins when they were early" with the usual strength score, so a strong coin that is not a close match can still win. The streak is saved in `state.json` and resets after that scan, or when X posts a coin.
@@ -133,7 +121,7 @@ The code cannot set the channel photo, the description, or which message stays p
 - Many runs post nothing. That is the filter doing its job; the log says why each coin was blocked.
 - It is automated and has no human judgment on tweets or story. It only checks numbers and holder safety. Not financial advice.
 - `X_BEARER_TOKEN` turns on the X search. Without it the log says `X scan skipped` and the DexScreener / GeckoTerminal lists are still checked.
-- `HEARTBEAT=1` is the only switch for the "scanner is live" ping. `REPLY_START=1` is the only switch for a private `/start` reply. Both are off unless you set them.
+- Each run prints `heartbeat: ok` with how many coins were checked. A crash prints `heartbeat: FAIL` and fails the job.
 
 ## Troubleshooting
 - **Red X on a run:** tap the run, then the **scan** job, and read the last lines.
