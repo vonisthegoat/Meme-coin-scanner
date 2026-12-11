@@ -49,6 +49,11 @@ Every day at 14:00 UTC (8 AM Chicago) **morning** posts to @MemeCoinLoungeFree: 
 
 **Run it by hand:** **Actions** → **morning** → **Run workflow**.
 
+## Scoreboard
+**scoreboard** posts Sunday at 00:00 UTC (Saturday 6 PM Chicago) for the past 7 days, and at 00:00 UTC on the 1st for the month that just ended. VIP gets the call count, the share that hit 2x (only calls with a measured market cap), the best call, and the worst call. The free channel gets the top 3 wins only, plus the Join VIP link. If there were no calls, it posts nothing.
+
+**Run it by hand:** **Actions** → **scoreboard** → **Run workflow** → pick **weekly** or **monthly**.
+
 ## Notes
 - `state.json` remembers which coins were already posted (it never re-posts one) and caches recent checks. The workflow commits it after each run. Don't edit it, but you can reset it by replacing its contents with `{"alerted": {}, "checked": {}}`.
 - Many runs post nothing. That is the filter doing its job; the log says why each coin was blocked.
