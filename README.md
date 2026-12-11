@@ -54,6 +54,9 @@ Every day at 14:00 UTC (8 AM Chicago) **morning** posts to @MemeCoinLoungeFree: 
 
 **Run it by hand:** **Actions** → **scoreboard** → **Run workflow** → pick **weekly** or **monthly**.
 
+## Welcome pin
+**pin-welcome** does not run on a timer. **Actions** → **pin-welcome** → **Run workflow** sends one welcome message in the free channel and one in VIP, then pins each (silent pin). The bot has to be an admin with permission to pin. Run it once.
+
 ## Notes
 - `state.json` remembers which coins were already posted (it never re-posts one) and caches recent checks. The workflow commits it after each run. Don't edit it, but you can reset it by replacing its contents with `{"alerted": {}, "checked": {}}`.
 - Many runs post nothing. That is the filter doing its job; the log says why each coin was blocked.
