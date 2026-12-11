@@ -35,12 +35,19 @@ import templates
 
 # ============================ THRESHOLDS (edit these) ============================
 MC_MIN = 20_000              # market cap range, USD
-MC_MAX = 1_500_000
+MC_MAX = 400_000             # early VIP calls only. The broad DexScreener fallback keeps 1.5M.
 LIQ_MIN = 20_000             # liquidity floor, USD
 LIQ_MIN_PCT_OF_MC = 0.15     # liquidity must also be >= this share of market cap
-AGE_MIN_MINUTES = 15         # pair must be at least this old
+AGE_MIN_MINUTES = 5          # pair must be at least this old
+AGE_MAX_MINUTES = 24 * 60    # early VIP calls only. 0 on the broad fallback means no maximum.
 H1_CHANGE_MIN = 0.0          # 1h price change must be above this (%)
 BUY_SELL_RATIO_MIN = 1.1     # 1h buys / sells (count)
+MIN_SELLS_H1 = 10            # at least this many sells in the last hour (closes the zero-sell loophole)
+VOL_LIQ_MIN_RATIO = 0.5      # 1h volume must be at least this share of liquidity
+MIN_UNIQUE_BUYERS_H1 = 50    # GeckoTerminal unique buyers in the last hour, when that feed returns them
+MAX_BUYS_PER_BUYER = 6       # buys in the last hour / unique buyers
+DEPLOYER_BLOCK_PRIOR = 20    # block when pumpdata shows this many launches before this one
+DEPLOYER_BONUS_UNDER = 5     # small confidence bump when the known prior-launch count is under this
 M5_SPIKE_MAX = 50.0          # skip if up more than this % in 5 minutes
 DROP_FROM_HIGH_MAX = 30.0    # skip if price is down this % or more vs 5m/15m/30m/1h ago
 
@@ -59,7 +66,7 @@ DIST_BUNDLE_EACH_UNDER = 1.0 # ...each under this % of supply
 
 MAX_CANDIDATES = 90          # coins pulled per run (batch calls are cheap; ~60 is the minimum useful)
 MAX_DEEP_CHECKS = 12         # RugCheck deep checks per run
-MAX_POSTS = 2                # alerts per run
+MAX_POSTS = 1                # alerts per run
 BLOCKED_CACHE_MIN = 180      # don't re-check hard-blocked coins for this long
 SOFT_CACHE_MIN = 30          # ...or soft-failed / passed-but-not-posted coins
 PREFAIL_CACHE_MIN = 10       # ...or coins that failed the cheap pre-filter
@@ -73,8 +80,8 @@ X_LOOKBACK_MINUTES = 15      # recent-search window, overlaps a late 5-minute cr
 DEX_FALLBACK_ENABLED = True
 DEX_FALLBACK_EMPTY_SCANS = 3
 DEX_FALLBACK_CANDIDATES = 1000
-# Chains the example coins actually trade on (DexScreener chain ids).
-DEX_CHAINS = ("solana", "robinhood")
+# Solana only. RugCheck cannot check Robinhood, so that chain is not scanned.
+DEX_CHAINS = ("solana",)
 # Patterns, not buy-now calls. Swap these when you want a new example set.
 EXAMPLE_COINS = (
     {"chain": "solana", "ca": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump"},
@@ -86,15 +93,15 @@ EXAMPLE_COINS = (
 WBTC_MINT = "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh"
 ANT_MINT = "0xbbB6c29bCc3a1028A2B54310DF73F4F7A3bcB373"
 USDG_MINT = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"
-# Gates. Same numbers as the X scan except liquidity-vs-MC, which the thinnest
-# example (TwoStrangers) sits near 7.5%. Rug-check ceilings match the X scan.
+# Broad-scan gates. Market cap stays at 1.5M. Liquidity must be at least 10% of
+# market cap, and 1h volume at least $10K. Rug-check ceilings match the early scan.
 DEX_MC_MIN = 20_000
 DEX_MC_MAX = 1_500_000
 DEX_LIQ_MIN = 20_000
-DEX_LIQ_MIN_PCT_OF_MC = 0.07
-DEX_AGE_MIN_MINUTES = 15
-DEX_AGE_MAX_MINUTES = 0          # 0 = no maximum. Being young is a score, not a ban.
-DEX_VOL_MIN = 1_000              # 1h volume, USD. 0 would match the X scan's lack of a floor.
+DEX_LIQ_MIN_PCT_OF_MC = 0.10
+DEX_AGE_MIN_MINUTES = 5
+DEX_AGE_MAX_MINUTES = 0          # 0 = no maximum. The 24h cap is for early VIP calls only.
+DEX_VOL_MIN = 10_000             # 1h volume, USD, on the broad fallback. Early calls use 0.5x liquidity.
 DEX_HOLDERS_MIN = 0              # RugCheck holder count. 0 = no extra floor (X scan has none).
 DEX_H1_CHANGE_MIN = 0.0
 DEX_BUY_SELL_RATIO_MIN = 1.1
@@ -120,6 +127,7 @@ STATE_PATH = os.environ.get("STATE_PATH") or os.path.join(HERE, "state.json")
 DRY_RUN = os.environ.get("DRY_RUN", "") == "1"
 X_HITS = {}          # mint -> source post url found on X this run
 PROFILE_IMAGES = {}  # mint -> https logo from DexScreener token profiles
+FRESH_META = {}      # mint -> buyers, graduation, deployer fields from the free feeds
 T0 = time.time()
 SESSION = requests.Session()
 SESSION.headers.update(UA)
@@ -381,60 +389,396 @@ def valid_ca(s):
         and s not in (SOL_MINT, USDC_MINT)
 
 
+GECKO_HEADERS = {"Accept": "application/json;version=20230302"}
+GECKO_SLEEP = 2.5          # free tier is about 30 calls/minute; stay under it
+FRESH_GECKO_BUDGET = 75    # leave the rest of the run for pair lookups and rug checks
+GECKO_PUMPSWAP_PAGES = 10  # 20 pools a page, so about 200 PumpSwap pools
+GECKO_NEW_PAGES = 10       # new_pools has no PumpSwap-only route; filter while paging
+GECKO_TRENDING_PAGES = 2
+FRESH_PULL_CAP = 400       # mints sent to the pair lookup after the free feeds
+
+
+def _merge_fresh(ca, **fields):
+    meta = FRESH_META.setdefault(ca, {})
+    src = fields.pop("source", None)
+    if src:
+        have = meta.setdefault("sources", [])
+        if src not in have:
+            have.append(src)
+    new_buyers = fields.get("buyers")
+    if new_buyers is not None and (meta.get("buyers") is None or num(new_buyers) >= num(meta.get("buyers"))):
+        meta["buyers"] = num(new_buyers)
+        if fields.get("buys") is not None:
+            meta["buys"] = num(fields.get("buys"))
+    for key, val in fields.items():
+        if key in ("buyers", "buys") or val is None:
+            continue
+        if key == "same_second":
+            if meta.get(key) is True:
+                continue
+            if val is True or meta.get(key) is None:
+                meta[key] = val
+            continue
+        if meta.get(key) is None:
+            meta[key] = val
+
+
+def _pool_mint(pool, only_dex):
+    rel = pool.get("relationships") or {}
+    dex = ((rel.get("dex") or {}).get("data") or {}).get("id")
+    if only_dex and dex != only_dex:
+        return None
+    base = ((rel.get("base_token") or {}).get("data") or {}).get("id") or ""
+    if not isinstance(base, str) or "_" not in base:
+        return None
+    mint = base.split("_", 1)[1]
+    if not valid_ca(mint):
+        return None
+    tx = ((pool.get("attributes") or {}).get("transactions") or {}).get("h1") or {}
+    buyers = tx.get("buyers")
+    buys = tx.get("buys")
+    return mint, buyers, buys
+
+
+def _gecko_get(url):
+    """One GeckoTerminal GET. No retry loop here; the pager waits and tries the same page again."""
+    if over_budget():
+        return None, "time budget"
+    try:
+        STATS["http_calls"] += 1
+        r = SESSION.get(url, timeout=20, headers=GECKO_HEADERS)
+    except requests.RequestException as exc:
+        STATS["http_fail"] += 1
+        log(f"gecko request failed ({type(exc).__name__}); continuing")
+        return None, type(exc).__name__
+    if r.status_code == 429:
+        STATS["http_fail"] += 1
+        return None, "HTTP 429"
+    if r.status_code != 200:
+        STATS["http_fail"] += 1
+        return None, f"HTTP {r.status_code}"
+    try:
+        return r.json(), None
+    except ValueError:
+        STATS["http_fail"] += 1
+        return None, "bad json"
+
+
+def _gecko_pages(url_for_page, pages, only_dex, label):
+    """Page a GeckoTerminal list. On 429, wait and retry that page. Two stalls ends the list."""
+    found = []
+    page = 1
+    waits = 0
+    while page <= pages:
+        if over_budget() or time.time() - T0 > FRESH_GECKO_BUDGET:
+            log(f"{label}: time budget, stopped before page {page} with {len(found)} pools")
+            break
+        if page > 1 or found or waits:
+            time.sleep(GECKO_SLEEP)
+        d, e = _gecko_get(url_for_page(page))
+        if e == "HTTP 429":
+            waits += 1
+            if waits > 1:
+                log(f"{label}: rate limit again; keeping {len(found)} pools")
+                break
+            log(f"{label} page {page} rate limited; waiting 12s")
+            time.sleep(12)
+            continue
+        if not isinstance(d, dict):
+            log(f"{label} page {page} failed ({e or 'no data'}); keeping earlier pages")
+            break
+        rows = d.get("data") or []
+        if not isinstance(rows, list) or not rows:
+            break
+        for pool in rows:
+            if not isinstance(pool, dict):
+                continue
+            parsed = _pool_mint(pool, only_dex)
+            if not parsed:
+                continue
+            mint, buyers, buys = parsed
+            found.append(mint)
+            _merge_fresh(mint, source=label, buyers=None if buyers is None else num(buyers),
+                         buys=None if buys is None else num(buys))
+        page += 1
+        if len(rows) < 20:
+            break
+    return found
+
+
+def _dex_feed(url, label):
+    d, e = get_json(url, timeout=20, tries=2)
+    if not isinstance(d, list):
+        log(f"{label} failed ({e or 'no data'}); continuing")
+        return [], e or "fail"
+    mints = []
+    for row in d:
+        if not isinstance(row, dict) or str(row.get("chainId") or "").lower() != "solana":
+            continue
+        addr = row.get("tokenAddress")
+        if not valid_ca(addr):
+            continue
+        mints.append(addr)
+        _merge_fresh(addr, source=label)
+        icon = row.get("icon")
+        if isinstance(icon, str) and icon.startswith("https://"):
+            PROFILE_IMAGES[addr] = icon
+    return mints, None
+
+
+def _as_bool(val):
+    if val in (True, 1, "1", "true", "True"):
+        return True
+    if val in (False, 0, "0", "false", "False"):
+        return False
+    return None
+
+
+def _as_int(val):
+    if isinstance(val, bool) or val is None:
+        return None
+    try:
+        return int(val)
+    except (TypeError, ValueError):
+        return None
+
+
+def _pumpdata_rows(payload):
+    """Daily file is columns + row arrays. since.json is a list of objects. Either can fail open."""
+    if not isinstance(payload, dict):
+        return []
+    rows = payload.get("graduations")
+    if not isinstance(rows, list):
+        return []
+    cols = payload.get("columns")
+    out = []
+    if isinstance(cols, list) and rows and isinstance(rows[0], list):
+        idx = {name: i for i, name in enumerate(cols)}
+
+        def col(row, name):
+            i = idx.get(name)
+            if i is None or i >= len(row):
+                return None
+            return row[i]
+
+        for row in rows:
+            if isinstance(row, list):
+                out.append({
+                    "mint": col(row, "mint"),
+                    "graduated_at": col(row, "graduated_at"),
+                    "graduated_after_s": col(row, "graduated_after_s"),
+                    "same_second": col(row, "same_second"),
+                    "deployer_prior": col(row, "deployer_launches_before"),
+                    "early_buyer_share": col(row, "bundle_supply_share"),
+                    "top_buyer_share": col(row, "top_buyer_share"),
+                })
+        return out
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        out.append({
+            "mint": row.get("mint"),
+            "graduated_at": row.get("ts") or row.get("graduated_at"),
+            "graduated_after_s": row.get("graduated_after_s"),
+            "same_second": row.get("same_second"),
+            "deployer_prior": row.get("deployer_launches_before"),
+            "early_buyer_share": row.get("bundle_supply_share") or row.get("early_buyer_share"),
+            "top_buyer_share": row.get("top_buyer_share"),
+        })
+    return out
+
+
+def _collect_pumpdata():
+    day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    urls = [
+        f"https://pumpdata.fun/graduations/{day}.json",
+        "https://pumpdata.fun/graduations/since.json",
+    ]
+    parsed = []
+    errors = []
+    for url in urls:
+        d, e = get_json(url, timeout=25, tries=2)
+        rows = _pumpdata_rows(d)
+        if not rows:
+            errors.append(e or "empty")
+            log(f"pumpdata failed ({e or 'empty'}) {url}; continuing")
+            continue
+        parsed.extend(rows)
+    if not parsed:
+        return [], "fail " + ",".join(errors)
+    parsed.sort(key=lambda row: num(row.get("graduated_at")), reverse=True)
+    mints = []
+    seen = set()
+    for row in parsed:
+        mint = row.get("mint")
+        if not valid_ca(mint):
+            continue
+        early = row.get("early_buyer_share")
+        if early is None:
+            early = row.get("top_buyer_share")
+        _merge_fresh(
+            mint, source="pumpdata",
+            same_second=_as_bool(row.get("same_second")),
+            deployer_prior=_as_int(row.get("deployer_prior")),
+            early_buyer_share=None if early is None else num(early),
+            graduated_after_s=_as_int(row.get("graduated_after_s")),
+        )
+        if mint not in seen:
+            seen.add(mint)
+            mints.append(mint)
+    return mints, None
+
+
+def graduation_block(meta):
+    """None when the coin is fine or the feed has no opinion. A string when it should be skipped."""
+    if not meta:
+        return None
+    if meta.get("same_second") is True:
+        return "same-second graduation"
+    prior = meta.get("deployer_prior")
+    if isinstance(prior, int) and not isinstance(prior, bool) and prior >= DEPLOYER_BLOCK_PRIOR:
+        return f"deployer {prior} prior launches"
+    return None
+
+
+def unique_buyer_reason(ca):
+    """None when GeckoTerminal didn't report buyers (don't invent a pass or a fail)."""
+    meta = FRESH_META.get(ca) or {}
+    if meta.get("buyers") is None:
+        return None
+    buyers = num(meta.get("buyers"))
+    buys = num(meta.get("buys"))
+    if buyers < MIN_UNIQUE_BUYERS_H1:
+        return f"unique buyers {buyers:.0f}/h < {MIN_UNIQUE_BUYERS_H1}"
+    if buys / buyers > MAX_BUYS_PER_BUYER:
+        return f"{buys / buyers:.1f} buys per unique buyer > {MAX_BUYS_PER_BUYER}"
+    return None
+
+
+def enrich_unique_buyers(survivors):
+    """One pool lookup each for survivors the list calls didn't already describe. Failures are logged and skipped."""
+    missing = [m for m in survivors if (FRESH_META.get(m["ca"]) or {}).get("buyers") is None and m.get("pair")]
+    for m in missing:
+        if over_budget():
+            log("time budget, skipping remaining unique-buyer lookups")
+            break
+        d, e = get_json(
+            f"https://api.geckoterminal.com/api/v2/networks/solana/pools/{m['pair']}",
+            timeout=15, tries=2, headers=GECKO_HEADERS,
+        )
+        time.sleep(GECKO_SLEEP)
+        attrs = {}
+        if isinstance(d, dict):
+            data = d.get("data")
+            if isinstance(data, dict):
+                attrs = data.get("attributes") or {}
+            elif isinstance(data, list) and data and isinstance(data[0], dict):
+                attrs = data[0].get("attributes") or {}
+        tx = (attrs.get("transactions") or {}).get("h1") or {}
+        if tx.get("buyers") is None:
+            log(f"unique buyers unavailable for {m['sym']} ({e or 'no buyers field'}); not blocking")
+            continue
+        _merge_fresh(m["ca"], source="gecko_pool", buyers=num(tx.get("buyers")), buys=num(tx.get("buys")))
+
+
 def pull_candidates(state):
-    """Returns (ordered list of mints, per-source report)."""
-    sources = {}   # name -> [mints]
+    """Fresh free feeds every run, plus the X search when a key is set. Returns (mints, report)."""
+    sources = {}
     report = {}
     X_HITS.clear()
     PROFILE_IMAGES.clear()
+    FRESH_META.clear()
 
-    # DexScreener profiles (also the only place the logo URL is published for new tokens)
-    d, e = get_json("https://api.dexscreener.com/token-profiles/latest/v1")
-    if isinstance(d, list):
-        mints = []
-        for x in d:
-            if not isinstance(x, dict) or x.get("chainId") != "solana":
-                continue
-            addr = x.get("tokenAddress")
-            if not isinstance(addr, str):
-                continue
-            mints.append(addr)
-            icon = x.get("icon")
-            if isinstance(icon, str) and icon.startswith("https://"):
-                PROFILE_IMAGES[addr] = icon
-        sources["dex_profiles"] = mints
-    report["dex_profiles"] = f"{len(sources.get('dex_profiles', []))}" if d is not None else f"fail {e}"
+    def pumpswap_url(page):
+        return f"https://api.geckoterminal.com/api/v2/networks/solana/dexes/pumpswap/pools?page={page}"
 
-    # Profiles are logos only. Candidates on a normal run come from X.
-    # The big DexScreener list runs later, and only after several empty X scans.
+    def new_url(page):
+        return f"https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page={page}"
+
+    def trend_url(page):
+        return f"https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=5m&page={page}"
+
+    # Trending first so a PumpSwap rate limit cannot skip it. Each list stops if the limit persists.
+    try:
+        sources["gecko_trending_5m"] = _gecko_pages(trend_url, GECKO_TRENDING_PAGES, None, "gecko_trending_5m")
+    except Exception as e:
+        log("gecko trending error:", type(e).__name__)
+        sources["gecko_trending_5m"] = []
+    try:
+        sources["gecko_pumpswap"] = _gecko_pages(pumpswap_url, GECKO_PUMPSWAP_PAGES, None, "gecko_pumpswap")
+    except Exception as e:
+        log("gecko pumpswap error:", type(e).__name__)
+        sources["gecko_pumpswap"] = []
+    try:
+        sources["gecko_new_pools"] = _gecko_pages(new_url, GECKO_NEW_PAGES, "pumpswap", "gecko_new_pools")
+    except Exception as e:
+        log("gecko new pools error:", type(e).__name__)
+        sources["gecko_new_pools"] = []
+
+    for label, url in (
+        ("dex_takeovers", "https://api.dexscreener.com/community-takeovers/latest/v1"),
+        ("dex_profiles", "https://api.dexscreener.com/token-profiles/latest/v1"),
+        ("dex_boosts", "https://api.dexscreener.com/token-boosts/top/v1"),
+    ):
+        try:
+            mints, err = _dex_feed(url, label)
+        except Exception as e:
+            log(f"{label} error:", type(e).__name__)
+            mints, err = [], type(e).__name__
+        sources[label] = mints
+        report[label] = str(len(mints)) if not err else f"fail {err}"
+
+    try:
+        mints, err = _collect_pumpdata()
+    except Exception as e:
+        log("pumpdata error:", type(e).__name__)
+        mints, err = [], type(e).__name__
+    sources["pumpdata"] = mints
+    report["pumpdata"] = str(len(mints)) if not err else f"fail {err}"
+
+    # X is unchanged: with no key this returns nothing and the fresh feeds above still run.
     try:
         sources["x_hook"] = x_hook(sources)
     except Exception as e:
         log("X scan error:", type(e).__name__)
         sources["x_hook"] = []
     report["x_hook"] = str(len(sources.get("x_hook") or []))
-    report["dex_profiles_icons"] = report.pop("dex_profiles", "0")
+    for name in ("gecko_pumpswap", "gecko_new_pools", "gecko_trending_5m"):
+        report[name] = str(len(sources.get(name) or []))
 
-    order = ["x_hook"]
+    order = [
+        "gecko_pumpswap", "gecko_new_pools", "gecko_trending_5m",
+        "dex_takeovers", "dex_boosts", "pumpdata", "dex_profiles", "x_hook",
+    ]
     out, seen = [], set()
     queues = [list(sources.get(n, [])) for n in order]
-    skipped_cached = 0
-    while any(queues) and len(out) < MAX_CANDIDATES:
+    skipped_cached = blocked_same = blocked_dev = 0
+    while any(queues) and len(out) < FRESH_PULL_CAP:
         for q in queues:
             while q:
                 ca = q.pop(0)
                 if not valid_ca(ca) or ca in seen:
                     continue
                 seen.add(ca)
+                why = graduation_block(FRESH_META.get(ca))
+                if why:
+                    if why.startswith("same-second"):
+                        blocked_same += 1
+                    else:
+                        blocked_dev += 1
+                    continue
                 if ca in state["alerted"] or recently_checked(state, ca):
                     skipped_cached += 1
                     continue
                 out.append(ca)
                 break
-            if len(out) >= MAX_CANDIDATES:
+            if len(out) >= FRESH_PULL_CAP:
                 break
     report["_dedup_total"] = len(seen)
     report["_skipped_cached_or_alerted"] = skipped_cached
+    report["_blocked_same_second"] = blocked_same
+    report["_blocked_deployer"] = blocked_dev
+    report["_to_prefilter"] = len(out)
     return out, report
 
 
@@ -510,8 +854,10 @@ def prefilter(ca, p, limits=None):
     liq_min = _lim(limits, "liq_min", LIQ_MIN)
     liq_pct = _lim(limits, "liq_pct", LIQ_MIN_PCT_OF_MC)
     age_min_gate = _lim(limits, "age_min", AGE_MIN_MINUTES)
-    age_max = _lim(limits, "age_max", 0)
+    age_max = _lim(limits, "age_max", AGE_MAX_MINUTES)
     vol_min = _lim(limits, "vol_min", 0)
+    vol_liq = _lim(limits, "vol_liq_ratio", VOL_LIQ_MIN_RATIO)
+    min_sells = _lim(limits, "min_sells", MIN_SELLS_H1)
     h1_min = _lim(limits, "h1_min", H1_CHANGE_MIN)
     buy_sell = _lim(limits, "buy_sell", BUY_SELL_RATIO_MIN)
     m5_spike = _lim(limits, "m5_spike", M5_SPIKE_MAX)
@@ -534,12 +880,13 @@ def prefilter(ca, p, limits=None):
         return False, f"too old ({round(age_min)} min)", m
     if vol_min and m["vol1h"] < vol_min:
         return False, f"1h volume ${m['vol1h']:,.0f} < ${vol_min:,.0f}", m
+    if vol_liq and m["vol1h"] < vol_liq * liq:
+        return False, f"1h vol ${m['vol1h']:,.0f} < {vol_liq:.1f}x liquidity", m
     if h1 <= h1_min:
         return False, f"1h change {h1:+.0f}%", m
-    if s1 <= 0:
-        if b1 < 20:
-            return False, "no sells yet / too little data", m
-    elif b1 / s1 < buy_sell:
+    if s1 < min_sells:
+        return False, f"1h sells {s1:.0f} < {min_sells:.0f}", m
+    if b1 / s1 < buy_sell:
         return False, f"1h buys/sells {b1 / s1:.2f} < {buy_sell}", m
     if m5 < 0 and s5 > b5:
         return False, f"red on 5m ({m5:+.0f}%) with sells leading", m
@@ -815,6 +1162,9 @@ def confidence(m, info):
     c -= 6 if m["age_min"] < 60 else 0
     c -= 5 if m["m5"] > 25 else 0
     c += 4 if m["age_min"] > 180 else 0
+    prior = m.get("deployer_prior")
+    if isinstance(prior, int) and not isinstance(prior, bool) and prior < DEPLOYER_BONUS_UNDER:
+        c += 3
     return int(max(25, min(70, round(c))))
 
 
@@ -881,6 +1231,8 @@ def build_alert(m, info):
     tweet = safe_href(m.get("tweet_url"))
     if m.get("source") == "dexscreener":
         source = templates.DEX_SOURCE[v]
+    elif m.get("source") == "fresh":
+        source = templates.FRESH_SOURCE[v]
     elif tweet:
         source = f'Source: <a href="{tweet}">the X post</a>'
     else:
@@ -1284,6 +1636,7 @@ def dex_gate():
     return dict(
         mc_min=DEX_MC_MIN, mc_max=DEX_MC_MAX, liq_min=DEX_LIQ_MIN, liq_pct=DEX_LIQ_MIN_PCT_OF_MC,
         age_min=DEX_AGE_MIN_MINUTES, age_max=DEX_AGE_MAX_MINUTES, vol_min=DEX_VOL_MIN,
+        vol_liq_ratio=VOL_LIQ_MIN_RATIO, min_sells=MIN_SELLS_H1,
         h1_min=DEX_H1_CHANGE_MIN, buy_sell=DEX_BUY_SELL_RATIO_MIN, m5_spike=DEX_M5_SPIKE_MAX,
         drop_max=DEX_DROP_FROM_HIGH_MAX, creator_max=DEX_CREATOR_MAX_PCT,
         insider_total=DEX_INSIDER_TOTAL_MAX_PCT, insider_one=DEX_INSIDER_ONE_MAX_PCT,
@@ -1349,12 +1702,12 @@ def combined_pick_score(m, info, prev_holders=None, prev_ts=None):
 
 _DEX_QUERIES = (
     "pump", "pumpswap", "meme", "pepe", "bonk", "inu", "dog", "cat", "ai", "wif",
-    "frog", "moon", "doge", "robinhood", "a", "b", "c", "d", "e", "f", "g", "h",
+    "frog", "moon", "doge",
 )
 
 
 def collect_dex_candidates(state, cap):
-    """Up to `cap` Solana and Robinhood mints. Search is paced under DexScreener's limit."""
+    """Up to `cap` Solana mints. Search is paced under DexScreener's limit. No single-letter queries."""
     found = {}  # key -> (chain, ca, pair or None)
     cap = max(1, min(int(cap), 1000))
 
@@ -1625,6 +1978,28 @@ def main():
     log("pre-filter blocks:", json.dumps(reasons))
 
     if survivors:
+        enrich_unique_buyers(survivors)
+        kept = []
+        for m in survivors:
+            why = unique_buyer_reason(m["ca"])
+            if why:
+                key = re.sub(r"[\d$,.+\-%]+", "#", why)
+                reasons[key] = reasons.get(key, 0) + 1
+                state["checked"][m["ca"]] = {"ts": now, "kind": "prefail", "why": why[:80]}
+                blocked.append((m, why))
+                continue
+            meta = FRESH_META.get(m["ca"]) or {}
+            prior = meta.get("deployer_prior")
+            if isinstance(prior, int) and not isinstance(prior, bool):
+                m["deployer_prior"] = prior
+            m["source"] = "x" if m["ca"] in X_HITS else "fresh"
+            kept.append(m)
+        survivors = kept
+        log("after unique-buyer check:", ", ".join(
+            f"{m['sym']}(${m['mc'] / 1000:.0f}K, buyers {(FRESH_META.get(m['ca']) or {}).get('buyers')})"
+            for m in survivors) or "none")
+
+    if survivors:
         pcs = gecko_momentum(survivors)
         kept = []
         for m in survivors:
@@ -1667,9 +2042,18 @@ def main():
     summary["deep_pass"] = len(passed)
 
     passed.sort(key=lambda t: -rank_score(t[0], t[1], t[2].get("holders"), t[2].get("ts")))
+    if passed:
+        for m, info, _ in passed:
+            log(f"PASSED {m['sym']} ${m['mc'] / 1000:.0f}K age {m['age_min']:.0f}m "
+                f"sells {m['s1']:.0f} source {m.get('source')}")
+    else:
+        log("PASSED none")
     posted = 0
     for m, info, _ in passed[:MAX_POSTS]:
-        m["source"] = "x"
+        if m["ca"] in X_HITS:
+            m["source"] = "x"
+        elif not m.get("source"):
+            m["source"] = "fresh"
         if deliver_alert(state, token, chat_id, m, info):
             posted += 1
     summary["posted"] = posted
