@@ -9,7 +9,7 @@ permissions:
   contents: write           # needed to commit state.json back
 
 concurrency:
-  group: scanner            # same group as scan.yml, so the two never push at once
+  group: scanner            # one wins/scoreboard writer at a time; scan pulls before it writes
   cancel-in-progress: false
 
 jobs:
@@ -26,6 +26,13 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-noto-color-emoji
 
       - run: pip install -r requirements.txt
+
+      - name: Pull latest state
+        run: |
+          git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" || {
+            echo "pull failed; continuing with the checkout"
+            git rebase --abort 2>/dev/null || true
+          }
 
       - name: Run wins
         env:
