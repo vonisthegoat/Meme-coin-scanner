@@ -660,7 +660,15 @@ def main():
         ok, msg = post_telegram(text, token, chat_id)
         log(f"post {m['sym']}: {msg}")
         if ok:
-            state["alerted"][m["ca"]] = {"ts": time.time(), "sym": m["sym"], "mc": round(m["mc"])}
+            called = time.time()
+            state["alerted"][m["ca"]] = {
+                "ca": m["ca"],
+                "ts": called,
+                "name": m["name"],
+                "sym": m["sym"],
+                "mc": round(m["mc"]),
+                "called_at": datetime.fromtimestamp(called, timezone.utc).isoformat(timespec="seconds"),
+            }
             posted += 1
     summary["posted"] = posted
     for m, why in blocked:

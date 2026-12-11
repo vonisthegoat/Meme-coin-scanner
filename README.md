@@ -25,6 +25,15 @@ To test without posting: add a repo variable `DRY_RUN` = `1` (Settings → Secre
 ## 4. Change the thresholds
 Open `scanner.py` → pencil icon ✏️ → edit the numbers in the **THRESHOLDS** block at the top (market cap, liquidity, age, holder limits, how many posts per run) → **Commit changes**. The next run uses them.
 
+## Free channel wins
+Once a day at 23:00 UTC (5 PM Chicago), **wins** posts to the free channel @MemeCoinLoungeFree. It looks at VIP calls from the last 24 hours, checks the live market cap, and posts up to 3 coins that are up at least +50% (best first). Each post is a short video. Coins that are not up are skipped. If none qualify, it posts nothing. A coin is only recapped once (`recapped` in `state.json`).
+
+It uses the same `TELEGRAM_BOT_TOKEN` secret and runs free on GitHub Actions. @TweetCoinAlertsBot must be an admin of @MemeCoinLoungeFree. A 400 or 403 on this job means it is not.
+
+**Run it by hand:** **Actions** → **wins** → **Run workflow**. The first time, open **wins** → **⋯** → **Enable workflow** if no runs show up.
+
+Optional variable `WINS_CTA` (Settings → Secrets and variables → Actions → Variables) adds one line to the caption, such as your channel link. Leave it unset and the post has no link.
+
 ## Notes
 - `state.json` remembers which coins were already posted (it never re-posts one) and caches recent checks. The workflow commits it after each run. Don't edit it, but you can reset it by replacing its contents with `{"alerted": {}, "checked": {}}`.
 - Many runs post nothing. That is the filter doing its job; the log says why each coin was blocked.
