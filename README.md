@@ -32,7 +32,12 @@ It uses the same `TELEGRAM_BOT_TOKEN` secret and runs free on GitHub Actions. @T
 
 **Run it by hand:** **Actions** → **wins** → **Run workflow**. The first time, open **wins** → **⋯** → **Enable workflow** if no runs show up.
 
-Optional variable `WINS_CTA` (Settings → Secrets and variables → Actions → Variables) adds one line to the caption, such as your channel link. Leave it unset and the post has no link.
+Every wins caption ends with `Join VIP 👑 https://t.me/+QFDj5yQOi14zOGI5` and `Trade the calls on Axiom: https://axiom.trade/@d2op or Fomo (10% off fees): https://fomo.family/r/d2op`. That join link is the only VIP invite.
+
+## Buttons on a VIP alert
+Each VIP alert has buttons, in rows of 2 or 3: **Chart** (DexScreener), **Buy**, **RugCheck**, **🎁 Trade on Axiom** (`https://axiom.trade/@d2op`), and **📱 Trade on Fomo (10% off fees)** (`https://fomo.family/r/d2op`).
+
+Buy opens `https://jup.ag/swap/SOL-{ca}` unless you set a repo variable `BUY_LINK_TEMPLATE` with `{ca}` in it (Settings → Secrets and variables → Actions → Variables). Leave that variable unset to keep Jupiter.
 
 ## Notes
 - `state.json` remembers which coins were already posted (it never re-posts one) and caches recent checks. The workflow commits it after each run. Don't edit it, but you can reset it by replacing its contents with `{"alerted": {}, "checked": {}}`.

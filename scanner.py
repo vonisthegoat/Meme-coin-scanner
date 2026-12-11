@@ -20,6 +20,8 @@ from datetime import datetime, timezone
 
 import requests
 
+import links
+
 # ============================ THRESHOLDS (edit these) ============================
 MC_MIN = 20_000              # market cap range, USD
 MC_MAX = 1_500_000
@@ -543,9 +545,12 @@ def redact(s, token):
     return s.replace(token, "***") if token else s
 
 
-def post_telegram(text, token, chat_id):
+def post_telegram(text, token, chat_id, reply_markup=None):
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     payload = {"chat_id": chat_id, "text": text, "disable_web_page_preview": True}
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
+    err = "no response"
     for i in range(3):
         try:
             r = SESSION.post(url, json=payload, timeout=15)
@@ -657,7 +662,7 @@ def main():
             print("\n----- DRY RUN: would post to Telegram -----\n" + text + "\n-------------------------------------------\n")
             posted += 1
             continue
-        ok, msg = post_telegram(text, token, chat_id)
+        ok, msg = post_telegram(text, token, chat_id, links.vip_keyboard(m["ca"], m.get("url")))
         log(f"post {m['sym']}: {msg}")
         if ok:
             called = time.time()
@@ -668,6 +673,7 @@ def main():
                 "sym": m["sym"],
                 "mc": round(m["mc"]),
                 "called_at": datetime.fromtimestamp(called, timezone.utc).isoformat(timespec="seconds"),
+                "pair_url": m.get("url"),
             }
             posted += 1
     summary["posted"] = posted

@@ -20,6 +20,8 @@ import time
 from datetime import datetime, timezone
 
 import requests
+
+import links
 from PIL import Image, ImageDraw, ImageFont
 
 MIN_GAIN_PCT = 50.0
@@ -335,9 +337,10 @@ def build_caption(sym, gain_pct, call_mc, cta=""):
         f"🔥 VIP call yesterday: ${sym} +{pct}% "
         f"(called at {fmt_money(call_mc)} MC). Get the calls early in VIP 👑"
     )
-    extra = " ".join(str(cta or "").split())
-    if extra:
-        cap += "\n" + extra
+    # Only the fixed VIP invite is appended. A different link in cta is ignored.
+    del cta
+    cap += "\n" + links.join_cta()
+    cap += "\n" + links.trade_line()
     return cap
 
 

@@ -31,6 +31,9 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}   # optional repo variable; defaults to the VIP channel
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}    # optional, unused for now
           DRY_RUN: ${{ vars.DRY_RUN }}                     # optional repo variable; set to 1 to test without posting
+          BUY_LINK_TEMPLATE: ${{ vars.BUY_LINK_TEMPLATE }} # optional; empty uses Jupiter SOL-{ca}
+          AXIOM_REF_LINK: https://axiom.trade/@d2op
+          FOMO_REF_LINK: https://fomo.family/r/d2op
         run: python scanner.py
 
       - name: Commit state.json

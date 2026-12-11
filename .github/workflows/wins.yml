@@ -30,7 +30,9 @@ jobs:
       - name: Run wins
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          WINS_CTA: ${{ vars.WINS_CTA }}   # optional; leave empty and the caption has no link
+          WINS_CTA: "Join VIP 👑 https://t.me/+QFDj5yQOi14zOGI5"
+          AXIOM_REF_LINK: https://axiom.trade/@d2op
+          FOMO_REF_LINK: https://fomo.family/r/d2op
         run: python wins.py
 
       - name: Commit state.json
