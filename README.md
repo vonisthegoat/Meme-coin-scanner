@@ -56,6 +56,6 @@ The free channel gets a locked teaser when a new VIP call is posted (`🔒 VIP j
   - A **401** means the token is wrong, so copy it again from BotFather.
   - A **400** or **403** means re-add @TweetCoinAlertsBot as admin of the VIP channel.
 - **Green runs with no posts** are normal. The filter blocked every coin; the log says why.
-- **No runs showing up:** run it by hand (**Actions** → **scan** → **Run workflow**) or tap **Enable workflow**.
+- **No runs showing up:** run it by hand (**Actions** → **scan** → **Run workflow**) or tap **Enable workflow**. Scheduled runs can sit out for a while after the workflow file changes; a manual run still works.
 - **Reset state:** replace `state.json` with `{"alerted": {}, "checked": {}}`.
 - **Editing a threshold:** change only the number. Never change the name or the `#` note. If an edit breaks the file, open the file history and restore the last good version.
