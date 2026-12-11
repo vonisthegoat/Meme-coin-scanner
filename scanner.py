@@ -32,6 +32,7 @@ import requests
 import followups
 import links
 import templates
+import trial
 
 # ============================ THRESHOLDS (edit these) ============================
 MC_MIN = 20_000              # market cap range, USD
@@ -1941,6 +1942,10 @@ def main():
         return 1
     log(f"start | DRY_RUN={DRY_RUN} | chat={'set' if chat_id else 'unset'}")
     state = load_state()
+    try:
+        trial.run(state, token, DRY_RUN, chat_id)
+    except Exception as e:
+        log("trial error:", redact(f"{type(e).__name__}: {e}", token))
     try:
         followups.run(state, token, DRY_RUN, chat_id)
     except Exception as e:

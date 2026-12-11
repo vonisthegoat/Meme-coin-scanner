@@ -13,6 +13,9 @@ FOMO_URL_DEFAULT = "https://fomo.family/r/d2op"
 PHANTOM_REFERRAL_DEFAULT = "https://phantom.com/r/devtrades09"
 PAGES_URL = "https://vonisthegoat.github.io/Meme-coin-scanner/"
 FREE_CHAT_ID = "@MemeCoinLoungeFree"
+# Deep link the free channel button opens. Payload is "trial".
+TRIAL_BOT_USERNAME = "TweetCoinAlertsBot"
+TRIAL_START_URL = f"https://t.me/{TRIAL_BOT_USERNAME}?start=trial"
 
 
 def axiom_url():

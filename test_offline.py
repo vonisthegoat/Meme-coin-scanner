@@ -1,12 +1,15 @@
 """Offline checks. No network, no Telegram, no X."""
 import json
 import os
+import tempfile
 import time
 
 import links
 import scanner
 import followups
 import templates
+import trial
+import welcome
 
 CA = "38M2z4UCfZEkUHFzD48vhKQhFhNyRGto8pZbLjNipump"
 CA2 = "63SErNtBMa4oM2P2QFFu62YTzuNQCtxwBufH5rLHpump"
@@ -306,6 +309,131 @@ def test_early_gates_and_fresh_flags():
     assert "half at +30%" in templates.TAKE_PROFIT
 
 
+def _join(user, status_old, status_new, name, when, chat="-1006049348166"):
+    return {
+        "chat": {"id": chat},
+        "date": when,
+        "old_chat_member": {"status": status_old, "user": {"id": user}},
+        "new_chat_member": {"status": status_new, "user": {"id": user}},
+        "invite_link": {"name": name, "invite_link": f"https://t.me/+{name}"},
+    }
+
+
+def test_trial_rules_and_state():
+    vip = "-1006049348166"
+    now = 1_700_000_000
+    state = {}
+    decision = trial.decide_issue(state, 42, now)
+    assert decision == {"action": "issue", "user_id": 42, "name": "trial-42"}
+    payload = trial.invite_payload(vip, decision["name"], now)
+    assert payload["member_limit"] == 1
+    assert payload["expire_date"] == now + 24 * 3600
+    assert payload["name"] == "trial-42"
+    assert "creates_join_request" not in payload
+    trial.record_issued(state, 42, "trial-42", now, "https://t.me/+one")
+    assert trial.decide_issue(state, 42, now + 5 * 86400)["action"] == "already"
+    assert trial.start_arg("/start@TweetCoinAlertsBot trial") == "trial"
+    assert trial.apply_message(
+        state, {"chat": {"type": "private"}, "text": "/start trial", "from": {"id": 42}}, now,
+    )["action"] == "already"
+    assert trial.apply_message(
+        state, {"chat": {"type": "supergroup"}, "text": "/start trial", "from": {"id": 99}}, now,
+    )["action"] == "skip"
+
+    capped = {}
+    for i in range(50):
+        trial.record_issued(capped, 2000 + i, f"trial-{2000 + i}", now)
+    assert trial.decide_issue(capped, 2000, now)["action"] == "already"
+    assert trial.decide_issue(capped, 9999, now)["action"] == "capped"
+
+    assert trial.apply_chat_member(state, _join(7, "left", "member", "stars-sub", now), vip, now) == "ignore"
+    assert "7" not in trial.bucket(state)["members"]
+    assert trial.apply_chat_member(
+        state, _join(8, "left", "member", "trial-8", now, chat=-1005624075350), vip, now,
+    ) == "ignore"
+    assert trial.apply_chat_member(state, _join(42, "left", "member", "trial-42", now - 100), vip, now) == "trial"
+    assert trial.bucket(state)["members"]["42"]["joined_at"] == now - 100
+    assert trial.apply_chat_member(state, _join(42, "left", "member", "trial-42", now), vip, now) == "trial"
+    assert trial.bucket(state)["members"]["42"]["joined_at"] == now - 100
+    assert not trial.removal_due(trial.bucket(state)["members"]["42"], now)
+    assert trial.removal_due(trial.bucket(state)["members"]["42"], now - 100 + 24 * 3600)
+
+    book = {}
+    trial.record_join(book, 1, "trial-1", "https://t.me/+a", now - 90000, "trial-1")
+    trial.record_join(book, 2, "trial-2", "https://t.me/+b", now - 90000, "trial-2")
+    trial.record_join(book, 3, "trial-3", "https://t.me/+c", now - 90000, "trial-3")
+    trial.record_join(book, 5, "trial-5", "https://t.me/+e", now - 60, "trial-5")
+    assert trial.apply_chat_member(book, _join(3, "kicked", "member", "stars-sub", now), vip, now) == "paid"
+    assert trial.bucket(book)["members"]["3"]["status"] == "paid"
+    assert "3" not in trial.users_to_remove(book, now)
+    assert "5" not in trial.users_to_remove(book, now)
+    assert "7" not in trial.users_to_remove(book, now)
+    assert set(trial.users_to_remove(book, now)) == {"1", "2"}
+
+    calls = []
+
+    def api(method, payload):
+        calls.append((method, dict(payload)))
+        if method == "getChatMember" and payload["user_id"] == 2:
+            return True, {"status": "administrator", "can_restrict_members": True}, ""
+        if method == "getChatMember":
+            return True, {"status": "member"}, ""
+        return True, {}, ""
+
+    trial.expire_members(book, "token", vip, now, False, True, api=api)
+    bans = [item for item in calls if item[0] == "banChatMember"]
+    unbans = [item for item in calls if item[0] == "unbanChatMember"]
+    assert [item[1]["user_id"] for item in bans] == [1]
+    assert len(unbans) == 1 and unbans[0][1]["only_if_banned"] is True
+    assert unbans[0][1]["user_id"] == 1
+    assert trial.bucket(book)["members"]["1"]["status"] == "removed"
+    assert trial.bucket(book)["members"]["2"]["status"] == "admin"
+    assert trial.bucket(book)["members"]["3"]["status"] == "paid"
+    assert trial.bucket(book)["members"]["5"]["status"] == "trial"
+    assert not trial.can_remove({"status": "creator"})
+    assert not trial.can_remove({"status": "administrator"})
+    assert trial.can_remove({"status": "member"})
+
+    quiet = []
+    trial.expire_members(book, "token", vip, now, True, True, api=lambda method, payload: quiet.append(method))
+    assert quiet == []
+
+    held = {}
+    trial.record_join(held, 11, "trial-11", "https://t.me/+h", now - 90000, "trial-11")
+    held_calls = []
+    trial.expire_members(
+        held, "token", vip, now, True, True,
+        api=lambda method, payload: held_calls.append(method) or (True, {"status": "member"}, ""),
+    )
+    assert held_calls == []
+    assert trial.bucket(held)["members"]["11"]["status"] == "trial"
+
+    trial.remember_offset(book, [{"update_id": 4}, {"update_id": 9}])
+    assert trial.bucket(book)["update_offset"] == 10
+    book.setdefault("alerted", {})
+    book.setdefault("checked", {})
+    previous = scanner.STATE_PATH
+    fd, path = tempfile.mkstemp(suffix=".json")
+    os.close(fd)
+    try:
+        scanner.STATE_PATH = path
+        scanner.save_state(book)
+        loaded = scanner.load_state()
+    finally:
+        scanner.STATE_PATH = previous
+        os.remove(path)
+    assert loaded["trial"]["update_offset"] == 10
+    assert loaded["trial"]["members"]["3"]["status"] == "paid"
+    assert loaded["trial"]["members"]["1"]["status"] == "removed"
+    assert loaded["trial"]["issued"] == {}
+    row = welcome.free_keyboard()["inline_keyboard"][0][0]
+    assert row["text"] == "Free 24h VIP trial"
+    assert row["url"] == "https://t.me/TweetCoinAlertsBot?start=trial"
+    trial.run({}, "", True, vip)
+    assert "FAIL" in trial.describe_rights("vip", {"status": "member"})
+    assert "missing" in trial.describe_rights("vip", {"status": "administrator", "can_invite_users": False, "can_restrict_members": True})
+
+
 if __name__ == "__main__":
     test_thresholds_unchanged()
     test_extract_cas()
@@ -318,4 +446,5 @@ if __name__ == "__main__":
     test_narrow_logo_strip()
     test_safety_lines_use_data()
     test_early_gates_and_fresh_flags()
+    test_trial_rules_and_state()
     print("offline tests ok")

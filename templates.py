@@ -48,6 +48,7 @@ BTN_CHART = "📊 Chart"
 BTN_RUG = "🛡️ RugCheck"
 BTN_SOURCE = "↗ Source"
 BTN_SHARE = "📤 Share"
+BTN_TRIAL = "Free 24h VIP trial"
 # Mentioned in the caption, not on the button.
 FOMO_FEE_NOTE = "Fomo: 10% off fees."
 # Telegram button color: success (green), primary (blue), or danger (red). Empty = no color.
@@ -72,3 +73,12 @@ TP_TEXT = "🎯 ${sym} is up {pct:.0f}% from the call ({call_mc} → {now_mc}). 
 STOP_TEXT = "🛑 ${sym} is down {pct:.0f}% from the call ({call_mc} → {now_mc}). That's the stop on the alert."
 
 ALL_TIME_TITLE = "All-time track record"
+
+TRIAL_DM = "Here is your free 24-hour VIP trial. The link works once and expires in 24 hours:\n{url}"
+TRIAL_ALREADY = "You already used your one free 24-hour VIP trial. Join VIP to keep the calls:\n{url}"
+TRIAL_FULL = "Free 24-hour trials are full for today. Try again tomorrow, or join VIP:\n{url}"
+TRIAL_OVER = "Your free 24-hour VIP trial is over. Join VIP to keep the calls:\n{url}"
+TRIAL_ANNOUNCE = (
+    "Free 24-hour VIP trial. One per person.\n"
+    "Tap the button and open the link the bot sends you. It expires 24 hours after you join."
+)
