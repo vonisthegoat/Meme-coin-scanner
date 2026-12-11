@@ -2,7 +2,7 @@ name: scan
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # every 10 min; GitHub may delay or skip scheduled runs under load
+    - cron: "*/5 * * * *"   # every 10 min; GitHub may delay or skip scheduled runs under load
   workflow_dispatch:          # lets you press "Run workflow" from the GitHub phone app
 
 permissions:

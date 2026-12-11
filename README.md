@@ -1,8 +1,8 @@
 # Meme Coin Auto Scanner
 
-Scans new Solana coins every 10 minutes (no AI, free) and posts the ones that pass the safety checks to your Telegram channel as "🤖 Auto Scan". Runs on GitHub Actions, so it keeps working when Grok Bot credit runs out.
+Scans new Solana coins every 5 minutes (no AI, free) and posts the ones that pass the safety checks to your Telegram channel as "🤖 Auto Scan". Runs on GitHub Actions, so it keeps working when Grok Bot credit runs out.
 
-**Make this repo public.** Public repos get unlimited free Actions minutes. A private repo's free monthly minutes won't cover a run every 10 minutes. Your bot token stays safe either way, because it lives in a secret and is never in the code.
+**Make this repo public.** Public repos get unlimited free Actions minutes. A private repo's free monthly minutes won't cover a run every 5 minutes. Your bot token stays safe either way, because it lives in a secret and is never in the code.
 
 GitHub may start scheduled runs a few minutes late, or skip one now and then. That is normal. If the repo has no activity for 60 days GitHub pauses the schedule (the state commits usually keep it alive; if it ever pauses, tap "Enable workflow").
 
