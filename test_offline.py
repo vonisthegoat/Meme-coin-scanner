@@ -97,7 +97,8 @@ def test_alert_text_and_photo_payload():
     )
     info = dict(
         holders=1200, creator_pct=1.2, insiders=2.0, top_wallet=3.0, top10=15.0,
-        mint_off=True, freeze_off=True, lp="burned (PumpSwap)", score=10,
+        mint_off=True, freeze_off=True, lp="100% locked/burned (pumpswap)", score=10,
+        bundle="top 19 holders checked, no same-balance or distributed bundle",
     )
     text = scanner.build_alert(m, info)
     assert "<code>" in text
@@ -109,7 +110,8 @@ def test_alert_text_and_photo_payload():
     assert "Holders" in text and "1,200" in text and "Price" in text and "Age" in text
     assert "Safety" in text
     assert text.startswith("BUY WITH ONLY HALF YOUR MONEY")
-    assert "Safety" in text and "Bundle" in text
+    assert "Bundle: top 19 holders checked" in text or "Bundle:" in text
+    assert "none detected" not in text
     assert "15–30 minutes" in text
     assert f"{scanner.confidence(m, info)}%" in text
     assert text.endswith("Not financial advice, DYOR.")
@@ -181,6 +183,56 @@ def test_milestones_teaser_and_levels():
     assert not any(p["kind"] == "tp" for p in quiet)
 
 
+def test_narrow_logo_strip():
+    from PIL import Image
+    src = Image.new("RGB", (251, 140), (8, 9, 14))
+    out = scanner.stamp_trade_logos(src)
+    assert out.size[0] >= scanner.MIN_ALERT_IMAGE_WIDTH
+    assert scanner.labels_fit(out.size[0])
+    slot = out.size[0] / 3
+    font = scanner._trade_label_font(slot)
+    for _fn, label in scanner._TRADE_LOGOS:
+        assert font.getlength(label) <= slot - 20
+
+
+def test_safety_lines_use_data():
+    text = "\n".join(scanner.safety_lines({}))
+    for line in text.splitlines():
+        assert line.endswith("unknown"), line
+    assert "none detected" not in text
+    assert "burned" not in text.lower()
+    full = "\n".join(scanner.safety_lines({
+        "creator_pct": 1.2, "insiders": 2.0, "top_wallet": 3.0, "top10": 15.0,
+        "mint_off": True, "freeze_off": True, "lp": "90% locked/burned (raydium)",
+        "score": 4, "bundle": "same-balance bundle (6 of top 19 within +-5%)",
+    }))
+    assert "Dev: 1.2%" in full
+    assert "Insiders: 2.0%" in full
+    assert "same-balance bundle" in full
+    assert "Biggest wallet: 3.0%" in full
+    assert "Top 10: 15.0%" in full
+    assert "Mint/freeze: off" in full
+    assert "LP: 90% locked/burned (raydium)" in full
+    assert "RugCheck: 4" in full
+    hidden = "\n".join(scanner.safety_lines({
+        "creator_pct": 0.0, "creator_known": False,
+        "insiders": 0.0, "insiders_known": False,
+        "top_wallet": 0.0, "top_wallet_known": False,
+        "top10": 0.0, "top10_known": False,
+        "mint_off": True, "mint_known": False,
+        "freeze_off": True, "freeze_known": False,
+        "score": None, "score_known": False,
+        "bundle": None, "lp": None,
+    }))
+    assert hidden.count("unknown") >= 7
+    assert "0.0%" not in hidden
+    assert "Mint/freeze: off" not in hidden
+    assert scanner.bundle_text([], [{"name": "same-balance bundle"}]) == "same-balance bundle"
+    assert scanner.bundle_text([], None) is None
+    clean = scanner.bundle_findings([1.0, 2.0, 3.0, 4.0])
+    assert clean == []
+
+
 if __name__ == "__main__":
     test_thresholds_unchanged()
     test_extract_cas()
@@ -190,4 +242,6 @@ if __name__ == "__main__":
     test_x_and_heartbeat_stay_quiet_without_config()
     test_early_score_and_streak_defaults()
     test_milestones_teaser_and_levels()
+    test_narrow_logo_strip()
+    test_safety_lines_use_data()
     print("offline tests ok")

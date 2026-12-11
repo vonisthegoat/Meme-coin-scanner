@@ -614,6 +614,46 @@ def buy_volume_check(m):
 
 
 # ------------------------------------------------------------------ RugCheck
+def bundle_findings(pcts):
+    """Bundle strings from the same holder check the filter uses. None if there is nothing to check."""
+    if not pcts:
+        return None
+    found = []
+    topn = sorted(pcts, reverse=True)[:BUNDLE_TOP_N]
+    asc = sorted(p for p in topn if p > 0)
+    if len(asc) >= SAME_BALANCE_COUNT:
+        n = window_max_count(asc, max_ratio=(1 + SAME_BALANCE_TOL) / (1 - SAME_BALANCE_TOL))
+        if n >= SAME_BALANCE_COUNT:
+            found.append(f"same-balance bundle ({n} of top {len(topn)} within +-5%)")
+    small = [p for p in asc if p < DIST_BUNDLE_EACH_UNDER]
+    if len(small) >= DIST_BUNDLE_COUNT:
+        n = window_max_count(small, max_ratio=DIST_BUNDLE_MAX_RATIO)
+        if n >= DIST_BUNDLE_COUNT:
+            found.append(f"distributed bundle ({n} of top {len(topn)} in a narrow band under 1%)")
+    return found
+
+
+def bundle_text(pcts, risks):
+    """What to print. None means we do not have evidence either way."""
+    named = []
+    for rk in risks or []:
+        if not isinstance(rk, dict):
+            continue
+        name = str(rk.get("name") or "")
+        if "bundle" in name.lower():
+            named.append(name)
+    findings = bundle_findings(pcts)
+    if findings is None:
+        return "; ".join(named) if named else None
+    if findings:
+        return "; ".join(named + findings)
+    checked = min(len(pcts), BUNDLE_TOP_N)
+    tail = f"top {checked} holders checked, no same-balance or distributed bundle"
+    if named:
+        return "; ".join(named) + "; " + tail
+    return tail
+
+
 def window_max_count(vals, max_ratio=None, tol=None):
     """vals sorted ascending (positive). Max number of values in a window where
     max <= min*max_ratio (ratio mode)."""
@@ -672,26 +712,51 @@ def rug_analyze(ca, limits=None):
     nets = r.get("insiderNetworks") or []
     net_pcts = [(num(n.get("currentHolding")) / supply * 100) if supply else 0.0 for n in nets]
     ins_total, ins_one = sum(net_pcts), (max(net_pcts) if net_pcts else 0.0)
-    info.update(holders=r.get("totalHolders"), creator_pct=creator_pct, insiders=ins_total, top_wallet=top_wallet,
-                top10=top10, mint_off=r.get("mintAuthority") is None, freeze_off=r.get("freezeAuthority") is None,
-                score=r.get("score_normalised"))
+    info.update(
+        holders=r.get("totalHolders"),
+        creator_pct=creator_pct,
+        creator_known=bool(r.get("creator")) or r.get("creatorBalance") is not None,
+        insiders=ins_total,
+        insiders_known="insiderNetworks" in r,
+        top_wallet=top_wallet if pcts else None,
+        top_wallet_known=bool(pcts),
+        top10=top10 if pcts else None,
+        top10_known=bool(pcts),
+        mint_off=(r.get("mintAuthority") is None) if "mintAuthority" in r else None,
+        mint_known="mintAuthority" in r,
+        freeze_off=(r.get("freezeAuthority") is None) if "freezeAuthority" in r else None,
+        freeze_known="freezeAuthority" in r,
+        score=r.get("score_normalised") if isinstance(r.get("score_normalised"), (int, float)) else None,
+        score_known=isinstance(r.get("score_normalised"), (int, float)),
+        bundle=bundle_text(pcts, r.get("risks")),
+    )
 
-    # LP lock: only enforced for non-PumpSwap / non-bonding-curve AMMs
-    lp_note = "burned (PumpSwap)"
+    # LP lock: only enforced for non-PumpSwap / non-bonding-curve AMMs.
+    # The alert text uses the measured percent, not a blanket "burned".
+    lp_bits = []
     for mk in markets:
         mt = (mk.get("marketType") or "").lower()
         lp = mk.get("lp") or {}
         usd = num(lp.get("quoteUSD")) + num(lp.get("baseUSD"))
         if mt in ("pump_fun_amm", "pumpswap", "pump_fun", "pumpfun"):
+            if lp.get("lpLockedPct") is not None:
+                lp_bits.append(f"{num(lp.get('lpLockedPct')):.0f}% locked/burned ({mt})")
+            else:
+                lp_bits.append(f"{mt}; lock % not reported")
             continue
         if usd < 2000:
             continue
+        if lp.get("lpLockedPct") is None:
+            lp_bits.append(f"{mt}; lock % not reported")
+            info["lp"] = "; ".join(lp_bits)
+            return "hard", f"LP not locked (0% on {mt})", info
         locked = num(lp.get("lpLockedPct"))
         lp_note = f"{locked:.0f}% locked/burned ({mt})"
+        lp_bits.append(lp_note)
         if locked < lp_min:
-            info["lp"] = lp_note
+            info["lp"] = "; ".join(lp_bits)
             return "hard", f"LP not locked ({locked:.0f}% on {mt})", info
-    info["lp"] = lp_note
+    info["lp"] = "; ".join(lp_bits) if lp_bits else None
 
     if r.get("rugged"):
         return "hard", "RugCheck says rugged", info
@@ -718,17 +783,8 @@ def rug_analyze(ca, limits=None):
     if top10 > top10_max:
         return "hard", f"top 10 hold {top10:.1f}%", info
 
-    topn = sorted(pcts, reverse=True)[:BUNDLE_TOP_N]
-    asc = sorted(p for p in topn if p > 0)
-    if len(asc) >= SAME_BALANCE_COUNT:
-        n = window_max_count(asc, max_ratio=(1 + SAME_BALANCE_TOL) / (1 - SAME_BALANCE_TOL))
-        if n >= SAME_BALANCE_COUNT:
-            return "hard", f"same-balance bundle ({n} of top {len(topn)} within +-5%)", info
-    small = [p for p in asc if p < DIST_BUNDLE_EACH_UNDER]
-    if len(small) >= DIST_BUNDLE_COUNT:
-        n = window_max_count(small, max_ratio=DIST_BUNDLE_MAX_RATIO)
-        if n >= DIST_BUNDLE_COUNT:
-            return "hard", f"distributed bundle ({n} of top {len(topn)} in a narrow band under 1%)", info
+    for finding in bundle_findings(pcts) or []:
+        return "hard", finding, info
     return "pass", "ok", info
 
 
@@ -829,9 +885,6 @@ def build_alert(m, info):
         source = f'Source: <a href="{tweet}">the X post</a>'
     else:
         source = "Source: X search"
-    mint_freeze = "off" if info["mint_off"] and info["freeze_off"] else "ON"
-    score = info.get("score")
-    rug_bit = f", RugCheck {score}" if isinstance(score, (int, float)) else ""
     lines = [
         templates.HALF,
         templates.AUTO,
@@ -855,13 +908,7 @@ def build_alert(m, info):
     lines += [
         "",
         "🛡️ <b>Safety</b>",
-        f"Dev {info['creator_pct']:.1f}%",
-        f"Insiders {info['insiders']:.1f}%",
-        "Bundle: none detected",
-        f"Biggest wallet {info['top_wallet']:.1f}%",
-        f"Top 10 {info['top10']:.1f}%",
-        f"Mint/freeze {mint_freeze}",
-        f"LP {html_escape(info['lp'])}{rug_bit}",
+        *safety_lines(info),
         "",
         templates.TAKE_PROFIT,
         templates.STOP,
@@ -872,6 +919,70 @@ def build_alert(m, info):
         templates.NFA,
     ]
     return "\n".join(lines)
+
+
+def _explicitly_known(info, key):
+    """False only when the report said this field was not present. Missing flag means use the value."""
+    aliases = {
+        "creator_pct": "creator_known",
+        "mint_off": "mint_known",
+        "freeze_off": "freeze_known",
+    }
+    for name in (key + "_known", aliases.get(key)):
+        if name and name in info:
+            return bool(info[name])
+    return None
+
+
+def _known_pct(info, key, label):
+    if _explicitly_known(info, key) is False:
+        return f"{label}: unknown"
+    val = info.get(key)
+    if not isinstance(val, (int, float)):
+        return f"{label}: unknown"
+    return f"{label}: {val:.1f}%"
+
+
+def _known_flag(info, key, label, on_text, off_text):
+    if _explicitly_known(info, key) is False:
+        return f"{label}: unknown"
+    val = info.get(key)
+    if not isinstance(val, bool):
+        return f"{label}: unknown"
+    return f"{label}: {off_text if val else on_text}"
+
+
+def safety_lines(info):
+    """Each line is a measured value, or unknown. Nothing here is a fixed 'safe' claim."""
+    info = info or {}
+    mint = _known_flag(info, "mint_off", "Mint", "ON", "off")
+    freeze = _known_flag(info, "freeze_off", "Freeze", "ON", "off")
+    if mint.endswith("unknown") or freeze.endswith("unknown"):
+        auth = "Mint/freeze: unknown"
+    else:
+        mint_v = mint.split(": ", 1)[1]
+        freeze_v = freeze.split(": ", 1)[1]
+        auth = "Mint/freeze: off" if mint_v == "off" and freeze_v == "off" else "Mint/freeze: ON"
+    lp = info.get("lp")
+    lp_line = f"LP: {html_escape(lp)}" if isinstance(lp, str) and lp.strip() else "LP: unknown"
+    if "score_known" in info and not info["score_known"]:
+        rug = "RugCheck: unknown"
+    elif isinstance(info.get("score"), (int, float)):
+        rug = f"RugCheck: {info['score']:g}"
+    else:
+        rug = "RugCheck: unknown"
+    bundle = info.get("bundle")
+    bundle_line = f"Bundle: {html_escape(bundle)}" if isinstance(bundle, str) and bundle.strip() else "Bundle: unknown"
+    return [
+        _known_pct(info, "creator_pct", "Dev"),
+        _known_pct(info, "insiders", "Insiders"),
+        bundle_line,
+        _known_pct(info, "top_wallet", "Biggest wallet"),
+        _known_pct(info, "top10", "Top 10"),
+        auth,
+        lp_line,
+        rug,
+    ]
 
 
 def _fit_font(text, path, size, max_w):
@@ -930,26 +1041,58 @@ _TRADE_LOGOS = (
 )
 
 
+MIN_ALERT_IMAGE_WIDTH = 800
+
+
+def _trade_label_font(slot):
+    """Font small enough that Fomo, Phantom, and Axiom each stay inside one third of the strip."""
+    from PIL import ImageFont
+    path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    labels = [label for _fn, label in _TRADE_LOGOS]
+    limit = max(24, slot - 20)
+    size = min(32, max(14, int(slot / 9)))
+    while size > 10:
+        try:
+            font = ImageFont.truetype(path, size)
+        except OSError:
+            return ImageFont.load_default()
+        if all(font.getlength(label) <= limit for label in labels):
+            return font
+        size -= 1
+    try:
+        return ImageFont.truetype(path, 10)
+    except OSError:
+        return ImageFont.load_default()
+
+
+def labels_fit(width):
+    slot = width / 3
+    font = _trade_label_font(slot)
+    limit = max(24, slot - 20)
+    return all(font.getlength(label) <= limit for _fn, label in _TRADE_LOGOS)
+
+
 def stamp_trade_logos(img):
-    """Add a Phantom / Axiom / Fomo strip under the picture. Missing files are skipped."""
-    from PIL import Image, ImageDraw, ImageFont
+    """Add a Fomo / Phantom / Axiom strip. Narrow pictures are scaled up to 800px first."""
+    from PIL import Image, ImageDraw
     img = img.convert("RGBA")
     w, h = img.size
-    if w > 1080:
-        img = img.resize((1080, max(1, int(h * 1080 / w))), Image.Resampling.LANCZOS)
-        w, h = img.size
+    if w < MIN_ALERT_IMAGE_WIDTH:
+        h = max(1, int(h * MIN_ALERT_IMAGE_WIDTH / max(w, 1)))
+        w = MIN_ALERT_IMAGE_WIDTH
+        img = img.resize((w, h), Image.Resampling.LANCZOS)
+    elif w > 1080:
+        h = max(1, int(h * 1080 / w))
+        w = 1080
+        img = img.resize((w, h), Image.Resampling.LANCZOS)
     footer = 168
     canvas = Image.new("RGBA", (w, h + footer), (8, 9, 14, 255))
     canvas.paste(img, (0, 0))
     draw = ImageDraw.Draw(canvas)
     draw.rectangle((0, h, w, h + 4), fill=(232, 197, 71, 255))
-    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-    try:
-        font = ImageFont.truetype(font_path, 28)
-    except OSError:
-        font = ImageFont.load_default()
     slot = w / 3
-    icon = 84
+    font = _trade_label_font(slot)
+    icon = min(84, int(slot * 0.45))
     for i, (filename, label) in enumerate(_TRADE_LOGOS):
         cx = int(slot * i + slot / 2)
         path = os.path.join(_LOGO_DIR, filename)
@@ -960,10 +1103,10 @@ def stamp_trade_logos(img):
                 logo.thumbnail((icon, icon), Image.Resampling.LANCZOS)
                 canvas.paste(logo, (cx - logo.size[0] // 2, top), logo)
             except OSError:
-                draw.rounded_rectangle((cx - 36, top, cx + 36, top + 72), radius=16, fill=(40, 36, 64, 255))
+                draw.rounded_rectangle((cx - icon // 2, top, cx + icon // 2, top + icon), radius=12, fill=(40, 36, 64, 255))
         else:
-            draw.rounded_rectangle((cx - 36, top, cx + 36, top + 72), radius=16, fill=(40, 36, 64, 255))
-        draw.text((cx, h + footer - 28), label, font=font, fill=(245, 240, 230, 255), anchor="mt")
+            draw.rounded_rectangle((cx - icon // 2, top, cx + icon // 2, top + icon), radius=12, fill=(40, 36, 64, 255))
+        draw.text((cx, h + footer - 30), label, font=font, fill=(245, 240, 230, 255), anchor="mt")
     return canvas.convert("RGB")
 
 
