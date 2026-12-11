@@ -30,3 +30,13 @@ Open `scanner.py` → pencil icon ✏️ → edit the numbers in the **THRESHOLD
 - Many runs post nothing. That is the filter doing its job; the log says why each coin was blocked.
 - It is automated and has no human judgment on tweets or story. It only checks numbers and holder safety. Not financial advice.
 - `X_BEARER_TOKEN` is an optional secret for a future X (Twitter) source. See `x_hook()` in `scanner.py`. Unused for now.
+
+## Troubleshooting
+- **Red X on a run:** tap the run, then the **scan** job, and read the last lines.
+  - A `TELEGRAM_BOT_TOKEN`-missing message means re-add the secret with that exact name.
+  - A **401** means the token is wrong, so copy it again from BotFather.
+  - A **400** or **403** means re-add @TweetCoinAlertsBot as admin of the VIP channel.
+- **Green runs with no posts** are normal. The filter blocked every coin; the log says why.
+- **No runs showing up:** run it by hand (**Actions** → **scan** → **Run workflow**) or tap **Enable workflow**.
+- **Reset state:** replace `state.json` with `{"alerted": {}, "checked": {}}`.
+- **Editing a threshold:** change only the number. Never change the name or the `#` note. If an edit breaks the file, open the file history and restore the last good version.

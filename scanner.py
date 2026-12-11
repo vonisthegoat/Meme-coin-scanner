@@ -22,12 +22,12 @@ import requests
 
 # ============================ THRESHOLDS (edit these) ============================
 MC_MIN = 20_000              # market cap range, USD
-MC_MAX = 750_000
+MC_MAX = 1_500_000
 LIQ_MIN = 20_000             # liquidity floor, USD
-LIQ_MIN_PCT_OF_MC = 0.25     # liquidity must also be >= this share of market cap
-AGE_MIN_MINUTES = 20         # pair must be at least this old
+LIQ_MIN_PCT_OF_MC = 0.15     # liquidity must also be >= this share of market cap
+AGE_MIN_MINUTES = 15         # pair must be at least this old
 H1_CHANGE_MIN = 0.0          # 1h price change must be above this (%)
-BUY_SELL_RATIO_MIN = 1.2     # 1h buys / sells (count)
+BUY_SELL_RATIO_MIN = 1.1     # 1h buys / sells (count)
 M5_SPIKE_MAX = 50.0          # skip if up more than this % in 5 minutes
 DROP_FROM_HIGH_MAX = 30.0    # skip if price is down this % or more vs 5m/15m/30m/1h ago
 
