@@ -6,6 +6,7 @@ import time
 import links
 import scanner
 import followups
+import templates
 
 CA = "38M2z4UCfZEkUHFzD48vhKQhFhNyRGto8pZbLjNipump"
 CA2 = "63SErNtBMa4oM2P2QFFu62YTzuNQCtxwBufH5rLHpump"
@@ -13,10 +14,13 @@ CA2 = "63SErNtBMa4oM2P2QFFu62YTzuNQCtxwBufH5rLHpump"
 
 def test_thresholds_unchanged():
     assert scanner.MC_MIN == 20_000
-    assert scanner.MC_MAX == 1_500_000
+    assert scanner.MC_MAX == 400_000
+    assert scanner.DEX_MC_MAX == 1_500_000
     assert scanner.LIQ_MIN == 20_000
     assert scanner.LIQ_MIN_PCT_OF_MC == 0.15
-    assert scanner.AGE_MIN_MINUTES == 15
+    assert scanner.AGE_MIN_MINUTES == 5
+    assert scanner.AGE_MAX_MINUTES == 24 * 60
+    assert scanner.MIN_SELLS_H1 == 10
     assert scanner.H1_CHANGE_MIN == 0.0
     assert scanner.BUY_SELL_RATIO_MIN == 1.1
     assert scanner.M5_SPIKE_MAX == 50.0
@@ -27,7 +31,7 @@ def test_thresholds_unchanged():
     assert scanner.TOP_WALLET_MAX_PCT == 8.0
     assert scanner.TOP10_MAX_PCT == 25.0
     assert scanner.LP_MIN_LOCKED_PCT == 90.0
-    assert scanner.MAX_POSTS == 2
+    assert scanner.MAX_POSTS == 1
 
 
 def test_extract_cas():
@@ -152,9 +156,12 @@ def test_early_score_and_streak_defaults():
     info = {"holders": 400}
     # A strong coin can outrank a merely-similar one once rug checks have passed.
     assert scanner.combined_pick_score(strong, info) > 0
-    assert scanner.DEX_LIQ_MIN_PCT_OF_MC == 0.07
+    assert scanner.DEX_LIQ_MIN_PCT_OF_MC == 0.10
+    assert scanner.DEX_VOL_MIN == 10_000
     assert scanner.LIQ_MIN_PCT_OF_MC == 0.15
-    assert "solana" in scanner.DEX_CHAINS and "robinhood" in scanner.DEX_CHAINS
+    assert scanner.DEX_CHAINS == ("solana",)
+    assert "a" not in scanner._DEX_QUERIES and "robinhood" not in scanner._DEX_QUERIES
+    assert "sell at least half at +30%" in templates.TAKE_PROFIT
     assert len(scanner.EXAMPLE_COINS) == 4
     os.environ["DEX_FALLBACK"] = "0"
     state = {}
@@ -233,6 +240,72 @@ def test_safety_lines_use_data():
     assert clean == []
 
 
+def _pair(**over):
+    now = int(time.time() * 1000)
+    p = {
+        "chainId": "solana",
+        "dexId": "pumpswap",
+        "pairAddress": "Pair111111111111111111111111111111111111111",
+        "baseToken": {"address": CA, "name": "N", "symbol": "N"},
+        "quoteToken": {"address": scanner.SOL_MINT, "symbol": "SOL"},
+        "priceUsd": "0.0001",
+        "marketCap": 80_000,
+        "liquidity": {"usd": 20_000},
+        "pairCreatedAt": now - 30 * 60 * 1000,
+        "priceChange": {"m5": 2, "h1": 10},
+        "txns": {"h1": {"buys": 40, "sells": 20}, "m5": {"buys": 5, "sells": 2}},
+        "volume": {"h1": 15_000},
+    }
+    p.update(over)
+    return p
+
+
+def test_early_gates_and_fresh_flags():
+    ok, why, _m = scanner.prefilter(CA, _pair())
+    assert ok, why
+    ok, why, _m = scanner.prefilter(CA, _pair(txns={"h1": {"buys": 40, "sells": 0}, "m5": {"buys": 1, "sells": 0}}))
+    assert not ok and "sells" in why
+    ok, why, _m = scanner.prefilter(CA, _pair(txns={"h1": {"buys": 40, "sells": 9}, "m5": {"buys": 1, "sells": 1}}))
+    assert not ok and "sells" in why
+    ok, why, _m = scanner.prefilter(CA, _pair(txns={"h1": {"buys": 10, "sells": 10}, "m5": {"buys": 1, "sells": 1}}))
+    assert not ok and "buys/sells" in why
+    ok, why, _m = scanner.prefilter(CA, _pair(marketCap=500_000))
+    assert not ok and "MC" in why
+    broad = scanner.prefilter(CA, _pair(marketCap=1_200_000, liquidity={"usd": 200_000}, volume={"h1": 120_000}), scanner.dex_gate())
+    assert broad[0], broad[1]
+    old = _pair(pairCreatedAt=int(time.time() * 1000) - 25 * 60 * 60 * 1000)
+    ok, why, _m = scanner.prefilter(CA, old)
+    assert not ok and "too old" in why
+    assert scanner.prefilter(CA, old, scanner.dex_gate())[0]
+    thin = _pair(volume={"h1": 5_000})
+    ok, why, _m = scanner.prefilter(CA, thin)
+    assert not ok and "liquidity" in why
+
+    scanner.FRESH_META.clear()
+    assert scanner.unique_buyer_reason(CA) is None
+    scanner.FRESH_META[CA] = {"buyers": 40, "buys": 80}
+    assert "unique buyers" in scanner.unique_buyer_reason(CA)
+    scanner.FRESH_META[CA] = {"buyers": 50, "buys": 400}
+    assert "per unique buyer" in scanner.unique_buyer_reason(CA)
+    scanner.FRESH_META[CA] = {"buyers": 50, "buys": 300}
+    assert scanner.unique_buyer_reason(CA) is None
+
+    assert scanner.graduation_block({}) is None
+    assert scanner.graduation_block({"same_second": False, "deployer_prior": 4}) is None
+    assert "same-second" in scanner.graduation_block({"same_second": True})
+    assert "prior" in scanner.graduation_block({"deployer_prior": 20})
+    assert scanner.graduation_block({"deployer_prior": None}) is None
+
+    info = {"holders": 100, "top10": 10, "insiders": 1}
+    base = _coin()
+    plain = scanner.confidence(base, info)
+    assert scanner.confidence(dict(base), info) == plain
+    bumped = scanner.confidence(dict(base, deployer_prior=2), info)
+    assert bumped == plain + 3
+    assert scanner.confidence(dict(base, deployer_prior=19), info) == plain
+    assert "half at +30%" in templates.TAKE_PROFIT
+
+
 if __name__ == "__main__":
     test_thresholds_unchanged()
     test_extract_cas()
@@ -244,4 +317,5 @@ if __name__ == "__main__":
     test_milestones_teaser_and_levels()
     test_narrow_logo_strip()
     test_safety_lines_use_data()
+    test_early_gates_and_fresh_flags()
     print("offline tests ok")

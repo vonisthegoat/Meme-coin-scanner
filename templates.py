@@ -3,7 +3,7 @@
 HALF = "BUY WITH ONLY HALF YOUR MONEY"
 AUTO = "🤖 Auto Scan (automated, no human review)"
 NFA = "Not financial advice, DYOR."
-TAKE_PROFIT = "Take profit: +30–60%; on a runner sell most at +100%"
+TAKE_PROFIT = "Take profit: +30–60%; sell at least half at +30%; on a runner sell most at +100%"
 STOP = "Stop: about -25%"
 HOLD = "Hold: about 15–30 minutes"
 
@@ -30,6 +30,11 @@ DEX_SOURCE = (
     "Source: DexScreener scan, not an X post.",
     "Source: this one came from DexScreener, not from a tweet.",
     "Source: DexScreener, after X was quiet.",
+)
+FRESH_SOURCE = (
+    "Source: fresh-coin scan (new pools, trending, DexScreener, graduations).",
+    "Source: new Solana pools and graduations, not an X post.",
+    "Source: fresh-coin scan. No X post on this one.",
 )
 
 SHARE_TEXT = "Free previews from Meme Coin Lounge"
