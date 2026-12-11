@@ -204,7 +204,10 @@ def main():
         return 0
     state = load_state()
     sent = state.setdefault("scoreboard_sent", {})
-    vip_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or links.VIP_CHAT_ID
+    vip_chat = links.vip_chat_id()
+    if not vip_chat:
+        log("TELEGRAM_CHAT_ID is not set (repository variable or secret).")
+        return 1
     changed = False
     failed = False
     for kind in periods:
