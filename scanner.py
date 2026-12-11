@@ -921,6 +921,71 @@ def render_banner(m, out_path):
     return out_path
 
 
+_LOGO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "logos")
+_TRADE_LOGOS = (
+    ("phantom.png", "Phantom"),
+    ("axiom.png", "Axiom"),
+    ("fomo.png", "Fomo"),
+)
+
+
+def stamp_trade_logos(img):
+    """Add a Phantom / Axiom / Fomo strip under the picture. Missing files are skipped."""
+    from PIL import Image, ImageDraw, ImageFont
+    img = img.convert("RGBA")
+    w, h = img.size
+    if w > 1080:
+        img = img.resize((1080, max(1, int(h * 1080 / w))), Image.Resampling.LANCZOS)
+        w, h = img.size
+    footer = 168
+    canvas = Image.new("RGBA", (w, h + footer), (8, 9, 14, 255))
+    canvas.paste(img, (0, 0))
+    draw = ImageDraw.Draw(canvas)
+    draw.rectangle((0, h, w, h + 4), fill=(232, 197, 71, 255))
+    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    try:
+        font = ImageFont.truetype(font_path, 28)
+    except OSError:
+        font = ImageFont.load_default()
+    slot = w / 3
+    icon = 84
+    for i, (filename, label) in enumerate(_TRADE_LOGOS):
+        cx = int(slot * i + slot / 2)
+        path = os.path.join(_LOGO_DIR, filename)
+        top = h + 16
+        if os.path.exists(path):
+            try:
+                logo = Image.open(path).convert("RGBA")
+                logo.thumbnail((icon, icon), Image.Resampling.LANCZOS)
+                canvas.paste(logo, (cx - logo.size[0] // 2, top), logo)
+            except OSError:
+                draw.rounded_rectangle((cx - 36, top, cx + 36, top + 72), radius=16, fill=(40, 36, 64, 255))
+        else:
+            draw.rounded_rectangle((cx - 36, top, cx + 36, top + 72), radius=16, fill=(40, 36, 64, 255))
+        draw.text((cx, h + footer - 28), label, font=font, fill=(245, 240, 230, 255), anchor="mt")
+    return canvas.convert("RGB")
+
+
+def compose_alert_image(m, out_path):
+    """Coin picture when DexScreener has one, otherwise the banner, plus the three app logos."""
+    from io import BytesIO
+    from PIL import Image
+    base = None
+    url = m.get("image") if isinstance(m.get("image"), str) and str(m.get("image")).startswith("https://") else ""
+    if url:
+        try:
+            r = SESSION.get(url, timeout=12)
+            if r.status_code == 200 and r.content:
+                base = Image.open(BytesIO(r.content))
+        except (OSError, requests.RequestException):
+            base = None
+    if base is None:
+        render_banner(m, out_path)
+        base = Image.open(out_path)
+    stamp_trade_logos(base).save(out_path, "PNG")
+    return out_path
+
+
 def redact(s, token):
     return s.replace(token, "***") if token else s
 
@@ -1004,22 +1069,38 @@ def _tg_send_photo_file(token, chat_id, text, reply_markup, path):
     return False, f"Telegram error: {err}"
 
 
+def _send_markup(send, reply_markup):
+    """Send once. If a custom-emoji button icon is rejected, send the same message without icons."""
+    ok, msg = send(reply_markup)
+    if ok or not links.markup_has_icons(reply_markup):
+        return ok, msg
+    log("button icons were rejected, sending without them:", msg)
+    return send(links.without_button_icons(reply_markup))
+
+
 def post_telegram(text, token, chat_id, reply_markup=None, photo_url=None, photo_path=None):
-    """Prefer a real logo URL, then a generated banner file, then text."""
+    """Prefer a prepared image file, then a logo URL, then text."""
     caption_ok = len(text) <= 1024
-    if caption_ok and isinstance(photo_url, str) and photo_url.startswith("https://"):
-        method, payload = telegram_payload(text, chat_id, reply_markup, photo_url)
-        ok, msg = _tg_send(token, method, payload)
-        if ok:
-            return True, msg
-        log("logo post failed, trying banner:", msg)
     if caption_ok and photo_path and os.path.exists(photo_path):
-        ok, msg = _tg_send_photo_file(token, chat_id, text, reply_markup, photo_path)
+        ok, msg = _send_markup(
+            lambda markup: _tg_send_photo_file(token, chat_id, text, markup, photo_path),
+            reply_markup,
+        )
         if ok:
             return True, msg
-        log("banner post failed, sending text:", msg)
-    method, payload = telegram_payload(text, chat_id, reply_markup, None)
-    return _tg_send(token, method, payload)
+        log("image post failed, sending text:", msg)
+    if caption_ok and isinstance(photo_url, str) and photo_url.startswith("https://"):
+        ok, msg = _send_markup(
+            lambda markup: _tg_send(token, *telegram_payload(text, chat_id, markup, photo_url)),
+            reply_markup,
+        )
+        if ok:
+            return True, msg
+        log("logo post failed, sending text:", msg)
+    return _send_markup(
+        lambda markup: _tg_send(token, *telegram_payload(text, chat_id, markup, None)),
+        reply_markup,
+    )
 
 
 
@@ -1206,22 +1287,25 @@ def _pairs_for_items(items):
 
 
 def deliver_alert(state, token, chat_id, m, info):
-    """Post one paid alert. Queue a free-group copy when this coin is the Nth."""
+    """Post one paid alert, with the coin picture and the three app logos."""
     text = build_alert(m, info)
     keyboard = links.vip_keyboard(m["ca"], m.get("url"), m.get("tweet_url"))
-    logo = m.get("image") if isinstance(m.get("image"), str) and m["image"].startswith("https://") else ""
     photo_path = None
-    if not logo:
-        try:
-            fd, photo_path = tempfile.mkstemp(suffix=".png", prefix="alert-")
-            os.close(fd)
-            render_banner(m, photo_path)
-        except Exception as e:
-            log("banner skipped:", type(e).__name__)
-            photo_path = None
+    try:
+        fd, photo_path = tempfile.mkstemp(suffix=".png", prefix="alert-")
+        os.close(fd)
+        compose_alert_image(m, photo_path)
+    except Exception as e:
+        log("alert image skipped:", type(e).__name__)
+        if photo_path:
+            try:
+                os.remove(photo_path)
+            except OSError:
+                pass
+        photo_path = None
     if DRY_RUN:
         print("\n----- DRY RUN: would post to Telegram -----\n" + text)
-        print("photo:", logo or "branded banner (no logo from DexScreener)")
+        print("photo: coin image with Phantom, Axiom, and Fomo logos" if photo_path else "photo: text only")
         print("buttons:", json.dumps(keyboard))
         print("-------------------------------------------\n")
         if photo_path:
@@ -1232,7 +1316,7 @@ def deliver_alert(state, token, chat_id, m, info):
         _remember_call(state, m)
         return True
     try:
-        ok, msg = post_telegram(text, token, chat_id, keyboard, logo, photo_path)
+        ok, msg = post_telegram(text, token, chat_id, keyboard, None, photo_path)
     finally:
         if photo_path:
             try:

@@ -41,6 +41,9 @@ GitHub: repo → **Settings** → **Secrets and variables** → **Actions**.
 | `FOMO_REF_LINK` | Overrides the FOMO button. Default `https://fomo.family/r/d2op`. |
 | `PHANTOM_REFERRAL_URL` | Overrides the Phantom button. Default `https://phantom.com/r/devtrades09`. |
 | `PHANTOM_REFERRAL_ID` | Used only when the URL above is empty. Becomes `https://phantom.com/r/<id>`. |
+| `PHANTOM_ICON_EMOJI_ID` | Optional custom-emoji id on the Phantom button. Leave empty and the button still works. |
+| `AXIOM_ICON_EMOJI_ID` | Same for Axiom. |
+| `FOMO_ICON_EMOJI_ID` | Same for Fomo. |
 | `FOLLOW_LEVELS` | `1` tells VIP when a call hits the alert's +30% take-profit or -25% stop. Off if unset. |
 | `DEX_FALLBACK` | `0` turns off the big DexScreener scan. On if unset. |
 | `DEX_FALLBACK_EMPTY_SCANS` | Empty X scans in a row before that scan. Default 3. |
@@ -84,16 +87,30 @@ Every run logs a `heartbeat: ok` line (or `heartbeat: FAIL` and a red job if the
 X runs every time. If three X runs in a row post nothing, the next run checks up to 1000 Solana and Robinhood coins from DexScreener, with its own filter block at the top of `scanner.py` (`DEX_*` and `EXAMPLE_COINS`). Rug checks are still required. Solana coins go through RugCheck. Robinhood is included in the search, but RugCheck does not cover that chain, so those coins are not posted. At most one coin is posted, and only if it passes. The score mixes "looks like the example coins when they were early" with the usual strength score, so a strong coin that is not a close match can still win. The streak is saved in `state.json` and resets after that scan, or when X posts a coin.
 
 ## Buttons on a VIP alert
-Each alert is a photo (the coin logo, or a Meme Coin Lounge banner when DexScreener has no logo) with a short caption. Buttons:
+Each alert is a photo. If DexScreener has a coin logo, that is the picture. If not, it is a banner. Either way, the Phantom, Axiom, and Fomo icons from those apps' own sites sit in a strip along the bottom, in the same order as the first three buttons. The files are in `assets/logos/`.
+
+Buttons:
 
 1. **👻 Buy on Phantom**, its own row. Default `https://phantom.com/r/devtrades09` (or `PHANTOM_REFERRAL_URL`). Phantom does not document a way to attach that referral to one token, so the button uses the referral link as-is.
 2. **⚡ Trade on Axiom**, its own row (`https://axiom.trade/@d2op`)
-3. **🚀 Trade on FOMO**, its own row (`https://fomo.family/r/d2op`)
+3. **🚀 Trade on Fomo (10% off fees)**, its own row (`https://fomo.family/r/d2op`)
 4. **📊 Chart** and **🛡️ RugCheck** together on one short row
+5. **📤 Share**
 
 If the coin was found in an X post, a short **↗ Source** row is added. The old Buy button opened Jupiter at `https://jup.ag/swap/SOL-{contract}`. That link is gone.
 
 The contract address is in a monospace line you can tap to copy. The last line stays `Not financial advice, DYOR.`
+
+### Logos on the button itself
+Telegram can show a custom emoji before a button label. The field is `icon_custom_emoji_id` (Bot API 9.4, February 2026). It is optional. Leave `PHANTOM_ICON_EMOJI_ID`, `AXIOM_ICON_EMOJI_ID`, and `FOMO_ICON_EMOJI_ID` empty and the buttons still send. If Telegram rejects an id, that alert is sent again without the icons.
+
+How to get an id:
+
+1. You need a custom emoji. Uploading one takes Telegram Premium, or a custom emoji pack you already have.
+2. Send that emoji to [@RawDataBot](https://t.me/RawDataBot), or to any chat where you can read the message data.
+3. Find the entity with type `custom_emoji` and copy `custom_emoji_id`. It is a number. Put it in the matching Actions variable (Settings → Secrets and variables → Actions → Variables).
+
+Where it actually appears: Telegram allows the icon only if the bot bought extra usernames on Fragment, **or** the bot owner has Premium and the message is a private chat, a group, or a supergroup. These alerts go to a **channel**. Premium alone does not cover a channel post, so the icon will not show there unless the bot has those Fragment usernames. The logo strip on the photo does not need any of that. Older Telegram apps show the label and skip the icon.
 
 ## Milestones, dumps, teasers
 On each scan, VIP calls from the last 72 hours are checked again. A coin is posted once at 2x and once at 3x (`🚀 $SYMBOL just hit 2x from our call ($48K → $96K)`), using the market cap that was actually read. If it falls 50% from a high that was above the call, VIP gets one dump warning.

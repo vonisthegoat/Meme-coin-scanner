@@ -75,14 +75,49 @@ def fmt_money(x):
     return f"${x / 1000:,.0f}K" if x < 1_000_000 else f"${x / 1e6:,.2f}M"
 
 
+def button_icon_id(env_name):
+    """Custom-emoji id for a button. Empty or non-numeric means no icon."""
+    raw = os.environ.get(env_name, "").strip()
+    return raw if raw.isdigit() else ""
+
+
+def _with_icon(button, env_name):
+    eid = button_icon_id(env_name)
+    if not eid:
+        return button
+    button = dict(button)
+    button["icon_custom_emoji_id"] = eid
+    return button
+
+
+def markup_has_icons(markup):
+    if not isinstance(markup, dict):
+        return False
+    for row in markup.get("inline_keyboard") or []:
+        for button in row:
+            if isinstance(button, dict) and button.get("icon_custom_emoji_id"):
+                return True
+    return False
+
+
+def without_button_icons(markup):
+    rows = []
+    for row in (markup or {}).get("inline_keyboard") or []:
+        rows.append([
+            {k: v for k, v in button.items() if k != "icon_custom_emoji_id"}
+            for button in row if isinstance(button, dict)
+        ])
+    return {"inline_keyboard": rows}
+
+
 def vip_keyboard(ca, chart_url=None, tweet_url=None):
     """Buy and trade links each get a full row. Chart and RugCheck share one short row."""
-    rows = [[{"text": "👻 Buy on Phantom", "url": phantom_url(ca)}]]
+    rows = [[_with_icon({"text": "👻 Buy on Phantom", "url": phantom_url(ca)}, "PHANTOM_ICON_EMOJI_ID")]]
     ax, fo = axiom_url(), fomo_url()
     if ax:
-        rows.append([{"text": "⚡ Trade on Axiom", "url": ax}])
+        rows.append([_with_icon({"text": "⚡ Trade on Axiom", "url": ax}, "AXIOM_ICON_EMOJI_ID")])
     if fo:
-        rows.append([{"text": "🚀 Trade on Fomo (10% off fees)", "url": fo}])
+        rows.append([_with_icon({"text": "🚀 Trade on Fomo (10% off fees)", "url": fo}, "FOMO_ICON_EMOJI_ID")])
     tools = []
     if chart_url:
         tools.append({"text": "📊 Chart", "url": chart_url})

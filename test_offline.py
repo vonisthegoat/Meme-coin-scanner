@@ -60,6 +60,19 @@ def test_keyboard_layout():
     assert rows[1] == [{"text": "⚡ Trade on Axiom", "url": "https://axiom.trade/@d2op"}]
     assert rows[2] == [{"text": "🚀 Trade on Fomo (10% off fees)", "url": "https://fomo.family/r/d2op"}]
     assert any(b["text"] == "📤 Share" for row in rows for b in row)
+    assert "icon_custom_emoji_id" not in json.dumps(kb)
+    os.environ["PHANTOM_ICON_EMOJI_ID"] = "5325536405093384220"
+    marked = links.vip_keyboard(CA, "https://dexscreener.com/solana/pair")
+    assert marked["inline_keyboard"][0][0]["icon_custom_emoji_id"] == "5325536405093384220"
+    plain = links.without_button_icons(marked)
+    assert "icon_custom_emoji_id" not in json.dumps(plain)
+    os.environ["PHANTOM_ICON_EMOJI_ID"] = "not-an-id"
+    assert "icon_custom_emoji_id" not in json.dumps(links.vip_keyboard(CA))
+    os.environ.pop("PHANTOM_ICON_EMOJI_ID", None)
+    from PIL import Image
+    src = Image.new("RGB", (300, 200), (20, 20, 30))
+    stamped = scanner.stamp_trade_logos(src)
+    assert stamped.size[1] > src.size[1]
     assert rows[3] == [
         {"text": "📊 Chart", "url": "https://dexscreener.com/solana/pair"},
         {"text": "🛡️ RugCheck", "url": f"https://rugcheck.xyz/tokens/{CA}"},
