@@ -1,0 +1,26 @@
+name: watchdog
+
+"on":
+  schedule:
+    # About every 10 minutes, offset from the scan's 5-minute marks and from
+    # the loop-start minutes (7, 22, 37, 52). Fires at :03, :13, :23, :33, :43, :53.
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restart the scan if state is stale
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID }}
+        run: python3 watchdog.py

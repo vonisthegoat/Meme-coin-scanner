@@ -66,6 +66,14 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout "${GITHUB_REF_NAME}"
           set +e
+          # Git must fail fast. A prompt or a stalled transfer would wedge the loop.
+          export GIT_TERMINAL_PROMPT=0
+          export GIT_HTTP_LOW_SPEED_LIMIT=1000
+          export GIT_HTTP_LOW_SPEED_TIME=20
+
+          git_limited() {
+            timeout --kill-after=5s 20s "$@"
+          }
 
           commit_state() {
             if [ -z "$(git status --porcelain -- state.json)" ]; then
@@ -78,7 +86,7 @@ jobs:
               return 1
             fi
             for _try in 1 2 3; do
-              if git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push; then
+              if git_limited git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git_limited git push; then
                 return 0
               fi
               git rebase --abort 2>/dev/null || true
@@ -92,11 +100,13 @@ jobs:
           while [ "$(date +%s)" -lt "$deadline" ]; do
             n=$((n + 1))
             echo "heartbeat: iteration ${n} start $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            if ! git pull --rebase -X theirs origin "${GITHUB_REF_NAME}"; then
+            if ! git_limited git pull --rebase -X theirs origin "${GITHUB_REF_NAME}"; then
               echo "heartbeat: iteration ${n} pull failed (continuing with local state)"
               git rebase --abort 2>/dev/null || true
             fi
-            timeout 8m python scanner.py
+            # One scan has to finish inside the 5-minute gap. SIGKILL follows
+            # SIGTERM so a stuck call cannot hold the loop the way a bare timeout can.
+            timeout --kill-after=15s 3m python -u scanner.py
             code=$?
             if [ "$code" -eq 0 ]; then
               echo "heartbeat: iteration ${n} ok"

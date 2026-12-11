@@ -240,37 +240,54 @@ def plan(rec, current_mc, reached_mc, now):
     return out
 
 
+def telegram_retry_after(response, default=3, cap=10):
+    try:
+        raw = (response.json().get("parameters") or {}).get("retry_after", default)
+        return min(max(int(raw), 1), cap)
+    except (TypeError, ValueError, AttributeError):
+        return default
+
+
 def post_message(token, chat_id, text, reply_markup=None):
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     payload = {"chat_id": chat_id, "text": text, "disable_web_page_preview": True}
     if reply_markup:
         payload["reply_markup"] = reply_markup
     err = "no response"
-    for _ in range(3):
+    for attempt in range(3):
         try:
-            r = SESSION.post(url, json=payload, timeout=20)
+            r = SESSION.post(url, json=payload, timeout=15)
             if r.status_code == 429:
-                time.sleep(3)
                 err = "HTTP 429"
+                if attempt == 2:
+                    break
+                time.sleep(telegram_retry_after(r))
                 continue
             if r.status_code == 200 and r.json().get("ok"):
                 return True, "sent"
             return False, f"Telegram HTTP {r.status_code}: {redact(r.text[:150], token)}"
         except requests.RequestException:
             err = "RequestException"
-            time.sleep(2)
+            if attempt == 2:
+                break
+            time.sleep(1.0 * (attempt + 1))
     return False, f"Telegram error: {err}"
 
 
 def get_json(url, timeout=12, tries=2, params=None, headers=None):
+    timeout = min(timeout, 15)
     err = None
     for i in range(tries):
         try:
             r = SESSION.get(url, timeout=timeout, params=params, headers=headers)
             if r.status_code == 429 or r.status_code >= 500:
                 err = f"HTTP {r.status_code}"
+                wait = min(1.5 * (2 ** i), 8)
+                ra = r.headers.get("Retry-After")
+                if ra and str(ra).isdigit():
+                    wait = min(max(wait, int(ra)), 10)
                 if i < tries - 1:
-                    time.sleep(1.0)
+                    time.sleep(wait)
                     continue
                 return None, err
             if r.status_code != 200:
@@ -279,7 +296,7 @@ def get_json(url, timeout=12, tries=2, params=None, headers=None):
         except requests.RequestException as e:
             err = type(e).__name__
             if i < tries - 1:
-                time.sleep(1)
+                time.sleep(1.0 * (i + 1))
         except ValueError:
             return None, "bad json"
     return None, err
@@ -301,9 +318,12 @@ def _best_pair(pairs, ca):
     return best
 
 
-def fetch_quotes(cas):
+def fetch_quotes(cas, deadline=None):
     found = {}
     for i in range(0, len(cas), 30):
+        if deadline is not None and time.time() > deadline:
+            log("followup time budget reached during DexScreener quotes")
+            break
         chunk = cas[i:i + 30]
         data, err = get_json("https://api.dexscreener.com/tokens/v1/solana/" + ",".join(chunk))
         if not isinstance(data, list):
@@ -382,7 +402,7 @@ def run(state, token, dry_run, vip_chat, now=None, deadline=None):
     fresh = [(ca, rec) for ca, rec in rows if 0 <= now - rec["ts"] <= DUMP_WINDOW]
     if not fresh:
         return
-    quotes = fetch_quotes([ca for ca, _ in fresh])
+    quotes = fetch_quotes([ca for ca, _ in fresh], deadline)
     ohlcv_used = 0
     for ca, rec in fresh:
         if time.time() > deadline:

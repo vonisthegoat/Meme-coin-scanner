@@ -22,6 +22,8 @@ import base64
 import json
 import os
 import re
+import shutil
+import signal
 import sys
 import tempfile
 import time
@@ -72,7 +74,8 @@ BLOCKED_CACHE_MIN = 180      # don't re-check hard-blocked coins for this long
 SOFT_CACHE_MIN = 30          # ...or soft-failed / passed-but-not-posted coins
 PREFAIL_CACHE_MIN = 10       # ...or coins that failed the cheap pre-filter
 ALERTED_KEEP_DAYS = 14
-RUN_BUDGET_SECONDS = 170     # stop doing optional work after this
+RUN_BUDGET_SECONDS = 170     # stop optional work after this, inside the 3-minute scan cap
+HTTP_TIMEOUT = 15            # no single HTTP call waits longer than this
 X_LOOKBACK_MINUTES = 15      # recent-search window, overlaps a late 5-minute cron
 # =================================================================================
 
@@ -148,8 +151,11 @@ def get_json(url, timeout=12, tries=3, params=None, headers=None):
     """GET with timeout, retry and backoff on 429/5xx. Returns (data, error_string)."""
     # NEVER call token-boosts/latest/v1 (it hangs).
     assert "token-boosts/latest" not in url
+    timeout = min(timeout, HTTP_TIMEOUT)
     err = None
     for i in range(tries):
+        if over_budget():
+            return None, "time budget"
         try:
             STATS["http_calls"] += 1
             r = SESSION.get(url, timeout=timeout, params=params, headers=headers)
@@ -157,8 +163,8 @@ def get_json(url, timeout=12, tries=3, params=None, headers=None):
                 err = f"HTTP {r.status_code}"
                 wait = 1.5 * (2 ** i)
                 ra = r.headers.get("Retry-After")
-                if ra and ra.isdigit():
-                    wait = min(max(wait, int(ra)), 15)
+                if ra and str(ra).isdigit():
+                    wait = min(max(wait, int(ra)), HTTP_TIMEOUT)
                 if i < tries - 1 and not over_budget():
                     time.sleep(wait)
                     continue
@@ -169,7 +175,7 @@ def get_json(url, timeout=12, tries=3, params=None, headers=None):
             return r.json(), None
         except requests.RequestException as e:
             err = type(e).__name__
-            if i < tries - 1:
+            if i < tries - 1 and not over_budget():
                 time.sleep(1.0 * (i + 1))
         except ValueError:
             err = "bad json"
@@ -179,32 +185,100 @@ def get_json(url, timeout=12, tries=3, params=None, headers=None):
 
 
 # ------------------------------------------------------------------ state
-def load_state():
+_LIVE_STATE = None
+_SAVING = False
+
+
+def _read_state_file(path):
     try:
-        with open(STATE_PATH) as f:
-            s = json.load(f)
+        with open(path) as f:
+            data = json.load(f)
     except (OSError, ValueError):
-        s = {}
-    s.setdefault("alerted", {})
-    s.setdefault("checked", {})
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _recent(items, max_age, now):
+    """Keep records young enough to matter. A bad record is dropped, not fatal."""
+    if not isinstance(items, dict):
+        return {}
+    kept = {}
+    for key, val in items.items():
+        if not isinstance(val, dict):
+            continue
+        ts = val.get("ts")
+        if isinstance(ts, bool) or not isinstance(ts, (int, float)):
+            continue
+        if now - ts < max_age:
+            kept[key] = val
+    return kept
+
+
+def load_state():
+    s = _read_state_file(STATE_PATH)
+    if s is None:
+        bak = _read_state_file(STATE_PATH + ".bak")
+        if bak is not None:
+            log("heartbeat: state.json unreadable, using backup")
+            s = bak
+        else:
+            if os.path.exists(STATE_PATH):
+                log("heartbeat: state.json unreadable, starting fresh")
+            s = {}
+    if not isinstance(s.get("alerted"), dict):
+        s["alerted"] = {}
+    if not isinstance(s.get("checked"), dict):
+        s["checked"] = {}
     return s
 
 
 def save_state(s):
-    now = time.time()
-    s["alerted"] = {k: v for k, v in s["alerted"].items()
-                    if now - v["ts"] < ALERTED_KEEP_DAYS * 86400}
-    s["checked"] = {k: v for k, v in s["checked"].items() if now - v["ts"] < 6 * 3600}
-    if isinstance(s.get("call_log"), dict):
-        s["call_log"] = {
-            k: v for k, v in s["call_log"].items()
-            if isinstance(v, dict) and isinstance(v.get("ts"), (int, float)) and now - v["ts"] < 40 * 86400
-        }
-    s["last_run"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    tmp = STATE_PATH + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(s, f, indent=1, sort_keys=True)
-    os.replace(tmp, STATE_PATH)
+    """Atomic replace. A crash mid-write leaves the previous state.json in place."""
+    global _SAVING
+    if _SAVING:
+        return
+    _SAVING = True
+    try:
+        now = time.time()
+        s["alerted"] = _recent(s.get("alerted"), ALERTED_KEEP_DAYS * 86400, now)
+        s["checked"] = _recent(s.get("checked"), 6 * 3600, now)
+        if isinstance(s.get("call_log"), dict):
+            s["call_log"] = _recent(s["call_log"], 40 * 86400, now)
+        s["last_run"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        tmp = STATE_PATH + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(s, f, indent=1, sort_keys=True)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, STATE_PATH)
+        try:
+            shutil.copy2(STATE_PATH, STATE_PATH + ".bak")
+        except OSError as exc:
+            log("heartbeat: state backup skipped", type(exc).__name__)
+    finally:
+        _SAVING = False
+
+
+def _persist_live(reason):
+    """Stdout only. Never sends a Telegram message."""
+    state = _LIVE_STATE
+    if not isinstance(state, dict):
+        return
+    if DRY_RUN and not os.environ.get("STATE_PATH"):
+        return
+    try:
+        save_state(state)
+        log(f"heartbeat: state saved ({reason})")
+    except Exception as exc:
+        log("heartbeat: state save failed", type(exc).__name__)
+
+
+def _on_signal(signum, _frame):
+    log(f"heartbeat: signal {signum}")
+    if _SAVING:
+        return
+    _persist_live("signal")
+    raise SystemExit(0)
 
 
 def recently_checked(state, ca):
@@ -447,7 +521,7 @@ def _gecko_get(url):
         return None, "time budget"
     try:
         STATS["http_calls"] += 1
-        r = SESSION.get(url, timeout=20, headers=GECKO_HEADERS)
+        r = SESSION.get(url, timeout=HTTP_TIMEOUT, headers=GECKO_HEADERS)
     except requests.RequestException as exc:
         STATS["http_fail"] += 1
         log(f"gecko request failed ({type(exc).__name__}); continuing")
@@ -482,6 +556,9 @@ def _gecko_pages(url_for_page, pages, only_dex, label):
             if waits > 1:
                 log(f"{label}: rate limit again; keeping {len(found)} pools")
                 break
+            if over_budget():
+                log(f"{label}: time budget during rate limit; keeping {len(found)} pools")
+                break
             log(f"{label} page {page} rate limited; waiting 12s")
             time.sleep(12)
             continue
@@ -508,7 +585,7 @@ def _gecko_pages(url_for_page, pages, only_dex, label):
 
 
 def _dex_feed(url, label):
-    d, e = get_json(url, timeout=20, tries=2)
+    d, e = get_json(url, timeout=HTTP_TIMEOUT, tries=2)
     if not isinstance(d, list):
         log(f"{label} failed ({e or 'no data'}); continuing")
         return [], e or "fail"
@@ -598,7 +675,7 @@ def _collect_pumpdata():
     parsed = []
     errors = []
     for url in urls:
-        d, e = get_json(url, timeout=25, tries=2)
+        d, e = get_json(url, timeout=HTTP_TIMEOUT, tries=2)
         rows = _pumpdata_rows(d)
         if not rows:
             errors.append(e or "empty")
@@ -788,6 +865,9 @@ def fetch_pairs(cas):
     """Best (highest liquidity) pair per mint via DexScreener batch endpoint (30 per call)."""
     best = {}
     for i in range(0, len(cas), 30):
+        if over_budget():
+            log("heartbeat: time budget, skipping remaining DexScreener batches")
+            break
         chunk = cas[i:i + 30]
         d, e = get_json("https://api.dexscreener.com/tokens/v1/solana/" + ",".join(chunk))
         if not isinstance(d, list):
@@ -1026,7 +1106,7 @@ def rug_analyze(ca, limits=None):
     top10_max = _lim(limits, "top10", TOP10_MAX_PCT)
     lp_min = _lim(limits, "lp_min", LP_MIN_LOCKED_PCT)
     holders_min = _lim(limits, "holders_min", 0)
-    r, e = get_json(f"https://api.rugcheck.xyz/v1/tokens/{ca}/report", timeout=20, tries=3)
+    r, e = get_json(f"https://api.rugcheck.xyz/v1/tokens/{ca}/report", timeout=HTTP_TIMEOUT, tries=3)
     if not isinstance(r, dict):
         return "error", f"RugCheck unavailable ({e})", {}
     info = {}
@@ -1506,20 +1586,26 @@ def telegram_payload(text, chat_id, reply_markup=None, photo_url=None):
     return method, payload
 
 
+def telegram_retry_after(response, default=3, cap=HTTP_TIMEOUT):
+    """Seconds to wait after Telegram 429. Capped so one limit cannot stall the scan."""
+    try:
+        raw = (response.json().get("parameters") or {}).get("retry_after", default)
+        return min(max(int(raw), 1), cap)
+    except (TypeError, ValueError, AttributeError):
+        return default
+
+
 def _tg_send(token, method, payload):
     url = f"https://api.telegram.org/bot{token}/{method}"
     err = "no response"
-    for _ in range(3):
+    for attempt in range(3):
         try:
-            r = SESSION.post(url, json=payload, timeout=20)
+            r = SESSION.post(url, json=payload, timeout=HTTP_TIMEOUT)
             if r.status_code == 429:
-                wait = 3
-                try:
-                    wait = min(int(r.json().get("parameters", {}).get("retry_after", 3)), 20)
-                except (ValueError, TypeError, AttributeError):
-                    pass
-                time.sleep(wait)
                 err = "HTTP 429"
+                if attempt == 2 or over_budget():
+                    break
+                time.sleep(telegram_retry_after(r))
                 continue
             if r.status_code == 200 and r.json().get("ok"):
                 return True, "sent"
@@ -1529,7 +1615,9 @@ def _tg_send(token, method, payload):
             return False, f"Telegram HTTP {r.status_code}: {note}"
         except requests.RequestException:
             err = "RequestException"  # the exception text contains the request URL
-            time.sleep(2)
+            if attempt == 2 or over_budget():
+                break
+            time.sleep(1.0 * (attempt + 1))
     return False, f"Telegram error: {err}"
 
 
@@ -1539,18 +1627,20 @@ def _tg_send_photo_file(token, chat_id, text, reply_markup, path):
     if reply_markup:
         data["reply_markup"] = json.dumps(reply_markup)
     err = "no response"
-    for _ in range(3):
+    for attempt in range(3):
         try:
             with open(path, "rb") as f:
                 r = SESSION.post(
                     url,
                     data=data,
                     files={"photo": ("alert.png", f, "image/png")},
-                    timeout=30,
+                    timeout=HTTP_TIMEOUT,
                 )
             if r.status_code == 429:
-                time.sleep(3)
                 err = "HTTP 429"
+                if attempt == 2 or over_budget():
+                    break
+                time.sleep(telegram_retry_after(r))
                 continue
             if r.status_code == 200 and r.json().get("ok"):
                 return True, "sent"
@@ -1560,7 +1650,9 @@ def _tg_send_photo_file(token, chat_id, text, reply_markup, path):
             return False, f"Telegram HTTP {r.status_code}: {note}"
         except requests.RequestException:
             err = "RequestException"
-            time.sleep(2)
+            if attempt == 2 or over_budget():
+                break
+            time.sleep(1.0 * (attempt + 1))
         except OSError:
             return False, "banner file missing"
     return False, f"Telegram error: {err}"
@@ -1867,19 +1959,22 @@ def run_dex_fallback(state, token, chat_id):
     now = time.time()
     survivors = []
     for chain, ca, _pair in items:
-        key = ca.lower() if str(ca).startswith("0x") else ca
-        p = pairs.get(key)
-        if not p:
-            state["checked"][key] = {"ts": now, "kind": "prefail", "why": "no pair"}
-            continue
-        limits = dict(gate)
-        limits["quotes"] = DEX_QUOTES.get(chain) or DEX_QUOTES["solana"]
-        ok, why, m = prefilter(ca, p, limits)
-        m["source"] = "dexscreener"
-        if ok:
-            survivors.append(m)
-        else:
-            state["checked"][key] = {"ts": now, "kind": "prefail", "why": why[:80]}
+        try:
+            key = ca.lower() if str(ca).startswith("0x") else ca
+            p = pairs.get(key)
+            if not p:
+                state["checked"][key] = {"ts": now, "kind": "prefail", "why": "no pair"}
+                continue
+            limits = dict(gate)
+            limits["quotes"] = DEX_QUOTES.get(chain) or DEX_QUOTES["solana"]
+            ok, why, m = prefilter(ca, p, limits)
+            m["source"] = "dexscreener"
+            if ok:
+                survivors.append(m)
+            else:
+                state["checked"][key] = {"ts": now, "kind": "prefail", "why": why[:80]}
+        except Exception as exc:
+            log("heartbeat: coin error", str(ca)[:16], type(exc).__name__)
     log(f"DexScreener pre-filter: {len(survivors)} of {len(items)}")
     if not survivors or over_budget():
         return 0
@@ -1887,11 +1982,14 @@ def run_dex_fallback(state, token, chat_id):
     pcs = gecko_momentum([{"pair": x} for x in sol_pairs[:30]]) if sol_pairs else {}
     kept = []
     for m in survivors:
-        ok, why = drop_check(m, pcs.get(m.get("pair")), gate["drop_max"])
-        if ok:
-            kept.append(m)
-        else:
-            state["checked"][m["ca"]] = {"ts": now, "kind": "prefail", "why": why[:80]}
+        try:
+            ok, why = drop_check(m, pcs.get(m.get("pair")), gate["drop_max"])
+            if ok:
+                kept.append(m)
+            else:
+                state["checked"][m["ca"]] = {"ts": now, "kind": "prefail", "why": why[:80]}
+        except Exception as exc:
+            log("heartbeat: coin error", m.get("sym"), type(exc).__name__)
     survivors = kept
     survivors.sort(key=early_runner_score, reverse=True)
     passed = []
@@ -1899,19 +1997,22 @@ def run_dex_fallback(state, token, chat_id):
         if over_budget():
             log("time budget reached, skipping remaining rug checks")
             break
-        if m.get("chain") != "solana":
-            log(f"skip {m['sym']}: RugCheck only covers Solana")
-            state["checked"][m["ca"]] = {"ts": now, "kind": "soft", "why": "no solana rug check"}
-            continue
-        verdict, why, info = rug_analyze(m["ca"], gate)
-        time.sleep(0.5)
-        if verdict == "pass":
-            passed.append((m, info))
-            state["checked"][m["ca"]] = {"ts": now, "kind": "pass", "holders": info.get("holders")}
-        else:
-            kind = "hard" if verdict == "hard" else "soft"
-            state["checked"][m["ca"]] = {"ts": now, "kind": kind, "why": why[:80], "holders": info.get("holders")}
-            log(f"BLOCKED {m['sym']}: {why}")
+        try:
+            if m.get("chain") != "solana":
+                log(f"skip {m['sym']}: RugCheck only covers Solana")
+                state["checked"][m["ca"]] = {"ts": now, "kind": "soft", "why": "no solana rug check"}
+                continue
+            verdict, why, info = rug_analyze(m["ca"], gate)
+            time.sleep(0.5)
+            if verdict == "pass":
+                passed.append((m, info))
+                state["checked"][m["ca"]] = {"ts": now, "kind": "pass", "holders": info.get("holders")}
+            else:
+                kind = "hard" if verdict == "hard" else "soft"
+                state["checked"][m["ca"]] = {"ts": now, "kind": kind, "why": why[:80], "holders": info.get("holders")}
+                log(f"BLOCKED {m['sym']}: {why}")
+        except Exception as exc:
+            log("heartbeat: coin error", m.get("sym"), type(exc).__name__)
     if not passed:
         log("DexScreener fallback: nothing passed")
         return 0
@@ -1932,6 +2033,9 @@ def persist(state, token, chat_id, checked=None):
 
 # ------------------------------------------------------------------ main
 def main():
+    global _LIVE_STATE
+    signal.signal(signal.SIGTERM, _on_signal)
+    signal.signal(signal.SIGINT, _on_signal)
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
     chat_id = links.vip_chat_id()
     if not DRY_RUN and not token:
@@ -1940,12 +2044,15 @@ def main():
     if not DRY_RUN and not chat_id:
         log("TELEGRAM_CHAT_ID is not set. Add it as a repository variable or secret.")
         return 1
-    log(f"start | DRY_RUN={DRY_RUN} | chat={'set' if chat_id else 'unset'}")
+    log(f"heartbeat: phase=start | DRY_RUN={DRY_RUN} | chat={'set' if chat_id else 'unset'}")
     state = load_state()
+    _LIVE_STATE = state
+    log("heartbeat: phase=trial")
     try:
         trial.run(state, token, DRY_RUN, chat_id)
     except Exception as e:
         log("trial error:", redact(f"{type(e).__name__}: {e}", token))
+    log("heartbeat: phase=followups")
     try:
         followups.run(state, token, DRY_RUN, chat_id)
     except Exception as e:
@@ -1954,51 +2061,62 @@ def main():
     summary = {"candidates": 0, "prefilter_pass": 0, "deep_pass": 0, "posted": 0}
     blocked = []
 
+    log("heartbeat: phase=sources")
     cands, rep = pull_candidates(state)
     log("sources:", json.dumps(rep))
     summary["candidates"] = len(cands)
     if not cands:
         log("X scan: no contract addresses this run")
 
+    log("heartbeat: phase=pairs")
     pairs = fetch_pairs(cands) if cands else {}
     log(f"dexscreener pairs for {len(pairs)}/{len(cands)} candidates")
     survivors = []
     reasons = {}
     for ca in cands:
-        p = pairs.get(ca)
-        if not p:
-            reasons["no DexScreener pair"] = reasons.get("no DexScreener pair", 0) + 1
-            state["checked"][ca] = {"ts": now, "kind": "prefail", "why": "no pair"}
-            continue
-        ok, why, m = prefilter(ca, p)
-        hit = X_HITS.get(ca)
-        if hit:
-            m["tweet_url"] = hit
-        if ok:
-            survivors.append(m)
-        else:
-            key = re.sub(r"[\d$,.+\-%]+", "#", why)
-            reasons[key] = reasons.get(key, 0) + 1
-            state["checked"][ca] = {"ts": now, "kind": "prefail", "why": why[:80]}
+        if over_budget():
+            log("heartbeat: time budget, skipping remaining pre-filter")
+            break
+        try:
+            p = pairs.get(ca)
+            if not p:
+                reasons["no DexScreener pair"] = reasons.get("no DexScreener pair", 0) + 1
+                state["checked"][ca] = {"ts": now, "kind": "prefail", "why": "no pair"}
+                continue
+            ok, why, m = prefilter(ca, p)
+            hit = X_HITS.get(ca)
+            if hit:
+                m["tweet_url"] = hit
+            if ok:
+                survivors.append(m)
+            else:
+                key = re.sub(r"[\d$,.+\-%]+", "#", why)
+                reasons[key] = reasons.get(key, 0) + 1
+                state["checked"][ca] = {"ts": now, "kind": "prefail", "why": why[:80]}
+        except Exception as exc:
+            log("heartbeat: coin error", str(ca)[:16], type(exc).__name__)
     log("pre-filter blocks:", json.dumps(reasons))
 
     if survivors:
         enrich_unique_buyers(survivors)
         kept = []
         for m in survivors:
-            why = unique_buyer_reason(m["ca"])
-            if why:
-                key = re.sub(r"[\d$,.+\-%]+", "#", why)
-                reasons[key] = reasons.get(key, 0) + 1
-                state["checked"][m["ca"]] = {"ts": now, "kind": "prefail", "why": why[:80]}
-                blocked.append((m, why))
-                continue
-            meta = FRESH_META.get(m["ca"]) or {}
-            prior = meta.get("deployer_prior")
-            if isinstance(prior, int) and not isinstance(prior, bool):
-                m["deployer_prior"] = prior
-            m["source"] = "x" if m["ca"] in X_HITS else "fresh"
-            kept.append(m)
+            try:
+                why = unique_buyer_reason(m["ca"])
+                if why:
+                    key = re.sub(r"[\d$,.+\-%]+", "#", why)
+                    reasons[key] = reasons.get(key, 0) + 1
+                    state["checked"][m["ca"]] = {"ts": now, "kind": "prefail", "why": why[:80]}
+                    blocked.append((m, why))
+                    continue
+                meta = FRESH_META.get(m["ca"]) or {}
+                prior = meta.get("deployer_prior")
+                if isinstance(prior, int) and not isinstance(prior, bool):
+                    m["deployer_prior"] = prior
+                m["source"] = "x" if m["ca"] in X_HITS else "fresh"
+                kept.append(m)
+            except Exception as exc:
+                log("heartbeat: coin error", m.get("sym"), type(exc).__name__)
         survivors = kept
         log("after unique-buyer check:", ", ".join(
             f"{m['sym']}(${m['mc'] / 1000:.0f}K, buyers {(FRESH_META.get(m['ca']) or {}).get('buyers')})"
@@ -2008,17 +2126,21 @@ def main():
         pcs = gecko_momentum(survivors)
         kept = []
         for m in survivors:
-            ok, why = drop_check(m, pcs.get(m["pair"]))
-            if ok:
-                kept.append(m)
-            else:
-                blocked.append((m, why))
-                state["checked"][m["ca"]] = {"ts": now, "kind": "prefail", "why": why[:80]}
+            try:
+                ok, why = drop_check(m, pcs.get(m["pair"]))
+                if ok:
+                    kept.append(m)
+                else:
+                    blocked.append((m, why))
+                    state["checked"][m["ca"]] = {"ts": now, "kind": "prefail", "why": why[:80]}
+            except Exception as exc:
+                log("heartbeat: coin error", m.get("sym"), type(exc).__name__)
         survivors = kept
     summary["prefilter_pass"] = len(survivors)
     log(f"{len(survivors)} survive the pre-filter:", ", ".join(f"{m['sym']}(${m['mc'] / 1000:.0f}K)" for m in survivors))
 
     # deep check, best-looking first (newer, smaller, stronger buy ratio)
+    log("heartbeat: phase=deep")
     survivors.sort(key=lambda m: -(0.4 * (1 - min(m["age_min"], 360) / 360) + 0.3 * (1 - m["mc"] / MC_MAX)
                                    + 0.3 * min(m["b1"] / max(m["s1"], 1), 3) / 3))
     passed = []
@@ -2026,24 +2148,27 @@ def main():
         if over_budget():
             log("time budget reached, skipping remaining deep checks")
             break
-        verdict, why, info = rug_analyze(m["ca"])
-        time.sleep(0.5)
-        prev = state["checked"].get(m["ca"]) or {}
-        if verdict == "pass":
-            ph = prev.get("holders")
-            if ph and info.get("holders") and info["holders"] < ph * 0.95:
-                verdict, why = "soft", f"holders falling ({ph} -> {info['holders']})"
-        if verdict == "pass":
-            ok, why = buy_volume_check(m)
-            if not ok:
-                verdict = "soft"
-        if verdict == "pass":
-            passed.append((m, info, prev))
-            state["checked"][m["ca"]] = {"ts": now, "kind": "pass", "holders": info.get("holders")}
-        else:
-            blocked.append((m, why))
-            kind = "hard" if verdict == "hard" else "soft"
-            state["checked"][m["ca"]] = {"ts": now, "kind": kind, "why": why[:80], "holders": info.get("holders")}
+        try:
+            verdict, why, info = rug_analyze(m["ca"])
+            time.sleep(0.5)
+            prev = state["checked"].get(m["ca"]) or {}
+            if verdict == "pass":
+                ph = prev.get("holders")
+                if ph and info.get("holders") and info["holders"] < ph * 0.95:
+                    verdict, why = "soft", f"holders falling ({ph} -> {info['holders']})"
+            if verdict == "pass":
+                ok, why = buy_volume_check(m)
+                if not ok:
+                    verdict = "soft"
+            if verdict == "pass":
+                passed.append((m, info, prev))
+                state["checked"][m["ca"]] = {"ts": now, "kind": "pass", "holders": info.get("holders")}
+            else:
+                blocked.append((m, why))
+                kind = "hard" if verdict == "hard" else "soft"
+                state["checked"][m["ca"]] = {"ts": now, "kind": kind, "why": why[:80], "holders": info.get("holders")}
+        except Exception as exc:
+            log("heartbeat: coin error", m.get("sym"), type(exc).__name__)
     summary["deep_pass"] = len(passed)
 
     passed.sort(key=lambda t: -rank_score(t[0], t[1], t[2].get("holders"), t[2].get("ts")))
@@ -2055,12 +2180,15 @@ def main():
         log("PASSED none")
     posted = 0
     for m, info, _ in passed[:MAX_POSTS]:
-        if m["ca"] in X_HITS:
-            m["source"] = "x"
-        elif not m.get("source"):
-            m["source"] = "fresh"
-        if deliver_alert(state, token, chat_id, m, info):
-            posted += 1
+        try:
+            if m["ca"] in X_HITS:
+                m["source"] = "x"
+            elif not m.get("source"):
+                m["source"] = "fresh"
+            if deliver_alert(state, token, chat_id, m, info):
+                posted += 1
+        except Exception as exc:
+            log("heartbeat: coin error", m.get("sym"), type(exc).__name__)
     summary["posted"] = posted
     for m, why in blocked:
         log(f"BLOCKED {m['sym']} ${m['mc'] / 1000:.0f}K: {why}")
@@ -2083,6 +2211,7 @@ def main():
             state["x_empty_streak"] = 0
             log("DexScreener fallback done, streak reset")
     log("summary:", json.dumps(summary), "| http:", json.dumps(STATS))
+    log("heartbeat: phase=persist")
     persist(state, token, chat_id, summary.get("candidates"))
     return 0
 
@@ -2093,4 +2222,5 @@ if __name__ == "__main__":
     except Exception as e:  # never leak a token through a traceback; keep the job green so state is still committed
         tok = os.environ.get("TELEGRAM_BOT_TOKEN", "")
         log("heartbeat: FAIL", redact(f"{type(e).__name__}: {e}", tok))
+        _persist_live("crash")
         sys.exit(1)

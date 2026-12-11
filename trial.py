@@ -15,6 +15,9 @@ import links
 import templates
 
 SESSION = requests.Session()
+GETUPDATES_TIMEOUT = 0  # short poll. A positive value is Telegram's long poll and can stall a scan.
+TRIAL_BUDGET_SECONDS = 25
+_API_DEADLINE = None
 TRIAL_SECONDS = 24 * 3600
 TRIAL_DAILY_CAP = 50
 # Known free channel id, used only to read the bot's admin rights.
@@ -226,20 +229,47 @@ def remember_offset(state, updates):
     return bucket(state).get("update_offset")
 
 
+def _past_deadline():
+    return _API_DEADLINE is not None and time.time() > _API_DEADLINE
+
+
 def _api(token, method, payload):
+    """One Telegram call. getUpdates stays a short poll. Other calls retry HTTP 429 only."""
+    if _past_deadline():
+        return False, {}, "time budget"
+    body = dict(payload or {})
+    tries = 3
+    if method == "getUpdates":
+        body["timeout"] = GETUPDATES_TIMEOUT
+        tries = 1
     url = f"https://api.telegram.org/bot{token}/{method}"
-    try:
-        r = SESSION.post(url, json=payload, timeout=25)
-    except requests.RequestException as exc:
-        return False, {}, type(exc).__name__
-    try:
-        body = r.json()
-    except ValueError:
-        body = {}
-    if r.status_code == 200 and body.get("ok"):
-        return True, body.get("result"), ""
-    desc = redact(str(body.get("description") or r.text[:160]), token)
-    return False, body.get("result"), f"HTTP {r.status_code} {desc}"
+    err = "no response"
+    for attempt in range(tries):
+        if _past_deadline():
+            return False, {}, "time budget"
+        try:
+            r = SESSION.post(url, json=body, timeout=15)
+        except requests.RequestException as exc:
+            # No retry: a lost response may already have created an invite or removed a member.
+            return False, {}, type(exc).__name__
+        try:
+            parsed = r.json()
+        except ValueError:
+            parsed = {}
+        if r.status_code == 429 and attempt < tries - 1 and not _past_deadline():
+            wait = 3
+            try:
+                wait = min(max(int((parsed.get("parameters") or {}).get("retry_after", 3)), 1), 10)
+            except (TypeError, ValueError):
+                wait = 3
+            err = "HTTP 429"
+            time.sleep(wait)
+            continue
+        if r.status_code == 200 and parsed.get("ok"):
+            return True, parsed.get("result"), ""
+        desc = redact(str(parsed.get("description") or r.text[:160]), token)
+        return False, parsed.get("result"), f"HTTP {r.status_code} {desc}"
+    return False, {}, err
 
 
 def describe_rights(label, member):
@@ -558,6 +588,8 @@ def _save(state, dry_run):
 
 def run(state, token, dry_run, vip_chat, now=None):
     """One pass: read updates, issue links, drop expired trials. Dry-run never bans."""
+    global _API_DEADLINE
+    _API_DEADLINE = time.time() + TRIAL_BUDGET_SECONDS
     now = time.time() if now is None else now
     bucket(state)
     if not token:
