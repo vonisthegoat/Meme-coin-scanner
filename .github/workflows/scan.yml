@@ -2,22 +2,31 @@ name: scan
 
 "on":
   schedule:
-    - cron: "*/5 * * * *"   # every 5 min; GitHub may delay or skip a slot
+    # One loop lasts about 5h40m. These four starts per hour mean a skipped cron
+    # still launches the next loop within about 15 minutes. The concurrency
+    # group below lets only one loop run; a second start waits, and a newer
+    # start replaces that waiter.
+    - cron: "7 * * * *"
+    - cron: "22 * * * *"
+    - cron: "37 * * * *"
+    - cron: "52 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: scanner
+  group: scanner-loop
   cancel-in-progress: false
 
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -27,7 +36,8 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      - name: Run scanner
+      - name: Scan every 5 minutes
+        timeout-minutes: 350
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID }}
@@ -46,20 +56,70 @@ jobs:
           DEX_FALLBACK_EMPTY_SCANS: ${{ vars.DEX_FALLBACK_EMPTY_SCANS }}
           DEX_FALLBACK_CANDIDATES: ${{ vars.DEX_FALLBACK_CANDIDATES }}
           WINS_CTA: "Join VIP 👑 https://t.me/+QFDj5yQOi14zOGI5"
-        run: python scanner.py
-
-      - name: Commit state.json
-        if: always()
         run: |
-          if [ -z "$(git status --porcelain -- state.json)" ]; then
-            echo "state unchanged"; exit 0
-          fi
+          set -u
+          set -e
+          # 5h40m, under the 6h job limit. The step timeout above is the backstop.
+          deadline=$(( $(date +%s) + 340 * 60 ))
+          echo "heartbeat: loop start $(date -u +%Y-%m-%dT%H:%M:%SZ) budget=5h40m"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state.json
-          git commit -m "scanner state"
-          for i in 1 2 3; do
-            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push && exit 0
-            sleep 3
+          git checkout "${GITHUB_REF_NAME}"
+          set +e
+
+          commit_state() {
+            if [ -z "$(git status --porcelain -- state.json)" ]; then
+              echo "state unchanged"
+              return 0
+            fi
+            git add state.json
+            if ! git commit -m "scanner state"; then
+              echo "state commit failed"
+              return 1
+            fi
+            for _try in 1 2 3; do
+              if git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push; then
+                return 0
+              fi
+              git rebase --abort 2>/dev/null || true
+              sleep 3
+            done
+            echo "push failed after 3 tries"
+            return 1
+          }
+
+          n=0
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            n=$((n + 1))
+            echo "heartbeat: iteration ${n} start $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            if ! git pull --rebase -X theirs origin "${GITHUB_REF_NAME}"; then
+              echo "heartbeat: iteration ${n} pull failed (continuing with local state)"
+              git rebase --abort 2>/dev/null || true
+            fi
+            timeout 8m python scanner.py
+            code=$?
+            if [ "$code" -eq 0 ]; then
+              echo "heartbeat: iteration ${n} ok"
+            else
+              echo "heartbeat: iteration ${n} FAIL exit=${code} (continuing)"
+            fi
+            if commit_state; then
+              echo "heartbeat: iteration ${n} state saved"
+            else
+              echo "heartbeat: iteration ${n} state push failed (continuing)"
+            fi
+            now=$(date +%s)
+            if [ "$now" -ge "$deadline" ]; then
+              break
+            fi
+            next=$(( (now / 300 + 1) * 300 ))
+            sleep_for=$(( next - now ))
+            remain=$(( deadline - now ))
+            if [ "$sleep_for" -ge "$remain" ]; then
+              echo "heartbeat: loop stopping, ${remain}s left is shorter than the wait to the next mark"
+              break
+            fi
+            echo "heartbeat: iteration ${n} sleeping ${sleep_for}s until the next 5-minute mark"
+            sleep "$sleep_for"
           done
-          echo "push failed after 3 tries"; exit 1
+          echo "heartbeat: loop done iterations=${n} $(date -u +%Y-%m-%dT%H:%M:%SZ)"

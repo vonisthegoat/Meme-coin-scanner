@@ -21,6 +21,13 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      - name: Pull latest state
+        run: |
+          git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" || {
+            echo "pull failed; continuing with the checkout"
+            git rebase --abort 2>/dev/null || true
+          }
+
       - name: Morning pulse
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
