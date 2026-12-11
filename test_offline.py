@@ -434,6 +434,162 @@ def test_trial_rules_and_state():
     assert "missing" in trial.describe_rights("vip", {"status": "administrator", "can_invite_users": False, "can_restrict_members": True})
 
 
+def test_timeouts_budget_and_state():
+    assert scanner.HTTP_TIMEOUT == 15
+    assert scanner.RUN_BUDGET_SECONDS <= 180
+    assert trial.GETUPDATES_TIMEOUT == 0
+    calls = []
+
+    def fake(url, timeout=12, tries=3, params=None, headers=None):
+        calls.append(url)
+        return [], None
+
+    orig = scanner.get_json
+    old_t0 = scanner.T0
+    scanner.get_json = fake
+    scanner.T0 = time.time() - 10_000
+    try:
+        assert scanner.fetch_pairs(["mint"] * 60) == {}
+        assert calls == []
+    finally:
+        scanner.get_json = orig
+        scanner.T0 = old_t0
+
+    class Resp:
+        def __init__(self, body):
+            self._body = body
+
+        def json(self):
+            return self._body
+
+    assert scanner.telegram_retry_after(Resp({"parameters": {"retry_after": 4}})) == 4
+    assert scanner.telegram_retry_after(Resp({"parameters": {"retry_after": 90}})) == 15
+    assert scanner.telegram_retry_after(Resp({})) == 3
+    assert open(scanner.__file__).read().count("heartbeat: coin error") >= 4
+
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "state.json")
+        previous = scanner.STATE_PATH
+        scanner.STATE_PATH = path
+        try:
+            scanner.save_state({"alerted": {"a": {"ts": time.time(), "sym": "A"}}, "checked": {}})
+            assert os.path.exists(path + ".bak")
+            assert not os.path.exists(path + ".tmp")
+            with open(path, "w") as f:
+                f.write("{")
+            loaded = scanner.load_state()
+            assert loaded["alerted"]["a"]["sym"] == "A"
+            os.remove(path + ".bak")
+            loaded = scanner.load_state()
+            assert loaded["alerted"] == {}
+            assert loaded["checked"] == {}
+        finally:
+            scanner.STATE_PATH = previous
+
+    with open("state.json") as f:
+        original = json.load(f)
+    snapshot = json.loads(json.dumps(original))
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "state.json")
+        previous = scanner.STATE_PATH
+        scanner.STATE_PATH = path
+        try:
+            scanner.save_state(snapshot)
+            loaded = scanner.load_state()
+        finally:
+            scanner.STATE_PATH = previous
+    assert set(loaded["alerted"]) == set(original["alerted"])
+    assert set(loaded.get("call_log") or {}) == set(original.get("call_log") or {})
+    assert loaded["trial"]["update_offset"] == original["trial"]["update_offset"]
+    now = time.time()
+    expect = {
+        k for k, v in original["checked"].items()
+        if isinstance(v, dict) and isinstance(v.get("ts"), (int, float)) and now - v["ts"] < 6 * 3600
+    }
+    assert set(loaded["checked"]) == expect
+
+
+def test_getupdates_stays_a_short_poll():
+    seen = {}
+
+    class Resp:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"ok": True, "result": []}
+
+    def fake_post(url, json=None, timeout=None):
+        seen["json"] = json
+        seen["timeout"] = timeout
+        return Resp()
+
+    orig = trial.SESSION.post
+    old_deadline = trial._API_DEADLINE
+    old_sleep = trial.time.sleep
+    trial.SESSION.post = fake_post
+    trial._API_DEADLINE = None
+    trial.time.sleep = lambda _s: None
+    try:
+        ok, result, err = trial._api("token", "getUpdates", {"timeout": 50, "limit": 100})
+        assert ok is True and result == [] and err == ""
+        assert seen["json"]["timeout"] == 0
+        assert seen["timeout"] <= 15
+        calls = []
+
+        class Limit:
+            status_code = 429
+            text = "slow down"
+
+            def json(self):
+                return {"ok": False, "parameters": {"retry_after": 2}, "description": "retry"}
+
+        def limited(url, json=None, timeout=None):
+            calls.append(timeout)
+            if len(calls) == 1:
+                return Limit()
+            return Resp()
+
+        trial.SESSION.post = limited
+        ok, _result, err = trial._api("token", "sendMessage", {"chat_id": 1, "text": "hi"})
+        assert ok is True and err == ""
+        assert calls == [15, 15]
+    finally:
+        trial.SESSION.post = orig
+        trial._API_DEADLINE = old_deadline
+        trial.time.sleep = old_sleep
+
+
+def test_watchdog_only_restarts_when_stale():
+    import watchdog
+    from datetime import datetime, timedelta, timezone
+    now = datetime(2026, 12, 11, 22, 30, tzinfo=timezone.utc)
+    fresh = (now - timedelta(minutes=5)).isoformat()
+    old = (now - timedelta(minutes=13)).isoformat()
+    edge = (now - timedelta(minutes=12)).isoformat()
+    assert watchdog.needs_restart(fresh, now) is False
+    assert watchdog.needs_restart(edge, now) is False
+    assert watchdog.needs_restart(old, now) is True
+    assert watchdog.needs_restart("", now) is True
+    assert watchdog.needs_restart("not-a-date", now) is True
+    admins = [
+        {"status": "administrator", "user": {"id": 5}},
+        {"status": "creator", "user": {"id": 42}},
+    ]
+    assert watchdog.creator_user_id(admins) == 42
+    assert watchdog.creator_user_id([{"status": "administrator", "user": {"id": 5}}]) is None
+    assert watchdog.safe_owner_id(42, ["-1006049348166", "@MemeCoinLoungeFree"]) == 42
+    assert watchdog.safe_owner_id(-1005624075350, []) is None
+    assert watchdog.safe_owner_id(42, ["42"]) is None
+    scan = open(".github/workflows/scan.yml").read()
+    assert "timeout --kill-after=15s 3m python -u scanner.py" in scan
+    assert "timeout 8m" not in scan
+    watch = open(".github/workflows/watchdog.yml").read()
+    assert "actions: write" in watch
+    assert 'cron: "3-59/10 * * * *"' in watch
+    assert "python3 watchdog.py" in watch
+
+
 if __name__ == "__main__":
     test_thresholds_unchanged()
     test_extract_cas()
@@ -447,4 +603,7 @@ if __name__ == "__main__":
     test_safety_lines_use_data()
     test_early_gates_and_fresh_flags()
     test_trial_rules_and_state()
+    test_timeouts_budget_and_state()
+    test_getupdates_stays_a_short_poll()
+    test_watchdog_only_restarts_when_stale()
     print("offline tests ok")
