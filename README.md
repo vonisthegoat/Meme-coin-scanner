@@ -1,1 +1,32 @@
-# Meme-coin-scanner
+# Meme Coin Auto Scanner
+
+Scans new Solana coins every 10 minutes (no AI, free) and posts the ones that pass the safety checks to your Telegram channel as "🤖 Auto Scan". Runs on GitHub Actions, so it keeps working when Grok Bot credit runs out.
+
+**Make this repo public.** Public repos get unlimited free Actions minutes. A private repo's free monthly minutes won't cover a run every 10 minutes. Your bot token stays safe either way, because it lives in a secret and is never in the code.
+
+GitHub may start scheduled runs a few minutes late, or skip one now and then. That is normal. If the repo has no activity for 60 days GitHub pauses the schedule (the state commits usually keep it alive; if it ever pauses, tap "Enable workflow").
+
+## 1. Add the bot token (once)
+GitHub app: open the repo → ⋯ / **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
+(Mobile browser works too; if the app hides Settings, use github.com in "Desktop site" mode.)
+- Name: `TELEGRAM_BOT_TOKEN`
+- Secret: your @TweetCoinAlertsBot token from BotFather
+
+Optional (same screen, **Variables** tab): `TELEGRAM_CHAT_ID` to post somewhere else. Default is the VIP channel `-1006049348166`. The bot must be an admin of that channel.
+
+## 2. Turn it on / off
+**Actions** tab → **scan** → **⋯** → **Enable workflow** / **Disable workflow**.
+
+## 3. Run it right now
+**Actions** tab → **scan** → **Run workflow** → **Run workflow**. Tap the run to see its log (what was checked and why coins were blocked).
+
+To test without posting: add a repo variable `DRY_RUN` = `1` (Settings → Secrets and variables → Actions → Variables). The log then prints the alert instead of sending it. Delete the variable to go live.
+
+## 4. Change the thresholds
+Open `scanner.py` → pencil icon ✏️ → edit the numbers in the **THRESHOLDS** block at the top (market cap, liquidity, age, holder limits, how many posts per run) → **Commit changes**. The next run uses them.
+
+## Notes
+- `state.json` remembers which coins were already posted (it never re-posts one) and caches recent checks. The workflow commits it after each run. Don't edit it, but you can reset it by replacing its contents with `{"alerted": {}, "checked": {}}`.
+- Many runs post nothing. That is the filter doing its job; the log says why each coin was blocked.
+- It is automated and has no human judgment on tweets or story. It only checks numbers and holder safety. Not financial advice.
+- `X_BEARER_TOKEN` is an optional secret for a future X (Twitter) source. See `x_hook()` in `scanner.py`. Unused for now.

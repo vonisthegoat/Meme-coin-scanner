@@ -1,0 +1,49 @@
+name: scan
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # every 10 min; GitHub may delay or skip scheduled runs under load
+  workflow_dispatch:          # lets you press "Run workflow" from the GitHub phone app
+
+permissions:
+  contents: write             # needed to commit state.json back
+
+concurrency:
+  group: scanner
+  cancel-in-progress: false   # never overlap runs; a queued run waits
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: pip install requests
+
+      - name: Run scanner
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}   # optional repo variable; defaults to the VIP channel
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}    # optional, unused for now
+          DRY_RUN: ${{ vars.DRY_RUN }}                     # optional repo variable; set to 1 to test without posting
+        run: python scanner.py
+
+      - name: Commit state.json
+        run: |
+          if git diff --quiet -- state.json; then
+            echo "state unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          git commit -m "scanner state"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push && break
+            sleep 3
+          done
