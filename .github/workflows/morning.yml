@@ -1,0 +1,30 @@
+name: morning
+
+"on":
+  schedule:
+    - cron: "0 14 * * *"   # 14:00 UTC, 8 AM Chicago
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  morning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: pip install requests
+
+      - name: Morning pulse
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          WINS_CTA: "Join VIP 👑 https://t.me/+QFDj5yQOi14zOGI5"
+          AXIOM_REF_LINK: https://axiom.trade/@d2op
+          FOMO_REF_LINK: https://fomo.family/r/d2op
+        run: python morning.py

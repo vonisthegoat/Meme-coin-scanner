@@ -44,6 +44,11 @@ On each scan, VIP calls from the last 72 hours are checked again. A coin is post
 
 The free channel gets a locked teaser when a new VIP call is posted (`🔒 VIP just got a new call...`), with no coin name or address, at most 6 a day, plus the Join VIP link. When that call hits 2x, the free channel is told the symbol and the market caps once, with a Chart button.
 
+## Morning pulse
+Every day at 14:00 UTC (8 AM Chicago) **morning** posts to @MemeCoinLoungeFree: SOL and BTC prices, the Fear & Greed index, and up to 5 Solana coins from DexScreener's most-boosted list (name, market cap, 24h change). DexScreener does not publish its trending rank, so that list is the most-boosted coins, not a rank we made up. Any section whose API fails is left out. If every section fails, it posts nothing. The message ends with `Trending, not calls. NFA.` and the Join VIP link.
+
+**Run it by hand:** **Actions** → **morning** → **Run workflow**.
+
 ## Notes
 - `state.json` remembers which coins were already posted (it never re-posts one) and caches recent checks. The workflow commits it after each run. Don't edit it, but you can reset it by replacing its contents with `{"alerted": {}, "checked": {}}`.
 - Many runs post nothing. That is the filter doing its job; the log says why each coin was blocked.
