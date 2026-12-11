@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 import requests
 
 import links
+import templates
 from PIL import Image, ImageDraw, ImageFont
 
 MIN_GAIN_PCT = 50.0
@@ -341,6 +342,7 @@ def build_caption(sym, gain_pct, call_mc, cta=""):
     del cta
     cap += "\n" + links.join_cta()
     cap += "\n" + links.trade_line()
+    cap += "\n" + templates.FOMO_FEE_NOTE
     return cap
 
 
@@ -548,26 +550,28 @@ def render_clip(winner, out_path):
 
 
 # ------------------------------------------------------------------ telegram
-def post_video(path, caption, token, chat_id):
+def post_video(path, caption, token, chat_id, reply_markup=None):
     url = f"https://api.telegram.org/bot{token}/sendVideo"
     err = "no response"
-    for _ in range(3):
+    markup = reply_markup
+    dropped_style = False
+    for _ in range(4):
         try:
+            data = {"chat_id": chat_id, "caption": caption, "supports_streaming": "true"}
+            if markup:
+                data["reply_markup"] = json.dumps(markup)
             with open(path, "rb") as f:
                 r = SESSION.post(
                     url,
-                    data={
-                        "chat_id": chat_id,
-                        "caption": caption,
-                        "supports_streaming": "true",
-                        "reply_markup": json.dumps({"inline_keyboard": [
-                            [{"text": "Join VIP 👑", "url": links.VIP_JOIN_URL}],
-                            [links.share_button()],
-                        ]}),
-                    },
+                    data=data,
                     files={"video": ("win.mp4", f, "video/mp4")},
                     timeout=90,
                 )
+            if r.status_code == 400 and markup and links.markup_has_style(markup) and not dropped_style:
+                dropped_style = True
+                markup = links.without_button_styles(markup)
+                err = "HTTP 400"
+                continue
             if r.status_code == 429:
                 wait = 3
                 try:
@@ -621,7 +625,10 @@ def run():
         os.close(fd)
         try:
             render_clip(w, path)
-            ok, msg = post_video(path, caption, token, FREE_CHAT_ID)
+            ok, msg = post_video(
+                path, caption, token, FREE_CHAT_ID,
+                links.trade_keyboard(w["ca"], include_share=True),
+            )
         finally:
             try:
                 os.remove(path)

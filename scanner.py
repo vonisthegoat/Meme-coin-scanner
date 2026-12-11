@@ -868,6 +868,7 @@ def build_alert(m, info):
         templates.HOLD,
         longs[v],
         "",
+        templates.FOMO_FEE_NOTE,
         templates.NFA,
     ]
     return "\n".join(lines)
@@ -923,9 +924,9 @@ def render_banner(m, out_path):
 
 _LOGO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "logos")
 _TRADE_LOGOS = (
+    ("fomo.png", "Fomo"),
     ("phantom.png", "Phantom"),
     ("axiom.png", "Axiom"),
-    ("fomo.png", "Fomo"),
 )
 
 
@@ -1070,8 +1071,12 @@ def _tg_send_photo_file(token, chat_id, text, reply_markup, path):
 
 
 def _send_markup(send, reply_markup):
-    """Send once. If a custom-emoji button icon is rejected, send the same message without icons."""
+    """Send, then drop button color on HTTP 400, then drop custom-emoji icons if those are rejected."""
     ok, msg = send(reply_markup)
+    if not ok and reply_markup and "HTTP 400" in (msg or "") and links.markup_has_style(reply_markup):
+        log("button color rejected, sending without style:", msg)
+        reply_markup = links.without_button_styles(reply_markup)
+        ok, msg = send(reply_markup)
     if ok or not links.markup_has_icons(reply_markup):
         return ok, msg
     log("button icons were rejected, sending without them:", msg)

@@ -53,36 +53,39 @@ def test_mints_from_tweets():
     assert scanner.X_HITS[CA] == "https://x.com/i/web/status/99"
 
 
+def _buy(text, url):
+    return {"text": text, "url": url, "style": "success"}
+
+
 def test_keyboard_layout():
     kb = links.vip_keyboard(CA, "https://dexscreener.com/solana/pair", "https://x.com/i/web/status/99")
     rows = kb["inline_keyboard"]
-    assert rows[0] == [{"text": "👻 Buy on Phantom", "url": "https://phantom.com/r/devtrades09"}]
-    assert rows[1] == [{"text": "⚡ Trade on Axiom", "url": "https://axiom.trade/@d2op"}]
-    assert rows[2] == [{"text": "🚀 Trade on Fomo (10% off fees)", "url": "https://fomo.family/r/d2op"}]
-    assert any(b["text"] == "📤 Share" for row in rows for b in row)
-    assert "icon_custom_emoji_id" not in json.dumps(kb)
-    os.environ["PHANTOM_ICON_EMOJI_ID"] = "5325536405093384220"
-    marked = links.vip_keyboard(CA, "https://dexscreener.com/solana/pair")
-    assert marked["inline_keyboard"][0][0]["icon_custom_emoji_id"] == "5325536405093384220"
-    plain = links.without_button_icons(marked)
-    assert "icon_custom_emoji_id" not in json.dumps(plain)
-    os.environ["PHANTOM_ICON_EMOJI_ID"] = "not-an-id"
-    assert "icon_custom_emoji_id" not in json.dumps(links.vip_keyboard(CA))
-    os.environ.pop("PHANTOM_ICON_EMOJI_ID", None)
-    from PIL import Image
-    src = Image.new("RGB", (300, 200), (20, 20, 30))
-    stamped = scanner.stamp_trade_logos(src)
-    assert stamped.size[1] > src.size[1]
+    assert rows[0] == [_buy("🚀 FOMO • BUY HERE", "https://fomo.family/r/d2op")]
+    assert rows[1] == [_buy("👻 PHANTOM • BUY HERE", "https://phantom.com/r/devtrades09")]
+    assert rows[2] == [_buy("⚡ AXIOM • BUY HERE", "https://axiom.trade/@d2op")]
     assert rows[3] == [
         {"text": "📊 Chart", "url": "https://dexscreener.com/solana/pair"},
         {"text": "🛡️ RugCheck", "url": f"https://rugcheck.xyz/tokens/{CA}"},
     ]
     assert rows[4] == [{"text": "↗ Source", "url": "https://x.com/i/web/status/99"}]
+    assert not any(b["text"] == "📤 Share" for row in rows for b in row)
+    free = links.trade_keyboard(CA, include_share=True)
+    assert free["inline_keyboard"][-1][0]["text"] == "📤 Share"
+    assert scanner._TRADE_LOGOS[0][0] == "fomo.png"
+    assert scanner._TRADE_LOGOS[1][0] == "phantom.png"
+    assert scanner._TRADE_LOGOS[2][0] == "axiom.png"
     blob = json.dumps(kb)
     assert "jup.ag" not in blob
     assert "fomo.family/tokens" not in blob
-    for row in rows[:3]:
-        assert len(row) == 1
+    os.environ["PHANTOM_ICON_EMOJI_ID"] = "5325536405093384220"
+    marked = links.vip_keyboard(CA, "https://dexscreener.com/solana/pair")
+    assert marked["inline_keyboard"][1][0]["icon_custom_emoji_id"] == "5325536405093384220"
+    plain = links.without_button_styles(links.without_button_icons(marked))
+    assert "icon_custom_emoji_id" not in json.dumps(plain)
+    assert "style" not in json.dumps(plain)
+    os.environ["PHANTOM_ICON_EMOJI_ID"] = "not-an-id"
+    assert "icon_custom_emoji_id" not in json.dumps(links.vip_keyboard(CA))
+    os.environ.pop("PHANTOM_ICON_EMOJI_ID", None)
 
 
 def test_alert_text_and_photo_payload():
@@ -165,8 +168,9 @@ def test_milestones_teaser_and_levels():
     kinds = followups.new_milestones(100, 1000, {})
     assert kinds == ["2x", "3x", "5x", "10x"]
     assert followups.new_milestones(100, 350, {"2x": 1}) == ["3x"]
-    text = followups.teaser_body({"chain": "solana", "mc": 80_000, "score": 12, "called_ts": time.time()})
+    text = followups.teaser_body({"chain": "solana", "mc": 80_000, "score": 12, "called_ts": time.time() - 600})
     assert "Solana" in text and "Safety checks passed" in text and "$50–150K" in text
+    assert "10 minutes ago" in text
     assert CA not in text and "JIMMY" not in text
     os.environ["FOLLOW_LEVELS"] = "1"
     rec = {"mc": 100, "ts": 1_000, "sym": "N", "ca": CA}

@@ -90,43 +90,75 @@ def _with_icon(button, env_name):
     return button
 
 
-def markup_has_icons(markup):
-    if not isinstance(markup, dict):
-        return False
-    for row in markup.get("inline_keyboard") or []:
+def _buttons(markup):
+    for row in (markup or {}).get("inline_keyboard") or []:
         for button in row:
-            if isinstance(button, dict) and button.get("icon_custom_emoji_id"):
-                return True
-    return False
+            if isinstance(button, dict):
+                yield button
 
 
-def without_button_icons(markup):
+def markup_has_icons(markup):
+    return any(button.get("icon_custom_emoji_id") for button in _buttons(markup))
+
+
+def markup_has_style(markup):
+    return any(button.get("style") for button in _buttons(markup))
+
+
+def _without(markup, key):
     rows = []
     for row in (markup or {}).get("inline_keyboard") or []:
         rows.append([
-            {k: v for k, v in button.items() if k != "icon_custom_emoji_id"}
+            {k: v for k, v in button.items() if k != key}
             for button in row if isinstance(button, dict)
         ])
     return {"inline_keyboard": rows}
 
 
-def vip_keyboard(ca, chart_url=None, tweet_url=None):
-    """Buy and trade links each get a full row. Chart and RugCheck share one short row."""
-    rows = [[_with_icon({"text": "👻 Buy on Phantom", "url": phantom_url(ca)}, "PHANTOM_ICON_EMOJI_ID")]]
-    ax, fo = axiom_url(), fomo_url()
-    if ax:
-        rows.append([_with_icon({"text": "⚡ Trade on Axiom", "url": ax}, "AXIOM_ICON_EMOJI_ID")])
-    if fo:
-        rows.append([_with_icon({"text": "🚀 Trade on Fomo (10% off fees)", "url": fo}, "FOMO_ICON_EMOJI_ID")])
+def without_button_icons(markup):
+    return _without(markup, "icon_custom_emoji_id")
+
+
+def without_button_styles(markup):
+    return _without(markup, "style")
+
+
+def _buy_button(text, url, icon_env):
+    button = {"text": text, "url": url}
+    style = (templates.BUY_BUTTON_STYLE or "").strip()
+    if style in ("success", "primary", "danger"):
+        button["style"] = style
+    return _with_icon(button, icon_env)
+
+
+def trade_keyboard(ca, chart_url=None, tweet_url=None, include_share=False):
+    """Fomo, Phantom, then Axiom, each on its own row. Share only when asked."""
+    rows = []
+    buys = (
+        (templates.BTN_FOMO, fomo_url(), "FOMO_ICON_EMOJI_ID"),
+        (templates.BTN_PHANTOM, phantom_url(ca), "PHANTOM_ICON_EMOJI_ID"),
+        (templates.BTN_AXIOM, axiom_url(), "AXIOM_ICON_EMOJI_ID"),
+    )
+    for text, url, icon_env in buys:
+        if url:
+            rows.append([_buy_button(text, url, icon_env)])
     tools = []
     if chart_url:
-        tools.append({"text": "📊 Chart", "url": chart_url})
-    tools.append({"text": "🛡️ RugCheck", "url": f"https://rugcheck.xyz/tokens/{ca}"})
-    rows.append(tools)
+        tools.append({"text": templates.BTN_CHART, "url": chart_url})
+    if ca:
+        tools.append({"text": templates.BTN_RUG, "url": f"https://rugcheck.xyz/tokens/{ca}"})
+    if tools:
+        rows.append(tools)
     if isinstance(tweet_url, str) and tweet_url.startswith("https://"):
-        rows.append([{"text": "↗ Source", "url": tweet_url}])
-    rows.append([share_button()])
+        rows.append([{"text": templates.BTN_SOURCE, "url": tweet_url}])
+    if include_share:
+        rows.append([share_button()])
     return {"inline_keyboard": rows}
+
+
+def vip_keyboard(ca, chart_url=None, tweet_url=None):
+    """VIP posts: buy buttons, chart, RugCheck. No share button."""
+    return trade_keyboard(ca, chart_url, tweet_url, include_share=False)
 
 
 def share_url():
@@ -140,7 +172,7 @@ def share_url():
 
 
 def share_button():
-    return {"text": "📤 Share", "url": share_url()}
+    return {"text": templates.BTN_SHARE, "url": share_url()}
 
 
 def share_keyboard():
