@@ -61,6 +61,7 @@ def vip_welcome():
 
 def free_keyboard():
     return {"inline_keyboard": [
+        [{"text": "Free 24h VIP trial", "url": links.TRIAL_START_URL}],
         [{"text": "Join VIP 👑", "url": links.VIP_JOIN_URL}],
         [{"text": "👻 Buy on Phantom", "url": links.phantom_url()}],
         [{"text": "⚡ Trade on Axiom", "url": links.axiom_url()}],
