@@ -1,0 +1,357 @@
+"""2x/3x alerts, dump warnings, locked teasers, and 2x reveals.
+
+Market caps come from DexScreener, plus a GeckoTerminal high when that price
+scale matches. No number is filled in.
+"""
+import time
+from datetime import datetime, timezone
+
+import requests
+
+import links
+
+DUMP_WINDOW = 72 * 3600
+TEASER_CAP = 6
+OHLCV_MAX = 8
+OHLCV_MAX_MULTIPLE = 1000.0
+SOL_MINT = "So11111111111111111111111111111111111111112"
+USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+UA = {"User-Agent": "Mozilla/5.0 (compatible; meme-scanner/1.0)", "Accept": "application/json"}
+GECKO = {"Accept": "application/json;version=20230302", "User-Agent": UA["User-Agent"]}
+
+TEASER_TEXT = "🔒 VIP just got a new call. Members are in early. Join VIP 👑 to see it"
+
+SESSION = requests.Session()
+SESSION.headers.update(UA)
+
+
+def log(*a):
+    print("[followup]", *a, flush=True)
+
+
+def redact(s, token):
+    return s.replace(token, "***") if token else s
+
+
+def num(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def new_milestones(call_mc, reached_mc, already):
+    if call_mc is None or call_mc <= 0 or reached_mc is None or reached_mc <= 0:
+        return []
+    sent = set(already or [])
+    out = []
+    if reached_mc >= 2 * call_mc and "2x" not in sent:
+        out.append("2x")
+    if reached_mc >= 3 * call_mc and "3x" not in sent:
+        out.append("3x")
+    return out
+
+
+def dump_due(call_mc, peak_mc, current_mc, age_s, already):
+    if already:
+        return False
+    if age_s is None or age_s < 0 or age_s > DUMP_WINDOW:
+        return False
+    if call_mc is None or call_mc <= 0 or peak_mc is None or current_mc is None or current_mc <= 0:
+        return False
+    if peak_mc <= call_mc:
+        return False
+    return current_mc <= peak_mc * 0.5
+
+
+def teaser_allowed(state, now):
+    day = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d")
+    info = state.get("free_teasers") or {}
+    if info.get("utc_day") != day:
+        return True
+    try:
+        count = int(info.get("count") or 0)
+    except (TypeError, ValueError):
+        count = 0
+    return count < TEASER_CAP
+
+
+def mark_teaser(state, now):
+    day = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d")
+    info = state.get("free_teasers") or {}
+    if info.get("utc_day") == day:
+        try:
+            count = int(info.get("count") or 0)
+        except (TypeError, ValueError):
+            count = 0
+    else:
+        count = 0
+    state["free_teasers"] = {"utc_day": day, "count": count + 1}
+
+
+def milestone_text(sym, kind, call_mc, reached_mc):
+    return (
+        f"🚀 ${sym} just hit {kind} from our call "
+        f"({links.fmt_money(call_mc)} → {links.fmt_money(reached_mc)})"
+    )
+
+
+def dump_text(sym):
+    return f"⚠️ ${sym} down 50% from its high, take profit or get out"
+
+
+def reveal_text(sym, call_mc, reached_mc, call_ts, now):
+    mins = 0
+    if isinstance(call_ts, (int, float)) and now >= call_ts:
+        mins = int((now - call_ts) // 60)
+    return (
+        f"🔓 That VIP call just did 2x: ${sym} {links.fmt_money(call_mc)} → {links.fmt_money(reached_mc)}. "
+        f"VIP had it {mins} minutes before this post. Join VIP 👑 to get the next one early"
+    )
+
+
+def teaser_body():
+    return TEASER_TEXT + "\n" + links.join_cta()
+
+
+def reveal_keyboard(chart_url):
+    row = []
+    if chart_url:
+        row.append({"text": "Chart", "url": chart_url})
+    row.append({"text": "Join VIP 👑", "url": links.VIP_JOIN_URL})
+    return {"inline_keyboard": [row]}
+
+
+def join_keyboard():
+    return {"inline_keyboard": [[{"text": "Join VIP 👑", "url": links.VIP_JOIN_URL}]]}
+
+
+def plan(rec, current_mc, reached_mc, now):
+    """What to send for one call. Empty when the numbers do not qualify."""
+    call_mc = num(rec.get("mc"))
+    ts = rec.get("ts")
+    sym = str(rec.get("sym") or "").strip().lstrip("$")
+    if call_mc is None or call_mc <= 0 or not isinstance(ts, (int, float)) or not sym:
+        return []
+    if now - ts > DUMP_WINDOW or now < ts:
+        return []
+    if current_mc is None or current_mc <= 0 or reached_mc is None or reached_mc <= 0:
+        return []
+    chart = rec.get("pair_url")
+    out = []
+    already = rec.get("milestones") or {}
+    for kind in new_milestones(call_mc, reached_mc, already):
+        out.append({
+            "channel": "vip",
+            "kind": kind,
+            "text": milestone_text(sym, kind, call_mc, reached_mc),
+            "markup": links.vip_keyboard(rec.get("ca") or "", chart),
+        })
+    if reached_mc >= 2 * call_mc and not rec.get("free_revealed"):
+        out.append({
+            "channel": "free",
+            "kind": "reveal",
+            "text": reveal_text(sym, call_mc, reached_mc, ts, now) + "\n" + links.join_cta(),
+            "markup": reveal_keyboard(chart),
+        })
+    if dump_due(call_mc, reached_mc, current_mc, now - ts, bool(rec.get("dump_sent"))):
+        out.append({
+            "channel": "vip",
+            "kind": "dump",
+            "text": dump_text(sym),
+            "markup": links.vip_keyboard(rec.get("ca") or "", chart),
+        })
+    return out
+
+
+def post_message(token, chat_id, text, reply_markup=None):
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    payload = {"chat_id": chat_id, "text": text, "disable_web_page_preview": True}
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
+    err = "no response"
+    for _ in range(3):
+        try:
+            r = SESSION.post(url, json=payload, timeout=20)
+            if r.status_code == 429:
+                time.sleep(3)
+                err = "HTTP 429"
+                continue
+            if r.status_code == 200 and r.json().get("ok"):
+                return True, "sent"
+            return False, f"Telegram HTTP {r.status_code}: {redact(r.text[:150], token)}"
+        except requests.RequestException:
+            err = "RequestException"
+            time.sleep(2)
+    return False, f"Telegram error: {err}"
+
+
+def get_json(url, timeout=12, tries=2, params=None, headers=None):
+    err = None
+    for i in range(tries):
+        try:
+            r = SESSION.get(url, timeout=timeout, params=params, headers=headers)
+            if r.status_code == 429 or r.status_code >= 500:
+                err = f"HTTP {r.status_code}"
+                if i < tries - 1:
+                    time.sleep(1.0)
+                    continue
+                return None, err
+            if r.status_code != 200:
+                return None, f"HTTP {r.status_code}"
+            return r.json(), None
+        except requests.RequestException as e:
+            err = type(e).__name__
+            if i < tries - 1:
+                time.sleep(1)
+        except ValueError:
+            return None, "bad json"
+    return None, err
+
+
+def _best_pair(pairs, ca):
+    best = None
+    best_key = None
+    for p in pairs or []:
+        if not isinstance(p, dict):
+            continue
+        if (p.get("baseToken") or {}).get("address") != ca:
+            continue
+        liq = num((p.get("liquidity") or {}).get("usd")) or 0
+        quote = (p.get("quoteToken") or {}).get("address")
+        key = (quote in (SOL_MINT, USDC_MINT), liq)
+        if best is None or key > best_key:
+            best, best_key = p, key
+    return best
+
+
+def fetch_quotes(cas):
+    found = {}
+    for i in range(0, len(cas), 30):
+        chunk = cas[i:i + 30]
+        data, err = get_json("https://api.dexscreener.com/tokens/v1/solana/" + ",".join(chunk))
+        if not isinstance(data, list):
+            log("dexscreener batch failed:", err)
+            continue
+        for ca in chunk:
+            p = _best_pair(data, ca)
+            if not p:
+                continue
+            mc = num(p.get("marketCap"))
+            if mc is None:
+                mc = num(p.get("fdv"))
+            if mc is None or mc <= 0:
+                continue
+            found[ca] = {"current_mc": mc, "price": num(p.get("priceUsd")), "pair": p.get("pairAddress"), "url": p.get("url")}
+        time.sleep(0.25)
+    return found
+
+
+def fetch_ohlcv_peak(pair, call_ts, current_mc, current_price):
+    if not pair or not current_price or current_price <= 0 or not current_mc:
+        return None
+    url = f"https://api.geckoterminal.com/api/v2/networks/solana/pools/{pair}/ohlcv/hour"
+    data, err = get_json(url, params={"aggregate": 1, "limit": 72, "currency": "usd"}, headers=GECKO)
+    if not isinstance(data, dict):
+        log("ohlcv unavailable:", err)
+        return None
+    candles = ((data.get("data") or {}).get("attributes") or {}).get("ohlcv_list") or []
+    highs = []
+    for c in candles:
+        if not isinstance(c, (list, tuple)) or len(c) < 3:
+            continue
+        ts, high = num(c[0]), num(c[2])
+        if ts is None or high is None or high <= 0 or ts + 3600 < call_ts:
+            continue
+        highs.append(high)
+    if not highs:
+        return None
+    high = max(highs)
+    if high / current_price > OHLCV_MAX_MULTIPLE:
+        log("ohlcv ignored (price scale does not match DexScreener)")
+        return None
+    return current_mc * (high / current_price)
+
+
+def _sync(state, ca, **fields):
+    for bucket in ("alerted", "call_log"):
+        rec = (state.get(bucket) or {}).get(ca)
+        if isinstance(rec, dict):
+            rec.update(fields)
+
+
+def maybe_teaser(state, token, dry_run, now=None):
+    now = time.time() if now is None else now
+    if not teaser_allowed(state, now):
+        log("free teaser skipped (6/day cap)")
+        return
+    text = teaser_body()
+    if dry_run or not token:
+        print("\n----- would teaser FREE -----\n" + text + "\n----------------------------\n")
+        return
+    ok, msg = post_message(token, links.FREE_CHAT_ID, text, join_keyboard())
+    log("free teaser:", msg)
+    if ok:
+        mark_teaser(state, now)
+
+
+def run(state, token, dry_run, vip_chat, now=None, deadline=None):
+    now = time.time() if now is None else now
+    deadline = deadline if deadline is not None else now + 40
+    rows = []
+    for ca, rec in (state.get("alerted") or {}).items():
+        if isinstance(rec, dict) and isinstance(rec.get("ts"), (int, float)):
+            rows.append((ca, rec))
+    rows.sort(key=lambda item: -item[1]["ts"])
+    fresh = [(ca, rec) for ca, rec in rows if 0 <= now - rec["ts"] <= DUMP_WINDOW]
+    if not fresh:
+        return
+    quotes = fetch_quotes([ca for ca, _ in fresh])
+    ohlcv_used = 0
+    for ca, rec in fresh:
+        if time.time() > deadline:
+            log("followup time budget reached")
+            break
+        quote = quotes.get(ca)
+        if not quote:
+            log(f"skip {rec.get('sym')}: no DexScreener market cap")
+            continue
+        current = quote["current_mc"]
+        reached = current
+        stored = num(rec.get("peak_mc"))
+        if stored is not None and stored > reached:
+            reached = stored
+        if ohlcv_used < OHLCV_MAX and time.time() < deadline:
+            ohlcv_used += 1
+            extra = fetch_ohlcv_peak(quote.get("pair"), rec["ts"], current, quote.get("price"))
+            time.sleep(0.3)
+            if extra is not None and extra > reached:
+                reached = extra
+        chart = quote.get("url") or rec.get("pair_url")
+        if not dry_run:
+            fields = {"last_mc": round(current), "peak_mc": round(reached)}
+            if chart:
+                fields["pair_url"] = chart
+            _sync(state, ca, **fields)
+            rec.update(fields)
+        planned = plan({**rec, "ca": ca, "pair_url": chart or rec.get("pair_url")}, current, reached, now)
+        for item in planned:
+            chat = vip_chat if item["channel"] == "vip" else links.FREE_CHAT_ID
+            if dry_run or not token:
+                print(f"\n----- would post {item['channel']} {item['kind']} -----\n" + item["text"] + "\n")
+                continue
+            ok, msg = post_message(token, chat, item["text"], item["markup"])
+            log(f"{item['kind']} {rec.get('sym')}: {msg}")
+            if not ok:
+                continue
+            if item["kind"] in ("2x", "3x"):
+                ms = dict(rec.get("milestones") or {})
+                ms[item["kind"]] = now
+                _sync(state, ca, milestones=ms)
+                rec["milestones"] = ms
+            elif item["kind"] == "reveal":
+                _sync(state, ca, free_revealed=now)
+                rec["free_revealed"] = now
+            elif item["kind"] == "dump":
+                _sync(state, ca, dump_sent=now)
+                rec["dump_sent"] = now

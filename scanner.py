@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 
 import requests
 
+import followups
 import links
 
 # ============================ THRESHOLDS (edit these) ============================
@@ -129,6 +130,11 @@ def save_state(s):
     s["alerted"] = {k: v for k, v in s["alerted"].items()
                     if now - v["ts"] < ALERTED_KEEP_DAYS * 86400}
     s["checked"] = {k: v for k, v in s["checked"].items() if now - v["ts"] < 6 * 3600}
+    if isinstance(s.get("call_log"), dict):
+        s["call_log"] = {
+            k: v for k, v in s["call_log"].items()
+            if isinstance(v, dict) and isinstance(v.get("ts"), (int, float)) and now - v["ts"] < 40 * 86400
+        }
     s["last_run"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     tmp = STATE_PATH + ".tmp"
     with open(tmp, "w") as f:
@@ -580,6 +586,10 @@ def main():
         return 1
     log(f"start | DRY_RUN={DRY_RUN} | chat={chat_id}")
     state = load_state()
+    try:
+        followups.run(state, token, DRY_RUN, chat_id)
+    except Exception as e:
+        log("followups error:", redact(f"{type(e).__name__}: {e}", token))
     now = time.time()
     summary = {"candidates": 0, "prefilter_pass": 0, "deep_pass": 0, "posted": 0}
     blocked = []
@@ -675,6 +685,11 @@ def main():
                 "called_at": datetime.fromtimestamp(called, timezone.utc).isoformat(timespec="seconds"),
                 "pair_url": m.get("url"),
             }
+            state.setdefault("call_log", {})[m["ca"]] = dict(state["alerted"][m["ca"]])
+            try:
+                followups.maybe_teaser(state, token, DRY_RUN)
+            except Exception as e:
+                log("teaser error:", redact(f"{type(e).__name__}: {e}", token))
             posted += 1
     summary["posted"] = posted
     for m, why in blocked:

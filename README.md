@@ -39,6 +39,11 @@ Each VIP alert has buttons, in rows of 2 or 3: **Chart** (DexScreener), **Buy**,
 
 Buy opens `https://jup.ag/swap/SOL-{ca}` unless you set a repo variable `BUY_LINK_TEMPLATE` with `{ca}` in it (Settings → Secrets and variables → Actions → Variables). Leave that variable unset to keep Jupiter.
 
+## Milestones, dumps, teasers
+On each scan, VIP calls from the last 72 hours are checked again. A coin is posted once at 2x and once at 3x (`🚀 $SYMBOL just hit 2x from our call ($48K → $96K)`), using the market cap that was actually read. If it falls 50% from a high that was above the call, VIP gets one dump warning.
+
+The free channel gets a locked teaser when a new VIP call is posted (`🔒 VIP just got a new call...`), with no coin name or address, at most 6 a day, plus the Join VIP link. When that call hits 2x, the free channel is told the symbol and the market caps once, with a Chart button.
+
 ## Notes
 - `state.json` remembers which coins were already posted (it never re-posts one) and caches recent checks. The workflow commits it after each run. Don't edit it, but you can reset it by replacing its contents with `{"alerted": {}, "checked": {}}`.
 - Many runs post nothing. That is the filter doing its job; the log says why each coin was blocked.
