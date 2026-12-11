@@ -149,6 +149,8 @@ def teaser_body(hint=None):
     called = hint.get("called_ts")
     if isinstance(called, (int, float)):
         ago = _span(called, time.time())
+        if ago != "just now":
+            ago = ago + " ago"
     score = hint.get("score")
     score_bit = f" (RugCheck {score:g})" if isinstance(score, (int, float)) else ""
     return templates.TEASER.format(

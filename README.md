@@ -91,11 +91,13 @@ Each alert is a photo. If DexScreener has a coin logo, that is the picture. If n
 
 Buttons:
 
-1. **👻 Buy on Phantom**, its own row. Default `https://phantom.com/r/devtrades09` (or `PHANTOM_REFERRAL_URL`). Phantom does not document a way to attach that referral to one token, so the button uses the referral link as-is.
-2. **⚡ Trade on Axiom**, its own row (`https://axiom.trade/@d2op`)
-3. **🚀 Trade on Fomo (10% off fees)**, its own row (`https://fomo.family/r/d2op`)
-4. **📊 Chart** and **🛡️ RugCheck** together on one short row
-5. **📤 Share**
+1. **🚀 FOMO • BUY HERE** (`https://fomo.family/r/d2op`). The 10% off fees line is in the caption, not the button.
+2. **👻 PHANTOM • BUY HERE** (`https://phantom.com/r/devtrades09`)
+3. **⚡ AXIOM • BUY HERE** (`https://axiom.trade/@d2op`)
+4. **📊 Chart** and **🛡️ RugCheck** together
+5. **📤 Share** on free-channel posts only (teasers, reveals, and win clips). VIP alerts, called-it posts, and take-profit or stop notes do not have Share.
+
+The three buy labels are in `templates.py`. Each buy button is sent with Telegram's green `success` style. If Telegram answers 400, that message is sent again without the color. Style works for any bot, including in a channel. It does not need Premium. A custom emoji on the button still needs the emoji id and the Fragment or Premium rules above.
 
 If the coin was found in an X post, a short **↗ Source** row is added. The old Buy button opened Jupiter at `https://jup.ag/swap/SOL-{contract}`. That link is gone.
 

@@ -35,6 +35,19 @@ DEX_SOURCE = (
 SHARE_TEXT = "Free previews from Meme Coin Lounge"
 FREE_CHANNEL_URL = "https://t.me/MemeCoinLoungeFree"
 
+# Button labels. Keep these short so they fit on a phone.
+BTN_FOMO = "🚀 FOMO • BUY HERE"
+BTN_PHANTOM = "👻 PHANTOM • BUY HERE"
+BTN_AXIOM = "⚡ AXIOM • BUY HERE"
+BTN_CHART = "📊 Chart"
+BTN_RUG = "🛡️ RugCheck"
+BTN_SOURCE = "↗ Source"
+BTN_SHARE = "📤 Share"
+# Mentioned in the caption, not on the button.
+FOMO_FEE_NOTE = "Fomo: 10% off fees."
+# Telegram button color: success (green), primary (blue), or danger (red). Empty = no color.
+BUY_BUTTON_STYLE = "success"
+
 MILESTONE_VIP = "🚀 Called it. ${sym} just hit {kind} ({pct:+.0f}%) from our call {ago}. {call_mc} → {now_mc}"
 MILESTONE_FREE = (
     "🔓 That VIP call just did {kind}: ${sym} {call_mc} → {now_mc} ({pct:+.0f}%). "

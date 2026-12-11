@@ -53,36 +53,39 @@ def test_mints_from_tweets():
     assert scanner.X_HITS[CA] == "https://x.com/i/web/status/99"
 
 
+def _buy(text, url):
+    return {"text": text, "url": url, "style": "success"}
+
+
 def test_keyboard_layout():
     kb = links.vip_keyboard(CA, "https://dexscreener.com/solana/pair", "https://x.com/i/web/status/99")
     rows = kb["inline_keyboard"]
-    assert rows[0] == [{"text": "👻 Buy on Phantom", "url": "https://phantom.com/r/devtrades09"}]
-    assert rows[1] == [{"text": "⚡ Trade on Axiom", "url": "https://axiom.trade/@d2op"}]
-    assert rows[2] == [{"text": "🚀 Trade on Fomo (10% off fees)", "url": "https://fomo.family/r/d2op"}]
-    assert any(b["text"] == "📤 Share" for row in rows for b in row)
-    assert "icon_custom_emoji_id" not in json.dumps(kb)
-    os.environ["PHANTOM_ICON_EMOJI_ID"] = "5325536405093384220"
-    marked = links.vip_keyboard(CA, "https://dexscreener.com/solana/pair")
-    assert marked["inline_keyboard"][0][0]["icon_custom_emoji_id"] == "5325536405093384220"
-    plain = links.without_button_icons(marked)
-    assert "icon_custom_emoji_id" not in json.dumps(plain)
-    os.environ["PHANTOM_ICON_EMOJI_ID"] = "not-an-id"
-    assert "icon_custom_emoji_id" not in json.dumps(links.vip_keyboard(CA))
-    os.environ.pop("PHANTOM_ICON_EMOJI_ID", None)
-    from PIL import Image
-    src = Image.new("RGB", (300, 200), (20, 20, 30))
-    stamped = scanner.stamp_trade_logos(src)
-    assert stamped.size[1] > src.size[1]
+    assert rows[0] == [_buy("🚀 FOMO • BUY HERE", "https://fomo.family/r/d2op")]
+    assert rows[1] == [_buy("👻 PHANTOM • BUY HERE", "https://phantom.com/r/devtrades09")]
+    assert rows[2] == [_buy("⚡ AXIOM • BUY HERE", "https://axiom.trade/@d2op")]
     assert rows[3] == [
         {"text": "📊 Chart", "url": "https://dexscreener.com/solana/pair"},
         {"text": "🛡️ RugCheck", "url": f"https://rugcheck.xyz/tokens/{CA}"},
     ]
     assert rows[4] == [{"text": "↗ Source", "url": "https://x.com/i/web/status/99"}]
+    assert not any(b["text"] == "📤 Share" for row in rows for b in row)
+    free = links.trade_keyboard(CA, include_share=True)
+    assert free["inline_keyboard"][-1][0]["text"] == "📤 Share"
+    assert scanner._TRADE_LOGOS[0][0] == "fomo.png"
+    assert scanner._TRADE_LOGOS[1][0] == "phantom.png"
+    assert scanner._TRADE_LOGOS[2][0] == "axiom.png"
     blob = json.dumps(kb)
     assert "jup.ag" not in blob
     assert "fomo.family/tokens" not in blob
-    for row in rows[:3]:
-        assert len(row) == 1
+    os.environ["PHANTOM_ICON_EMOJI_ID"] = "5325536405093384220"
+    marked = links.vip_keyboard(CA, "https://dexscreener.com/solana/pair")
+    assert marked["inline_keyboard"][1][0]["icon_custom_emoji_id"] == "5325536405093384220"
+    plain = links.without_button_styles(links.without_button_icons(marked))
+    assert "icon_custom_emoji_id" not in json.dumps(plain)
+    assert "style" not in json.dumps(plain)
+    os.environ["PHANTOM_ICON_EMOJI_ID"] = "not-an-id"
+    assert "icon_custom_emoji_id" not in json.dumps(links.vip_keyboard(CA))
+    os.environ.pop("PHANTOM_ICON_EMOJI_ID", None)
 
 
 def test_alert_text_and_photo_payload():
@@ -94,7 +97,8 @@ def test_alert_text_and_photo_payload():
     )
     info = dict(
         holders=1200, creator_pct=1.2, insiders=2.0, top_wallet=3.0, top10=15.0,
-        mint_off=True, freeze_off=True, lp="burned (PumpSwap)", score=10,
+        mint_off=True, freeze_off=True, lp="100% locked/burned (pumpswap)", score=10,
+        bundle="top 19 holders checked, no same-balance or distributed bundle",
     )
     text = scanner.build_alert(m, info)
     assert "<code>" in text
@@ -106,7 +110,8 @@ def test_alert_text_and_photo_payload():
     assert "Holders" in text and "1,200" in text and "Price" in text and "Age" in text
     assert "Safety" in text
     assert text.startswith("BUY WITH ONLY HALF YOUR MONEY")
-    assert "Safety" in text and "Bundle" in text
+    assert "Bundle: top 19 holders checked" in text or "Bundle:" in text
+    assert "none detected" not in text
     assert "15–30 minutes" in text
     assert f"{scanner.confidence(m, info)}%" in text
     assert text.endswith("Not financial advice, DYOR.")
@@ -165,8 +170,9 @@ def test_milestones_teaser_and_levels():
     kinds = followups.new_milestones(100, 1000, {})
     assert kinds == ["2x", "3x", "5x", "10x"]
     assert followups.new_milestones(100, 350, {"2x": 1}) == ["3x"]
-    text = followups.teaser_body({"chain": "solana", "mc": 80_000, "score": 12, "called_ts": time.time()})
+    text = followups.teaser_body({"chain": "solana", "mc": 80_000, "score": 12, "called_ts": time.time() - 600})
     assert "Solana" in text and "Safety checks passed" in text and "$50–150K" in text
+    assert "10 minutes ago" in text
     assert CA not in text and "JIMMY" not in text
     os.environ["FOLLOW_LEVELS"] = "1"
     rec = {"mc": 100, "ts": 1_000, "sym": "N", "ca": CA}
@@ -175,6 +181,56 @@ def test_milestones_teaser_and_levels():
     os.environ.pop("FOLLOW_LEVELS", None)
     quiet = followups.plan(rec, 140, 140, 1_000 + 600)
     assert not any(p["kind"] == "tp" for p in quiet)
+
+
+def test_narrow_logo_strip():
+    from PIL import Image
+    src = Image.new("RGB", (251, 140), (8, 9, 14))
+    out = scanner.stamp_trade_logos(src)
+    assert out.size[0] >= scanner.MIN_ALERT_IMAGE_WIDTH
+    assert scanner.labels_fit(out.size[0])
+    slot = out.size[0] / 3
+    font = scanner._trade_label_font(slot)
+    for _fn, label in scanner._TRADE_LOGOS:
+        assert font.getlength(label) <= slot - 20
+
+
+def test_safety_lines_use_data():
+    text = "\n".join(scanner.safety_lines({}))
+    for line in text.splitlines():
+        assert line.endswith("unknown"), line
+    assert "none detected" not in text
+    assert "burned" not in text.lower()
+    full = "\n".join(scanner.safety_lines({
+        "creator_pct": 1.2, "insiders": 2.0, "top_wallet": 3.0, "top10": 15.0,
+        "mint_off": True, "freeze_off": True, "lp": "90% locked/burned (raydium)",
+        "score": 4, "bundle": "same-balance bundle (6 of top 19 within +-5%)",
+    }))
+    assert "Dev: 1.2%" in full
+    assert "Insiders: 2.0%" in full
+    assert "same-balance bundle" in full
+    assert "Biggest wallet: 3.0%" in full
+    assert "Top 10: 15.0%" in full
+    assert "Mint/freeze: off" in full
+    assert "LP: 90% locked/burned (raydium)" in full
+    assert "RugCheck: 4" in full
+    hidden = "\n".join(scanner.safety_lines({
+        "creator_pct": 0.0, "creator_known": False,
+        "insiders": 0.0, "insiders_known": False,
+        "top_wallet": 0.0, "top_wallet_known": False,
+        "top10": 0.0, "top10_known": False,
+        "mint_off": True, "mint_known": False,
+        "freeze_off": True, "freeze_known": False,
+        "score": None, "score_known": False,
+        "bundle": None, "lp": None,
+    }))
+    assert hidden.count("unknown") >= 7
+    assert "0.0%" not in hidden
+    assert "Mint/freeze: off" not in hidden
+    assert scanner.bundle_text([], [{"name": "same-balance bundle"}]) == "same-balance bundle"
+    assert scanner.bundle_text([], None) is None
+    clean = scanner.bundle_findings([1.0, 2.0, 3.0, 4.0])
+    assert clean == []
 
 
 if __name__ == "__main__":
@@ -186,4 +242,6 @@ if __name__ == "__main__":
     test_x_and_heartbeat_stay_quiet_without_config()
     test_early_score_and_streak_defaults()
     test_milestones_teaser_and_levels()
+    test_narrow_logo_strip()
+    test_safety_lines_use_data()
     print("offline tests ok")
