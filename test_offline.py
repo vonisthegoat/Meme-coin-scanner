@@ -52,13 +52,157 @@ def test_extract_cas():
 
 def test_mints_from_tweets():
     scanner.X_HITS.clear()
+    scanner.X_META.clear()
     tweets = [{
         "id": "99",
         "text": "just aped",
+        "public_metrics": {"impression_count": 5000},
         "entities": {"urls": [{"expanded_url": f"https://pump.fun/coin/{CA}"}]},
     }]
     assert scanner.mints_from_tweets(tweets) == [CA]
     assert scanner.X_HITS[CA] == "https://x.com/i/web/status/99"
+
+
+def _tweet(tid, ca, **over):
+    tweet = {"id": str(tid), "text": f"CA: {ca}", "author_id": f"user{tid}"}
+    tweet.update(over)
+    return tweet
+
+
+def _age(minutes):
+    return time.time() - minutes * 60
+
+
+def test_tweet_traction():
+    """Views gate only. Hasn't-run-yet and the holder/RugCheck ceilings stay put."""
+    assert scanner.tweet_views_required(5) == 1_500
+    assert scanner.tweet_views_required(10) == 1_500
+    assert scanner.tweet_views_required(35) == 3_250
+    assert scanner.tweet_views_required(60) == 5_000
+    assert scanner.tweet_views_required(None) == 5_000
+    assert scanner.tweet_engage_required(5) == 7.5
+    assert scanner.tweet_engage_required(35) == 16.25
+    assert scanner.tweet_engage_required(60) == 25
+    assert scanner.TWEET_BIG_FOLLOWERS == 50_000
+    assert scanner.TWEET_VERIFIED_FOLLOWERS == 20_000
+    assert scanner.TWEET_BIG_FRESH_MINUTES == 30
+    assert scanner.TWEET_LIMITS["h1_max"] == 100.0
+    assert scanner.TWEET_LIMITS["h6_max"] == 250.0
+    assert scanner.TWEET_LIMITS["h24_max"] == 400.0
+    assert scanner.CREATOR_MAX_PCT == 3.0
+    assert scanner.INSIDER_TOTAL_MAX_PCT == 10.0
+    assert scanner.TOP_WALLET_MAX_PCT == 5.0
+    assert scanner.LP_MIN_LOCKED_PCT == 90.0
+
+    def quiet_pair(**over):
+        pair = {
+            "chainId": "solana",
+            "baseToken": {"address": CA, "name": "N", "symbol": "N"},
+            "quoteToken": {"address": scanner.SOL_MINT, "symbol": "SOL"},
+            "priceUsd": "0.0001",
+            "marketCap": 30_000,
+            "liquidity": {"usd": 8_000},
+            "pairCreatedAt": int(time.time() * 1000) - 30 * 60 * 1000,
+            "priceChange": {"m5": 5, "h1": 20, "h6": 40, "h24": 80},
+            "txns": {"h1": {"buys": 40, "sells": 20}, "m5": {"buys": 5, "sells": 2}},
+            "volume": {"h1": 2_000},
+        }
+        pair.update(over)
+        return pair
+
+    ok, why, _m = scanner.prefilter(CA, quiet_pair(), scanner.TWEET_LIMITS)
+    assert ok, why
+    ok, why, _m = scanner.prefilter(CA, quiet_pair(priceChange={"m5": 5, "h1": 20, "h6": 900, "h24": 80}), scanner.TWEET_LIMITS)
+    assert not ok and "already ran" in why, why
+
+    def check(tweets, users=None, *, keep=True):
+        scanner.X_HITS.clear()
+        scanner.X_META.clear()
+        found = scanner.mints_from_tweets(tweets, users)
+        if keep:
+            assert found == [CA], (found, scanner.X_META.get(CA))
+            assert scanner.X_HITS[CA].startswith("https://x.com/i/web/status/")
+        else:
+            assert found == [], found
+            assert CA not in scanner.X_HITS
+        return scanner.X_META.get(CA) or {}
+
+    # under 10 min: 1,500 views. At 60 min: 5,000. Missing views use likes+reposts on the same curve.
+    check([_tweet(1, CA, public_metrics={"impression_count": 1_499}, created_timestamp=_age(5))], keep=False)
+    check([_tweet(1, CA, public_metrics={"impression_count": 1_500}, created_timestamp=_age(5))])
+    check([_tweet(1, CA, public_metrics={"impression_count": 4_999}, created_timestamp=_age(70))], keep=False)
+    check([_tweet(1, CA, public_metrics={"impression_count": 5_000}, created_timestamp=_age(70))])
+    check([_tweet(1, CA, public_metrics={"impression_count": 1_500})], keep=False)  # no clock, full bar
+    check([_tweet(1, CA, public_metrics={"like_count": 7}, created_timestamp=_age(5))], keep=False)
+    check([_tweet(1, CA, public_metrics={"like_count": 4, "retweet_count": 4}, created_timestamp=_age(5))])
+    check([_tweet(1, CA, public_metrics={"like_count": 24}, created_timestamp=_age(70))], keep=False)
+    check([_tweet(1, CA, public_metrics={"like_count": 20, "retweet_count": 5}, created_timestamp=_age(70))])
+    check([_tweet(1, CA, created_timestamp=_age(5))], keep=False)
+    # a view count of zero is present, so likes do not fill in for it
+    check([_tweet(1, CA, public_metrics={"impression_count": 0, "like_count": 100}, created_timestamp=_age(5))], keep=False)
+
+    meta = check([
+        _tweet(11, CA, public_metrics={"impression_count": 700}, created_timestamp=_age(5)),
+        _tweet(22, CA, public_metrics={"impression_count": 900}, created_timestamp=_age(70)),
+    ])
+    assert meta["views"] == 1_600
+    assert scanner.X_HITS[CA].endswith("/22")  # higher view count wins the link when neither is a big fresh post
+    check([
+        _tweet(11, CA, public_metrics={"impression_count": 800}, created_timestamp=_age(70)),
+        _tweet(22, CA, public_metrics={"impression_count": 800}, created_timestamp=_age(70)),
+    ], keep=False)
+
+    small = {"user1": {"username": "small", "public_metrics": {"followers_count": 49_999}}}
+    big = {"user1": {"username": "whale", "public_metrics": {"followers_count": 50_000}}}
+    blue = {"user1": {"username": "blue", "verified": False, "verified_type": "blue", "public_metrics": {"followers_count": 20_000}}}
+    blue_small = {"user1": {"username": "blue", "verified_type": "blue", "public_metrics": {"followers_count": 19_999}}}
+    plain = {"user1": {"username": "plain", "public_metrics": {"followers_count": 20_000}}}
+    low = {"public_metrics": {"impression_count": 10, "like_count": 1}, "created_timestamp": _age(5)}
+    check([_tweet(1, CA, **low)], small, keep=False)
+    meta = check([_tweet(1, CA, **low)], big)
+    assert meta["handle"] == "whale" and meta["followers"] == 50_000
+    check([_tweet(1, CA, **low)], blue)
+    check([_tweet(1, CA, **low)], blue_small, keep=False)
+    check([_tweet(1, CA, **low)], plain, keep=False)
+    old_big = dict(low, created_timestamp=_age(31))
+    check([_tweet(1, CA, **old_big)], big, keep=False)
+    fresh_big = dict(low, created_timestamp=_age(29))
+    check([_tweet(1, CA, **fresh_big)], big)
+    # no timestamp: a large account is not treated as fresh
+    check([_tweet(1, CA, public_metrics={"impression_count": 10})], big, keep=False)
+
+    # fxtwitter shape: top-level views/likes and author.followers
+    fx = {
+        "id": "77",
+        "text": f"CA: {CA}",
+        "views": 1_500,
+        "likes": 1,
+        "created_timestamp": _age(4),
+        "author": {"screen_name": "fxuser", "followers": 12},
+    }
+    meta = check([fx])
+    assert meta["handle"] == "fxuser" and meta["views"] == 1_500
+    fx_big = {
+        "id": "78",
+        "text": f"CA: {CA}",
+        "views": 10,
+        "created_timestamp": _age(8),
+        "author": {"screen_name": "fxbig", "followers": 20_000, "verification": {"verified": True}},
+    }
+    meta = check([fx_big])
+    assert meta["handle"] == "fxbig" and meta["verified"] is True
+    # the big fresh post is the one we link, even if another post has more views
+    other = _tweet(22, CA, public_metrics={"impression_count": 100}, created_timestamp=_age(5))
+    meta = check([other, fx_big])
+    assert scanner.X_HITS[CA].endswith("/78")
+    assert meta["views"] == 110
+
+    # a username string from an older user map still becomes the handle
+    named = check(
+        [_tweet(9, CA, public_metrics={"impression_count": 5_000}, created_timestamp=_age(70))],
+        {"user9": "alpha"},
+    )
+    assert named["handle"] == "alpha"
 
 
 def _buy(text, url):
@@ -654,6 +798,7 @@ if __name__ == "__main__":
     test_thresholds_unchanged()
     test_extract_cas()
     test_mints_from_tweets()
+    test_tweet_traction()
     test_keyboard_layout()
     test_alert_text_and_photo_payload()
     test_x_and_heartbeat_stay_quiet_without_config()

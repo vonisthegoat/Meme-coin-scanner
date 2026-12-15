@@ -91,6 +91,17 @@ TWEET_LIMITS = dict(
     h1_max=100.0, h6_max=250.0, h24_max=400.0,   # "has not run yet" gate
 )
 TWEET_MIN_UNIQUE_BUYERS_H1 = 20
+# Views gate for the tweet lane only. Holder, insider, bundle, authority, LP and
+# RugCheck blocks still run, and TWEET_LIMITS still rejects a coin that already ran.
+# The newest tweet's age picks the bar. Views are summed across every post that names the coin.
+TWEET_VIEWS_MIN = 5_000             # impressions once the newest tweet is 60+ min old
+TWEET_VIEWS_MIN_FRESH = 1_500       # impressions while the newest tweet is 10 min old or less
+TWEET_VIEW_FRESH_MINUTES = 10
+TWEET_VIEW_FULL_MINUTES = 60
+TWEET_ENGAGE_MIN = 25               # likes + reposts when no post includes a view count (full bar)
+TWEET_BIG_FOLLOWERS = 50_000        # followers that skip the views gate
+TWEET_VERIFIED_FOLLOWERS = 20_000   # verified authors skip the views gate at this follower count
+TWEET_BIG_FRESH_MINUTES = 30        # big-account skip only while that post is under 30 min
 # =================================================================================
 
 # ======== DexScreener fallback (separate from the X scan above) ========
@@ -340,36 +351,209 @@ def tweet_status_url(tweet):
     return ""
 
 
-def mints_from_tweets(tweets, users=None):
-    """Fill X_HITS with the newest post url per mint. Returns mints in first-seen order."""
+def _optional_num(container, *keys):
+    """First present number, or None when every key is missing. Zero is a real value."""
+    if not isinstance(container, dict):
+        return None
+    for key in keys:
+        if key in container and container[key] is not None:
+            return num(container[key])
+    return None
+
+
+def tweet_public_counts(tweet):
+    """Views, likes, reposts from an X public_metrics object or an fxtwitter tweet. None means absent."""
+    metrics = tweet.get("public_metrics") if isinstance(tweet.get("public_metrics"), dict) else {}
+    views = _optional_num(metrics, "impression_count")
+    if views is None:
+        views = _optional_num(tweet, "views", "view_count", "impression_count")
+    likes = _optional_num(metrics, "like_count")
+    if likes is None:
+        likes = _optional_num(tweet, "likes", "like_count")
+    reposts = _optional_num(metrics, "retweet_count")
+    if reposts is None:
+        reposts = _optional_num(tweet, "retweets", "reposts", "retweet_count")
+    return views, likes, reposts
+
+
+def tweet_author(tweet, users):
+    """Author object from the X user expansion or an fxtwitter author embedded on the tweet."""
     users = users or {}
-    out, seen = [], set()
+    raw = users.get(str((tweet or {}).get("author_id") or ""))
+    author = {}
+    if isinstance(raw, dict):
+        author.update(raw)
+    elif isinstance(raw, str) and raw:
+        author["username"] = raw
+    embedded = (tweet or {}).get("author") if isinstance((tweet or {}).get("author"), dict) else {}
+    for key, val in embedded.items():
+        if author.get(key) in (None, ""):
+            author[key] = val
+    return author
+
+
+def author_followers(author):
+    if not isinstance(author, dict):
+        return None
+    metrics = author.get("public_metrics") if isinstance(author.get("public_metrics"), dict) else {}
+    count = _optional_num(metrics, "followers_count")
+    if count is None:
+        count = _optional_num(author, "followers", "followers_count")
+    return count
+
+
+def _verified_label(value):
+    return isinstance(value, str) and value.strip().lower() not in ("", "none", "unverified")
+
+
+def author_verified(author):
+    if not isinstance(author, dict):
+        return False
+    if author.get("verified") is True:
+        return True
+    if _verified_label(author.get("verified_type")):
+        return True
+    ver = author.get("verification")
+    if isinstance(ver, dict):
+        if ver.get("verified") is True:
+            return True
+        if _verified_label(ver.get("verified_type")):
+            return True
+    return False
+
+
+def author_is_big(author):
+    """50k followers, or a verified author with 20k. Missing counts are not big."""
+    followers = author_followers(author)
+    if followers is None:
+        return False
+    if followers >= TWEET_BIG_FOLLOWERS:
+        return True
+    return author_verified(author) and followers >= TWEET_VERIFIED_FOLLOWERS
+
+
+def tweet_age_minutes(tweet, now=None):
+    """Age of an X created_at or an fxtwitter created_timestamp. None when the payload has neither."""
+    now = now or datetime.now(timezone.utc)
+    ts = (tweet or {}).get("created_timestamp")
+    if isinstance(ts, (int, float)) and not isinstance(ts, bool):
+        seconds = float(ts) / 1000.0 if ts > 10_000_000_000 else float(ts)
+        return max(0.0, (now.timestamp() - seconds) / 60.0)
+    raw = (tweet or {}).get("created_at")
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    text = raw.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return max(0.0, (now - dt).total_seconds() / 60.0)
+
+
+def tweet_views_required(age_min):
+    """Impressions the coin must have. Unknown age uses the full bar so a missing clock is not a free pass."""
+    if age_min is None or age_min >= TWEET_VIEW_FULL_MINUTES:
+        return float(TWEET_VIEWS_MIN)
+    if age_min <= TWEET_VIEW_FRESH_MINUTES:
+        return float(TWEET_VIEWS_MIN_FRESH)
+    span = TWEET_VIEW_FULL_MINUTES - TWEET_VIEW_FRESH_MINUTES
+    frac = (age_min - TWEET_VIEW_FRESH_MINUTES) / span
+    return TWEET_VIEWS_MIN_FRESH + (TWEET_VIEWS_MIN - TWEET_VIEWS_MIN_FRESH) * frac
+
+
+def tweet_engage_required(age_min):
+    """Likes + reposts when no post has a view count. Same age curve as views, 25 at the full bar."""
+    return TWEET_ENGAGE_MIN * tweet_views_required(age_min) / TWEET_VIEWS_MIN
+
+
+def _tweet_record(tweet, users):
+    parts = [tweet.get("text") or ""]
+    for u in (tweet.get("entities") or {}).get("urls") or []:
+        if isinstance(u, dict):
+            parts.append(u.get("expanded_url") or "")
+            parts.append(u.get("unwound_url") or "")
+    views, likes, reposts = tweet_public_counts(tweet)
+    author = tweet_author(tweet, users)
+    age = tweet_age_minutes(tweet)
+    return {
+        "cas": extract_cas("\n".join(parts)),
+        "url": tweet_status_url(tweet),
+        "views": views,
+        "likes": likes,
+        "reposts": reposts,
+        "age": age,
+        "author": author,
+        "handle": str(author.get("username") or author.get("screen_name") or ""),
+        "text": (tweet.get("text") or "")[:180],
+        "big_fresh": author_is_big(author) and age is not None and age < TWEET_BIG_FRESH_MINUTES,
+    }
+
+
+def tweet_traction_ok(records):
+    """Views gate. A fresh post from a big account passes even when views and likes are still low."""
+    if any(r["big_fresh"] for r in records):
+        return True
+    ages = [r["age"] for r in records if r["age"] is not None]
+    newest = min(ages) if ages else None
+    views = [r["views"] for r in records if r["views"] is not None]
+    if views:
+        return sum(views) >= tweet_views_required(newest)
+    engage = 0.0
+    saw = False
+    for r in records:
+        if r["likes"] is not None:
+            engage += r["likes"]
+            saw = True
+        if r["reposts"] is not None:
+            engage += r["reposts"]
+            saw = True
+    if not saw:
+        return False
+    return engage >= tweet_engage_required(newest)
+
+
+def mints_from_tweets(tweets, users=None):
+    """Fill X_HITS with posts that clear the traction gate. Returns mints in first-seen order."""
+    grouped = {}
+    order = []
     for tweet in tweets or []:
         if not isinstance(tweet, dict):
             continue
-        parts = [tweet.get("text") or ""]
-        for u in (tweet.get("entities") or {}).get("urls") or []:
-            if isinstance(u, dict):
-                parts.append(u.get("expanded_url") or "")
-                parts.append(u.get("unwound_url") or "")
-        url = tweet_status_url(tweet)
-        metrics = tweet.get("public_metrics") if isinstance(tweet.get("public_metrics"), dict) else {}
-        handle = users.get(str(tweet.get("author_id") or "")) or ""
-        for ca in extract_cas("\n".join(parts)):
-            if url and ca not in X_HITS:
-                X_HITS[ca] = url
-            if ca not in X_META:
-                X_META[ca] = {
-                    "handle": handle,
-                    "likes": metrics.get("like_count"),
-                    "reposts": metrics.get("retweet_count"),
-                    "views": metrics.get("impression_count"),
-                    "text": (tweet.get("text") or "")[:180],
-                }
-            if ca in seen:
-                continue
-            seen.add(ca)
-            out.append(ca)
+        rec = _tweet_record(tweet, users)
+        for ca in rec["cas"]:
+            bucket = grouped.get(ca)
+            if bucket is None:
+                grouped[ca] = bucket = []
+                order.append(ca)
+            bucket.append(rec)
+    out = []
+    for ca in order:
+        recs = grouped[ca]
+        if not tweet_traction_ok(recs):
+            continue
+        primary = max(recs, key=lambda r: (
+            1 if r["big_fresh"] else 0,
+            r["views"] if r["views"] is not None else -1,
+            1 if r["url"] else 0,
+        ))
+        if primary["url"]:
+            X_HITS[ca] = primary["url"]
+        view_vals = [r["views"] for r in recs if r["views"] is not None]
+        followers = [n for n in (author_followers(r["author"]) for r in recs) if n is not None]
+        X_META[ca] = {
+            "handle": primary["handle"],
+            "likes": sum(r["likes"] or 0 for r in recs),
+            "reposts": sum(r["reposts"] or 0 for r in recs),
+            "views": sum(view_vals) if view_vals else None,
+            "text": primary["text"],
+            "followers": max(followers) if followers else None,
+            "verified": any(author_verified(r["author"]) for r in recs),
+        }
+        out.append(ca)
     return out
 
 
@@ -470,7 +654,7 @@ def x_hook(_sources):
             "start_time": start,
             "tweet.fields": "created_at,entities,public_metrics,author_id",
             "expansions": "author_id",
-            "user.fields": "username",
+            "user.fields": "username,public_metrics,verified,verified_type",
         },
     )
     if not isinstance(data, dict):
@@ -485,7 +669,7 @@ def x_hook(_sources):
     users = {}
     for user in (data.get("includes") or {}).get("users") or []:
         if isinstance(user, dict) and user.get("id"):
-            users[str(user["id"])] = user.get("username") or ""
+            users[str(user["id"])] = user
     mints = mints_from_tweets(tweets, users)
     log(f"X search: {len(tweets)} posts, {len(mints)} contract addresses")
     return mints
