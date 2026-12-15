@@ -108,7 +108,9 @@ jobs:
             fi
             # One scan has to finish inside the 5-minute gap. SIGKILL follows
             # SIGTERM so a stuck call cannot hold the loop the way a bare timeout can.
-            timeout --kill-after=15s 4m30s python -u scanner.py
+            # GNU timeout takes one unit. 270 seconds is 4.5 minutes. A combined
+            # minute-and-second duration is invalid and exits 125 before Python starts.
+            timeout --kill-after=15s 270 python -u scanner.py
             code=$?
             if [ "$code" -eq 0 ]; then
               echo "heartbeat: iteration ${n} ok"

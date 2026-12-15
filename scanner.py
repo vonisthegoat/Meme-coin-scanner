@@ -1271,8 +1271,9 @@ def pull_candidates(state):
                     continue
                 checked = (state.get("checked") or {}).get(ca) or {}
                 hard = checked.get("kind") == "hard" and recently_checked(state, ca)
-                seen = ca in state["alerted"] or recently_checked(state, ca)
-                if hard or (seen and ca not in X_REPUMP):
+                # Do not reuse `seen` here. It is the dedupe set; a bool breaks the next mint.
+                already = ca in state["alerted"] or recently_checked(state, ca)
+                if hard or (already and ca not in X_REPUMP):
                     skipped_cached += 1
                     continue
                 out.append(ca)

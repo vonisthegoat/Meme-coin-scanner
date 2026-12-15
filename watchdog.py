@@ -5,6 +5,7 @@ Heartbeat lines go to the Actions log only. The only Telegram message is a
 private note to the VIP channel creator, and only after a restart actually
 happens. Channel ids are never used as the destination.
 """
+import base64
 import json
 import os
 import time
@@ -166,28 +167,90 @@ def notify_owner():
         log("owner DM failed", send_err)
 
 
+def scan_run_id(run):
+    """Id of a scan.yml run. Repo-wide lists also contain the watchdog, which must stay."""
+    if not isinstance(run, dict):
+        return None
+    run_id = run.get("id")
+    if isinstance(run_id, bool) or not run_id:
+        return None
+    path = str(run.get("path") or "")
+    if path.endswith("scan.yml"):
+        return run_id
+    if not path and run.get("name") == "scan":
+        return run_id
+    return None
+
+
+def refresh_local_state(path="state.json"):
+    """Replace the checkout's state.json with main's copy. The job checks out once."""
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    if not repo or "/" not in repo:
+        return
+    payload, err = gh("GET", f"/repos/{repo}/contents/state.json?ref=main")
+    if err or not isinstance(payload, dict):
+        log("state refresh skipped", err or "bad payload")
+        return
+    content = payload.get("content")
+    if payload.get("encoding") != "base64" or not isinstance(content, str):
+        log("state refresh skipped", "unexpected payload")
+        return
+    try:
+        raw = base64.b64decode(content)
+        json.loads(raw)
+    except (ValueError, TypeError):
+        log("state refresh skipped", "unreadable")
+        return
+    tmp = path + ".tmp"
+    try:
+        with open(tmp, "wb") as handle:
+            handle.write(raw)
+        os.replace(tmp, path)
+    except OSError:
+        log("state refresh skipped", "write failed")
+
+
+def _scan_run_ids(repo):
+    """In-progress and waiting scan runs.
+
+    The workflow-file list with status=in_progress sometimes comes back empty
+    while the run is still in progress. The repo-wide list still shows it.
+    """
+    queries = (
+        f"/repos/{repo}/actions/runs?status=in_progress&per_page=50",
+        f"/repos/{repo}/actions/workflows/scan.yml/runs?status=in_progress&per_page=20",
+        f"/repos/{repo}/actions/workflows/scan.yml/runs?status=queued&per_page=20",
+        f"/repos/{repo}/actions/workflows/scan.yml/runs?status=pending&per_page=20",
+        f"/repos/{repo}/actions/workflows/scan.yml/runs?status=waiting&per_page=20",
+    )
+    found = []
+    seen = set()
+    for path in queries:
+        payload, err = gh("GET", path)
+        if err or not isinstance(payload, dict):
+            log("could not list scan runs", err or "bad payload")
+            continue
+        for run in payload.get("workflow_runs") or []:
+            run_id = scan_run_id(run)
+            if run_id is None or run_id in seen:
+                continue
+            seen.add(run_id)
+            found.append(run_id)
+    return found
+
+
 def restart_scan():
-    """Cancel in-progress scan runs and dispatch a fresh one. Returns True on dispatch."""
+    """Cancel wedged and waiting scan runs, then dispatch a fresh one."""
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     if not repo or "/" not in repo:
         log("GITHUB_REPOSITORY missing")
         return False
-    runs, err = gh(
-        "GET",
-        f"/repos/{repo}/actions/workflows/scan.yml/runs?status=in_progress&per_page=20",
-    )
-    if err or not isinstance(runs, dict):
-        log("could not list scan runs", err or "bad payload")
-    else:
-        for run in runs.get("workflow_runs") or []:
-            if not isinstance(run, dict) or not run.get("id"):
-                continue
-            run_id = run["id"]
-            _result, cancel_err = gh("POST", f"/repos/{repo}/actions/runs/{run_id}/cancel")
-            if cancel_err:
-                log(f"cancel {run_id} failed", cancel_err)
-            else:
-                log(f"cancelled scan run {run_id}")
+    for run_id in _scan_run_ids(repo):
+        _result, cancel_err = gh("POST", f"/repos/{repo}/actions/runs/{run_id}/cancel")
+        if cancel_err:
+            log(f"cancel {run_id} failed", cancel_err)
+        else:
+            log(f"cancelled scan run {run_id}")
     _result, dispatch_err = gh(
         "POST",
         f"/repos/{repo}/actions/workflows/scan.yml/dispatches",
@@ -217,6 +280,7 @@ def mark_dispatched(path="/tmp/meme-scanner-watchdog-dispatch"):
 
 
 def main():
+    refresh_local_state()
     now = datetime.now(timezone.utc)
     last = load_last_run()
     if not needs_restart(last, now):

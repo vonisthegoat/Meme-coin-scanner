@@ -32,7 +32,9 @@ jobs:
           # scan holds the scanner-loop slot until something cancels it.
           deadline=$(( $(date +%s) + 340 * 60 ))
           while [ "$(date +%s)" -lt "$deadline" ]; do
-            python3 watchdog.py
+            # Bound the pass. A DNS hang is not covered by Python's socket timeout,
+            # and a non-zero exit must not kill this loop under bash -e.
+            timeout --kill-after=5s 180s python3 watchdog.py || echo "heartbeat: watchdog pass failed"
             now=$(date +%s)
             if [ "$now" -ge "$deadline" ]; then
               break

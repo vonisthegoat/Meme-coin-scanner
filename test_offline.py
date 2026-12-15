@@ -938,6 +938,34 @@ def test_rug_side_rules():
     assert any("distributed bundle" in item for item in (old_dist or []))
 
 
+def test_candidate_merge_keeps_the_dedupe_set():
+    """A bool must not replace the dedupe set, or the second mint crashes the run."""
+    state = {"alerted": {}, "checked": {}}
+    saved = (
+        scanner._gecko_pages, scanner._dex_feed, scanner._collect_pumpdata,
+        scanner.x_hook, scanner.attach_repumps,
+    )
+
+    def no_repump(_state):
+        scanner.X_REPUMP.clear()
+        return []
+
+    scanner._gecko_pages = lambda *_a, **_k: []
+    scanner._dex_feed = lambda *_a, **_k: ([], None)
+    scanner._collect_pumpdata = lambda *_a, **_k: ([], None)
+    scanner.x_hook = lambda *_a, **_k: [CA, CA2]
+    scanner.attach_repumps = no_repump
+    try:
+        out, report = scanner.pull_candidates(state)
+    finally:
+        (
+            scanner._gecko_pages, scanner._dex_feed, scanner._collect_pumpdata,
+            scanner.x_hook, scanner.attach_repumps,
+        ) = saved
+    assert out == [CA, CA2]
+    assert report["_dedup_total"] == 2
+
+
 def test_watchdog_only_restarts_when_stale():
     import watchdog
     from datetime import datetime, timedelta, timezone
@@ -960,12 +988,17 @@ def test_watchdog_only_restarts_when_stale():
     assert watchdog.safe_owner_id(-1005624075350, []) is None
     assert watchdog.safe_owner_id(42, ["42"]) is None
     scan = open(".github/workflows/scan.yml").read()
-    assert "timeout --kill-after=15s 4m30s python -u scanner.py" in scan
+    assert "timeout --kill-after=15s 270 python -u scanner.py" in scan
+    assert "4m30s" not in scan
     assert "timeout 8m" not in scan
     watch = open(".github/workflows/watchdog.yml").read()
     assert "actions: write" in watch
     assert 'cron: "3-59/10 * * * *"' in watch
-    assert "python3 watchdog.py" in watch
+    assert "timeout --kill-after=5s 180s python3 watchdog.py" in watch
+    assert watchdog.scan_run_id({"id": 5, "path": ".github/workflows/scan.yml", "name": "scan"}) == 5
+    assert watchdog.scan_run_id({"id": 9, "path": ".github/workflows/watchdog.yml", "name": "watchdog"}) is None
+    assert watchdog.scan_run_id({"id": 5, "name": "scan"}) == 5
+    assert watchdog.scan_run_id({"id": False, "name": "scan"}) is None
 
 
 if __name__ == "__main__":
@@ -987,5 +1020,6 @@ if __name__ == "__main__":
     test_timeouts_budget_and_state()
     test_getupdates_stays_a_short_poll()
     test_watchdog_only_restarts_when_stale()
+    test_candidate_merge_keeps_the_dedupe_set()
     test_rug_side_rules()
     print("offline tests ok")
