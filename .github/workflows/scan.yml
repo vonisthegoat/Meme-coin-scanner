@@ -76,11 +76,13 @@ jobs:
           }
 
           commit_state() {
-            if [ -z "$(git status --porcelain -- state.json)" ]; then
+            # state.json plus the decision log and PAPER stats. Same job, same
+            # scanner-loop concurrency group, so nothing else writes these files.
+            git add state.json logs/decisions.json logs/decisions.csv logs/stats.json
+            if git diff --cached --quiet; then
               echo "state unchanged"
               return 0
             fi
-            git add state.json
             if ! git commit -m "scanner state"; then
               echo "state commit failed"
               return 1
@@ -106,7 +108,7 @@ jobs:
             fi
             # One scan has to finish inside the 5-minute gap. SIGKILL follows
             # SIGTERM so a stuck call cannot hold the loop the way a bare timeout can.
-            timeout --kill-after=15s 3m python -u scanner.py
+            timeout --kill-after=15s 4m30s python -u scanner.py
             code=$?
             if [ "$code" -eq 0 ]; then
               echo "heartbeat: iteration ${n} ok"

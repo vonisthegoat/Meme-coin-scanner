@@ -105,10 +105,11 @@ def milestone_text(sym, kind, call_mc, reached_mc, call_ts, now):
     pct = (reached_mc / call_mc - 1) * 100
     span = _span(call_ts, now)
     ago = span if span == "just now" else span + " ago"
-    return templates.MILESTONE_VIP.format(
+    body = templates.MILESTONE_VIP.format(
         sym=sym, kind=kind, pct=pct, ago=ago,
         call_mc=links.fmt_money(call_mc), now_mc=links.fmt_money(reached_mc),
     )
+    return "——— 🚀 MEME COIN LOUNGE RADAR ———\n" + body
 
 
 def dump_text(sym):

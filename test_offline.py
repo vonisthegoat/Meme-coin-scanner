@@ -31,7 +31,8 @@ def test_thresholds_unchanged():
     assert scanner.CREATOR_MAX_PCT == 3.0
     assert scanner.INSIDER_TOTAL_MAX_PCT == 10.0
     assert scanner.INSIDER_ONE_MAX_PCT == 10.0
-    assert scanner.TOP_WALLET_MAX_PCT == 8.0
+    assert scanner.TOP_WALLET_MAX_PCT == 5.0
+    assert scanner.DEX_TOP_WALLET_MAX_PCT == 5.0
     assert scanner.TOP10_MAX_PCT == 25.0
     assert scanner.LP_MIN_LOCKED_PCT == 90.0
     assert scanner.MAX_POSTS == 1
@@ -67,14 +68,13 @@ def _buy(text, url):
 def test_keyboard_layout():
     kb = links.vip_keyboard(CA, "https://dexscreener.com/solana/pair", "https://x.com/i/web/status/99")
     rows = kb["inline_keyboard"]
-    assert rows[0] == [_buy("🚀 FOMO • BUY HERE", "https://fomo.family/r/d2op")]
-    assert rows[1] == [_buy("👻 PHANTOM • BUY HERE", "https://phantom.com/r/devtrades09")]
-    assert rows[2] == [_buy("⚡ AXIOM • BUY HERE", "https://axiom.trade/@d2op")]
-    assert rows[3] == [
-        {"text": "📊 Chart", "url": "https://dexscreener.com/solana/pair"},
-        {"text": "🛡️ RugCheck", "url": f"https://rugcheck.xyz/tokens/{CA}"},
-    ]
-    assert rows[4] == [{"text": "↗ Source", "url": "https://x.com/i/web/status/99"}]
+    assert rows[0][0]["text"] == "FOMO" and rows[0][0]["url"] == "https://fomo.family/r/d2op"
+    assert rows[0][1]["text"] == "🚀 Pump" and rows[0][1]["url"] == f"https://pump.fun/coin/{CA}"
+    assert rows[1][0]["text"] == "Axiom" and rows[1][0]["url"] == "https://axiom.trade/@d2op"
+    assert rows[1][1] == {"text": "📊 Chart", "url": "https://dexscreener.com/solana/pair"}
+    assert rows[2][0]["text"] == "Buy" and rows[2][0]["url"] == "https://phantom.com/r/devtrades09"
+    assert rows[2][1] == {"text": "🛡️ RugCheck", "url": f"https://rugcheck.xyz/tokens/{CA}"}
+    assert rows[3] == [{"text": "↗ Source", "url": "https://x.com/i/web/status/99"}]
     assert not any(b["text"] == "📤 Share" for row in rows for b in row)
     free = links.trade_keyboard(CA, include_share=True)
     assert free["inline_keyboard"][-1][0]["text"] == "📤 Share"
@@ -86,7 +86,8 @@ def test_keyboard_layout():
     assert "fomo.family/tokens" not in blob
     os.environ["PHANTOM_ICON_EMOJI_ID"] = "5325536405093384220"
     marked = links.vip_keyboard(CA, "https://dexscreener.com/solana/pair")
-    assert marked["inline_keyboard"][1][0]["icon_custom_emoji_id"] == "5325536405093384220"
+    buy = [b for row in marked["inline_keyboard"] for b in row if b.get("url", "").startswith("https://phantom.com/")][0]
+    assert buy["icon_custom_emoji_id"] == "5325536405093384220"
     plain = links.without_button_styles(links.without_button_icons(marked))
     assert "icon_custom_emoji_id" not in json.dumps(plain)
     assert "style" not in json.dumps(plain)
@@ -112,16 +113,17 @@ def test_alert_text_and_photo_payload():
     assert "Jimmy &lt;&amp;&gt;" in text
     assert "jup.ag" not in text
     assert "fomo.family/tokens" not in text
-    assert "https://x.com/i/web/status/99" in text
-    assert "MC:" in text and "Liquidity" in text and "Volume 1h" in text
-    assert "Holders" in text and "1,200" in text and "Price" in text and "Age" in text
+    assert "fxtwitter.com" in text
+    assert "Market Stats" in text and "Safety Check" in text
+    assert "1,200" not in text or "👥" in text
     assert "Safety" in text
-    assert text.startswith("BUY WITH ONLY HALF YOUR MONEY")
-    assert "Bundle: top 19 holders checked" in text or "Bundle:" in text
+    assert "BUY WITH ONLY HALF YOUR MONEY" in text
+    assert "Bundle" in text
     assert "none detected" not in text
-    assert "15–30 minutes" in text
-    assert f"{scanner.confidence(m, info)}%" in text
+    assert "minutes" in text
+    assert f"Long term: {scanner.confidence(m, info)}% confident" in text
     assert text.endswith("Not financial advice, DYOR.")
+    assert "——— 🚀 MEME COIN LOUNGE RADAR ———" in text
     assert len(text) <= 1024
     other = dict(m, ca=CA2, source="dexscreener")
     text2 = scanner.build_alert(other, info)
@@ -582,7 +584,7 @@ def test_watchdog_only_restarts_when_stale():
     assert watchdog.safe_owner_id(-1005624075350, []) is None
     assert watchdog.safe_owner_id(42, ["42"]) is None
     scan = open(".github/workflows/scan.yml").read()
-    assert "timeout --kill-after=15s 3m python -u scanner.py" in scan
+    assert "timeout --kill-after=15s 4m30s python -u scanner.py" in scan
     assert "timeout 8m" not in scan
     watch = open(".github/workflows/watchdog.yml").read()
     assert "actions: write" in watch

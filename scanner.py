@@ -31,8 +31,12 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
+import alertcard
+import decisionlog
 import followups
+import holders
 import links
+import statsbook
 import templates
 import trial
 
@@ -57,7 +61,7 @@ DROP_FROM_HIGH_MAX = 30.0    # skip if price is down this % or more vs 5m/15m/30
 CREATOR_MAX_PCT = 3.0        # RugCheck: creator holding
 INSIDER_TOTAL_MAX_PCT = 10.0 # all insider networks combined, % of supply
 INSIDER_ONE_MAX_PCT = 10.0   # any single network
-TOP_WALLET_MAX_PCT = 8.0     # biggest non-pool wallet
+TOP_WALLET_MAX_PCT = 5.0     # biggest non-pool wallet. Hard block on every lane.
 TOP10_MAX_PCT = 25.0         # top 10 non-pool wallets combined
 LP_MIN_LOCKED_PCT = 90.0     # LP locked/burned, only enforced on non-PumpSwap AMMs
 BUNDLE_TOP_N = 19            # how many top non-pool holders to look at
@@ -114,7 +118,7 @@ DEX_DROP_FROM_HIGH_MAX = 30.0
 DEX_CREATOR_MAX_PCT = 3.0
 DEX_INSIDER_TOTAL_MAX_PCT = 10.0
 DEX_INSIDER_ONE_MAX_PCT = 10.0
-DEX_TOP_WALLET_MAX_PCT = 8.0
+DEX_TOP_WALLET_MAX_PCT = 5.0
 DEX_TOP10_MAX_PCT = 25.0
 DEX_LP_MIN_LOCKED_PCT = 90.0
 # ========================================================================
@@ -130,6 +134,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STATE_PATH = os.environ.get("STATE_PATH") or os.path.join(HERE, "state.json")
 DRY_RUN = os.environ.get("DRY_RUN", "") == "1"
 X_HITS = {}          # mint -> source post url found on X this run
+X_META = {}          # mint -> handle, counts, and a short snippet from that post
 PROFILE_IMAGES = {}  # mint -> https logo from DexScreener token profiles
 FRESH_META = {}      # mint -> buyers, graduation, deployer fields from the free feeds
 T0 = time.time()
@@ -324,8 +329,9 @@ def tweet_status_url(tweet):
     return ""
 
 
-def mints_from_tweets(tweets):
+def mints_from_tweets(tweets, users=None):
     """Fill X_HITS with the newest post url per mint. Returns mints in first-seen order."""
+    users = users or {}
     out, seen = [], set()
     for tweet in tweets or []:
         if not isinstance(tweet, dict):
@@ -336,9 +342,19 @@ def mints_from_tweets(tweets):
                 parts.append(u.get("expanded_url") or "")
                 parts.append(u.get("unwound_url") or "")
         url = tweet_status_url(tweet)
+        metrics = tweet.get("public_metrics") if isinstance(tweet.get("public_metrics"), dict) else {}
+        handle = users.get(str(tweet.get("author_id") or "")) or ""
         for ca in extract_cas("\n".join(parts)):
             if url and ca not in X_HITS:
                 X_HITS[ca] = url
+            if ca not in X_META:
+                X_META[ca] = {
+                    "handle": handle,
+                    "likes": metrics.get("like_count"),
+                    "reposts": metrics.get("retweet_count"),
+                    "views": metrics.get("impression_count"),
+                    "text": (tweet.get("text") or "")[:180],
+                }
             if ca in seen:
                 continue
             seen.add(ca)
@@ -441,7 +457,9 @@ def x_hook(_sources):
             "query": _X_QUERY,
             "max_results": 25,
             "start_time": start,
-            "tweet.fields": "created_at,entities",
+            "tweet.fields": "created_at,entities,public_metrics,author_id",
+            "expansions": "author_id",
+            "user.fields": "username",
         },
     )
     if not isinstance(data, dict):
@@ -453,7 +471,11 @@ def x_hook(_sources):
     tweets = data.get("data") or []
     if not isinstance(tweets, list):
         tweets = []
-    mints = mints_from_tweets(tweets)
+    users = {}
+    for user in (data.get("includes") or {}).get("users") or []:
+        if isinstance(user, dict) and user.get("id"):
+            users[str(user["id"])] = user.get("username") or ""
+    mints = mints_from_tweets(tweets, users)
     log(f"X search: {len(tweets)} posts, {len(mints)} contract addresses")
     return mints
 
@@ -764,6 +786,7 @@ def pull_candidates(state):
     sources = {}
     report = {}
     X_HITS.clear()
+    X_META.clear()
     PROFILE_IMAGES.clear()
     FRESH_META.clear()
 
@@ -1125,27 +1148,43 @@ def rug_analyze(ca, limits=None):
     tok = r.get("token") or {}
     supply = supply or tok.get("supply") or 0
 
-    holders = [h for h in (r.get("topHolders") or [])
-               if h.get("address") not in pools and h.get("owner") not in pools]
-    pcts = [num(h.get("pct")) for h in holders]
+    skip = holders.exclusion_set(ca, pools)
+    holder_rows = [h for h in (r.get("topHolders") or [])
+                   if isinstance(h, dict) and h.get("address") not in skip and h.get("owner") not in skip]
+    pcts = holders.wallet_pcts(r.get("topHolders"), skip)
+    if not pcts:
+        fetched = holders.rpc_pcts(ca, exclude=pools)
+        if fetched:
+            pcts = fetched
+            info_source = "solana-rpc"
+        else:
+            info_source = ""
+    else:
+        info_source = "rugcheck"
     top_wallet = max(pcts) if pcts else 0.0
     top10 = sum(sorted(pcts, reverse=True)[:10])
     creator = r.get("creator")
     creator_pct = 0.0
-    for h in holders:
+    for h in holder_rows:
         if creator and creator in (h.get("address"), h.get("owner")):
             creator_pct = max(creator_pct, num(h.get("pct")))
     if supply and r.get("creatorBalance"):
         creator_pct = max(creator_pct, num(r["creatorBalance"]) / supply * 100)
     nets = r.get("insiderNetworks") or []
-    net_pcts = [(num(n.get("currentHolding")) / supply * 100) if supply else 0.0 for n in nets]
+    insider_known = "insiderNetworks" in r
+    if nets and not supply:
+        insider_known = False
+        net_pcts = []
+    else:
+        net_pcts = [(num(n.get("currentHolding")) / supply * 100) if supply else 0.0 for n in nets]
     ins_total, ins_one = sum(net_pcts), (max(net_pcts) if net_pcts else 0.0)
     info.update(
         holders=r.get("totalHolders"),
         creator_pct=creator_pct,
         creator_known=bool(r.get("creator")) or r.get("creatorBalance") is not None,
-        insiders=ins_total,
-        insiders_known="insiderNetworks" in r,
+        insiders=ins_total if insider_known else None,
+        insiders_known=insider_known,
+        holders_source=info_source,
         top_wallet=top_wallet if pcts else None,
         top_wallet_known=bool(pcts),
         top10=top10 if pcts else None,
@@ -1192,24 +1231,26 @@ def rug_analyze(ca, limits=None):
         return "hard", "mint authority set", info
     if r.get("freezeAuthority") is not None:
         return "hard", "freeze authority set", info
-    if creator_pct > creator_max:
-        return "hard", f"creator holds {creator_pct:.1f}%", info
     for rk in r.get("risks") or []:
         name = (rk.get("name") or "")
         if "copycat" in name.lower():
             return "hard", f"copycat risk ({name})", info
         if (rk.get("level") or "").lower() == "danger":
             return "hard", f"danger risk: {name}", info
-    if ins_total > insider_total_max:
-        return "hard", f"insider networks hold {ins_total:.1f}%", info
+    caps = holders.limits()
+    caps["dev_max_pct"] = min(float(creator_max), caps["dev_max_pct"])
+    caps["single_max_pct"] = min(float(top_wallet_max), caps["single_max_pct"])
+    caps["top10_max_pct"] = min(float(top10_max), caps["top10_max_pct"])
+    caps["insider_max_pct"] = min(float(insider_total_max), caps["insider_max_pct"])
+    ok_holders, holder_why = holders.judge(
+        pcts, creator_pct, info.get("creator_known"), ins_total, insider_known, caps,
+    )
+    if not ok_holders:
+        return "hard", holder_why, info
     if ins_one > insider_one_max:
         return "hard", f"one insider network holds {ins_one:.1f}%", info
     if holders_min and (info.get("holders") or 0) < holders_min:
         return "hard", f"holders {info.get('holders') or 0} < {holders_min}", info
-    if top_wallet > top_wallet_max:
-        return "hard", f"top wallet {top_wallet:.1f}%", info
-    if top10 > top10_max:
-        return "hard", f"top 10 hold {top10:.1f}%", info
 
     for finding in bundle_findings(pcts) or []:
         return "hard", finding, info
@@ -1294,64 +1335,23 @@ def alert_variant(ca, n):
     return h % n if n else 0
 
 
+def _card(m, info, lane_tag="", entry_reason="", hold_line=None):
+    """The one radar card. Confidence is omitted when the inputs were not measured."""
+    conf = None
+    if isinstance(info.get("top10"), (int, float)) and isinstance(info.get("insiders"), (int, float)):
+        try:
+            conf = confidence(m, info)
+        except Exception:
+            conf = None
+    return alertcard.build_card(
+        m, info, confidence=conf, hold_line=hold_line, lane_tag=lane_tag, entry_reason=entry_reason,
+    )
+
+
 def build_alert(m, info):
-    """Same sections as the live VIP alerts, with warmer lines. % and hold time are unchanged."""
-    name = html_escape(m["name"])
-    sym = html_escape(str(m["sym"]).lstrip("$"))
-    v = alert_variant(m.get("ca"), 3)
-    ratio = m["b1"] / max(m["s1"], 1)
-    why = f"1h {m['h1']:+.0f}%, buys {int(m['b1'])} / sells {int(m['s1'])} ({ratio:.1f}x)"
-    if m.get("buy_usd") is not None and m.get("sell_usd") is not None:
-        why += f", recent buy volume ${m['buy_usd']:,.0f} vs sell ${m['sell_usd']:,.0f}"
-    whys = tuple(s.format(why=why) for s in templates.WHY)
-    conf = confidence(m, info)
-    if conf >= 50:
-        longs = tuple(s.format(conf=conf) for s in templates.LONG_STEADY)
-    else:
-        longs = tuple(s.format(conf=conf) for s in templates.LONG_QUICK)
-    tweet = safe_href(m.get("tweet_url"))
-    if m.get("source") == "dexscreener":
-        source = templates.DEX_SOURCE[v]
-    elif m.get("source") == "fresh":
-        source = templates.FRESH_SOURCE[v]
-    elif tweet:
-        source = f'Source: <a href="{tweet}">the X post</a>'
-    else:
-        source = "Source: X search"
-    lines = [
-        templates.HALF,
-        templates.AUTO,
-        "",
-        f"🪙 <b>{name}</b> (${sym})",
-        "CA (tap to copy)",
-        f"<code>{html_escape(m['ca'])}</code>",
-        "",
-        source,
-        f"Why it's moving: {html_escape(whys[v])}",
-        "",
-        f"MC: {fmt_money(m['mc'])} | Liquidity: {fmt_money(m['liq'])} | Age: {fmt_age(m['age_min'])}",
-    ]
-    if m.get("price"):
-        lines.append(f"Price: {fmt_price(m['price'])}")
-    if m.get("vol1h") is not None:
-        lines.append(f"Volume 1h: {fmt_stat_money(m['vol1h'])}")
-    holders = info.get("holders")
-    if isinstance(holders, (int, float)):
-        lines.append(f"Holders: {int(holders):,}")
-    lines += [
-        "",
-        "🛡️ <b>Safety</b>",
-        *safety_lines(info),
-        "",
-        templates.TAKE_PROFIT,
-        templates.STOP,
-        templates.HOLD,
-        longs[v],
-        "",
-        templates.FOMO_FEE_NOTE,
-        templates.NFA,
-    ]
-    return "\n".join(lines)
+    """VIP card used by the main scanner. Same function the other lanes call."""
+    text, _preview = _card(m, info)
+    return text
 
 
 def _explicitly_known(info, key):
@@ -1567,19 +1567,19 @@ def redact(s, token):
     return s.replace(token, "***") if token else s
 
 
-def telegram_payload(text, chat_id, reply_markup=None, photo_url=None):
+def telegram_payload(text, chat_id, reply_markup=None, photo_url=None, preview_url=None):
     """sendPhoto when a real logo URL is short enough for a caption, otherwise sendMessage."""
     photo = photo_url if isinstance(photo_url, str) and photo_url.startswith("https://") and len(text) <= 1024 else ""
+    preview = preview_url if isinstance(preview_url, str) and preview_url.startswith("https://") else ""
     if photo:
         payload = {"chat_id": chat_id, "photo": photo, "caption": text, "parse_mode": "HTML"}
         method = "sendPhoto"
     else:
-        payload = {
-            "chat_id": chat_id,
-            "text": text,
-            "parse_mode": "HTML",
-            "disable_web_page_preview": True,
-        }
+        payload = {"chat_id": chat_id, "text": text, "parse_mode": "HTML"}
+        if preview:
+            payload["link_preview_options"] = {"is_disabled": False, "url": preview}
+        else:
+            payload["link_preview_options"] = {"is_disabled": True}
         method = "sendMessage"
     if reply_markup:
         payload["reply_markup"] = reply_markup
@@ -1671,9 +1671,17 @@ def _send_markup(send, reply_markup):
     return send(links.without_button_icons(reply_markup))
 
 
-def post_telegram(text, token, chat_id, reply_markup=None, photo_url=None, photo_path=None):
-    """Prefer a prepared image file, then a logo URL, then text."""
+def post_telegram(text, token, chat_id, reply_markup=None, photo_url=None, photo_path=None, preview_url=None):
+    """DexScreener image via sendPhoto. Text, with the tweet preview, when there is no image."""
     caption_ok = len(text) <= 1024
+    if caption_ok and isinstance(photo_url, str) and photo_url.startswith("https://"):
+        ok, msg = _send_markup(
+            lambda markup: _tg_send(token, *telegram_payload(text, chat_id, markup, photo_url, preview_url)),
+            reply_markup,
+        )
+        if ok:
+            return True, msg
+        log("logo post failed, sending text:", msg)
     if caption_ok and photo_path and os.path.exists(photo_path):
         ok, msg = _send_markup(
             lambda markup: _tg_send_photo_file(token, chat_id, text, markup, photo_path),
@@ -1682,16 +1690,8 @@ def post_telegram(text, token, chat_id, reply_markup=None, photo_url=None, photo
         if ok:
             return True, msg
         log("image post failed, sending text:", msg)
-    if caption_ok and isinstance(photo_url, str) and photo_url.startswith("https://"):
-        ok, msg = _send_markup(
-            lambda markup: _tg_send(token, *telegram_payload(text, chat_id, markup, photo_url)),
-            reply_markup,
-        )
-        if ok:
-            return True, msg
-        log("logo post failed, sending text:", msg)
     return _send_markup(
-        lambda markup: _tg_send(token, *telegram_payload(text, chat_id, markup, None)),
+        lambda markup: _tg_send(token, *telegram_payload(text, chat_id, markup, None, preview_url)),
         reply_markup,
     )
 
@@ -1881,42 +1881,18 @@ def _pairs_for_items(items):
 
 
 def deliver_alert(state, token, chat_id, m, info):
-    """Post one paid alert, with the coin picture and the three app logos."""
-    text = build_alert(m, info)
+    """Post one VIP card. The photo is the DexScreener image when that URL exists."""
+    text, preview = _card(m, info)
     keyboard = links.vip_keyboard(m["ca"], m.get("url"), m.get("tweet_url"))
-    photo_path = None
-    try:
-        fd, photo_path = tempfile.mkstemp(suffix=".png", prefix="alert-")
-        os.close(fd)
-        compose_alert_image(m, photo_path)
-    except Exception as e:
-        log("alert image skipped:", type(e).__name__)
-        if photo_path:
-            try:
-                os.remove(photo_path)
-            except OSError:
-                pass
-        photo_path = None
+    photo = m.get("image") if isinstance(m.get("image"), str) and str(m.get("image")).startswith("https://") else ""
     if DRY_RUN:
         print("\n----- DRY RUN: would post to Telegram -----\n" + text)
-        print("photo: coin image with Phantom, Axiom, and Fomo logos" if photo_path else "photo: text only")
+        print("photo:", photo or "text only")
         print("buttons:", json.dumps(keyboard))
         print("-------------------------------------------\n")
-        if photo_path:
-            try:
-                os.remove(photo_path)
-            except OSError:
-                pass
         _remember_call(state, m)
         return True
-    try:
-        ok, msg = post_telegram(text, token, chat_id, keyboard, None, photo_path)
-    finally:
-        if photo_path:
-            try:
-                os.remove(photo_path)
-            except OSError:
-                pass
+    ok, msg = post_telegram(text, token, chat_id, keyboard, photo or None, None, preview)
     log(f"post {m.get('sym')}: {msg}")
     if not ok:
         return False
@@ -1947,8 +1923,13 @@ def _remember_call(state, m):
     }
     if m.get("tweet_url"):
         rec["tweet_url"] = m["tweet_url"]
+    rec["lane"] = m.get("lane") or ("tweet" if m.get("tweet_url") or m.get("source") == "x" else m.get("source") or "fresh")
     state.setdefault("alerted", {})[m["ca"]] = rec
     state.setdefault("call_log", {})[m["ca"]] = dict(rec)
+    try:
+        statsbook.record_alert(state, m)
+    except Exception as exc:
+        log("stats record failed", type(exc).__name__)
 
 
 def run_dex_fallback(state, token, chat_id):
@@ -2085,14 +2066,22 @@ def main():
                 continue
             ok, why, m = prefilter(ca, p)
             hit = X_HITS.get(ca)
+            meta = X_META.get(ca) or {}
             if hit:
                 m["tweet_url"] = hit
+                m["tweet_handle"] = meta.get("handle") or ""
+                m["tweet_likes"] = meta.get("likes")
+                m["tweet_reposts"] = meta.get("reposts")
+                m["tweet_views"] = meta.get("views")
+                m["tweet_text"] = meta.get("text") or ""
+                m["lane"] = "tweet"
             if ok:
                 survivors.append(m)
             else:
                 key = re.sub(r"[\d$,.+\-%]+", "#", why)
                 reasons[key] = reasons.get(key, 0) + 1
                 state["checked"][ca] = {"ts": now, "kind": "prefail", "why": why[:80]}
+                decisionlog.record("tweet" if ca in X_HITS else "main", ca, "", "fail", why)
         except Exception as exc:
             log("heartbeat: coin error", str(ca)[:16], type(exc).__name__)
     log("pre-filter blocks:", json.dumps(reasons))
@@ -2167,6 +2156,7 @@ def main():
                 blocked.append((m, why))
                 kind = "hard" if verdict == "hard" else "soft"
                 state["checked"][m["ca"]] = {"ts": now, "kind": kind, "why": why[:80], "holders": info.get("holders")}
+                decisionlog.record(m.get("lane") or "main", m["ca"], m.get("sym"), "fail", why)
         except Exception as exc:
             log("heartbeat: coin error", m.get("sym"), type(exc).__name__)
     summary["deep_pass"] = len(passed)
@@ -2210,6 +2200,30 @@ def main():
                 log("dex fallback error:", redact(f"{type(e).__name__}: {e}", token))
             state["x_empty_streak"] = 0
             log("DexScreener fallback done, streak reset")
+    log("heartbeat: phase=lanes")
+    lane_deadline = T0 + RUN_BUDGET_SECONDS + 75
+    try:
+        import phantom_signal
+        posted_any = summary["posted"] or summary.get("dex_posted")
+        phantom_signal.run(
+            state, token, chat_id, DRY_RUN,
+            search=not posted_any, deadline=lane_deadline,
+        )
+    except Exception as exc:
+        log("phantom error:", redact(f"{type(exc).__name__}: {exc}", token))
+    try:
+        import early_runner
+        early_runner.run(state, token, chat_id, DRY_RUN, deadline=lane_deadline + 40)
+    except Exception as exc:
+        log("early error:", redact(f"{type(exc).__name__}: {exc}", token))
+    try:
+        statsbook.refresh(state)
+    except Exception as exc:
+        log("stats error:", type(exc).__name__)
+    try:
+        decisionlog.flush()
+    except Exception as exc:
+        log("decision log error:", type(exc).__name__)
     log("summary:", json.dumps(summary), "| http:", json.dumps(STATS))
     log("heartbeat: phase=persist")
     persist(state, token, chat_id, summary.get("candidates"))

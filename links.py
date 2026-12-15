@@ -160,8 +160,32 @@ def trade_keyboard(ca, chart_url=None, tweet_url=None, include_share=False):
 
 
 def vip_keyboard(ca, chart_url=None, tweet_url=None):
-    """VIP posts: buy buttons, chart, RugCheck. No share button."""
-    return trade_keyboard(ca, chart_url, tweet_url, include_share=False)
+    """VIP radar buttons. FOMO, Pump, Axiom, then Chart, Buy, and RugCheck."""
+    rows = []
+    top = []
+    if fomo_url():
+        top.append(_buy_button("FOMO", fomo_url(), "FOMO_ICON_EMOJI_ID"))
+    if ca:
+        top.append(_buy_button("🚀 Pump", f"https://pump.fun/coin/{ca}", ""))
+    if top:
+        rows.append(top)
+    mid = []
+    if axiom_url():
+        mid.append(_buy_button("Axiom", axiom_url(), "AXIOM_ICON_EMOJI_ID"))
+    if chart_url:
+        mid.append({"text": templates.BTN_CHART, "url": chart_url})
+    if mid:
+        rows.append(mid)
+    low = []
+    if phantom_url(ca):
+        low.append(_buy_button("Buy", phantom_url(ca), "PHANTOM_ICON_EMOJI_ID"))
+    if ca:
+        low.append({"text": templates.BTN_RUG, "url": f"https://rugcheck.xyz/tokens/{ca}"})
+    if low:
+        rows.append(low)
+    if isinstance(tweet_url, str) and tweet_url.startswith("https://"):
+        rows.append([{"text": templates.BTN_SOURCE, "url": tweet_url}])
+    return {"inline_keyboard": rows}
 
 
 def share_url():

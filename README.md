@@ -6,6 +6,8 @@ Every 5 minutes this reads recent X posts for Solana meme-coin contract addresse
 
 GitHub may start the 5-minute job a few minutes late, or skip one now and then. That is normal for Actions cron. If the repo has no activity for 60 days GitHub pauses the schedule (the state commits usually keep it alive; if it ever pauses, open **Actions** → **scan** → **Enable workflow**).
 
+The scan schedule is on. The workflow is active and scheduled runs do start (a healthy loop commits `state.json` about every 5 minutes for up to about 6 hours, then the next cron starts another loop). Cancelled runs in the list are extra crons waiting on the `scanner-loop` concurrency group; they are not the loop failing. If one run stays **In progress** and `state.json` `last_run` is more than 15 minutes old, that loop is stuck and is blocking the next one. Devon: **Actions** → **scan** → open that in-progress run → **Cancel workflow**, then **Run workflow**. The watchdog job loops for about 6 hours and cancels a stale scan when GitHub actually starts it. Its every-10-minute cron is often late.
+
 ## Will it run by itself after this is merged?
 
 Yes, once the pull request is merged into `main`, as long as the **scan** workflow is enabled. You do not need a computer on. The schedule does not run on the pull request itself. Only `main` is on the timer.
@@ -89,13 +91,14 @@ X runs every time. If three X runs in a row post nothing, the next run checks up
 ## Buttons on a VIP alert
 Each alert is a photo. If DexScreener has a coin logo, that is the picture. If not, it is a banner. Either way, the Phantom, Axiom, and Fomo icons from those apps' own sites sit in a strip along the bottom, in the same order as the first three buttons. The files are in `assets/logos/`.
 
-Buttons:
+VIP buttons, in rows:
 
-1. **🚀 FOMO • BUY HERE** (`https://fomo.family/r/d2op`). The 10% off fees line is in the caption, not the button.
-2. **👻 PHANTOM • BUY HERE** (`https://phantom.com/r/devtrades09`)
-3. **⚡ AXIOM • BUY HERE** (`https://axiom.trade/@d2op`)
-4. **📊 Chart** and **🛡️ RugCheck** together
-5. **📤 Share** on free-channel posts only (teasers, reveals, and win clips). VIP alerts, called-it posts, and take-profit or stop notes do not have Share.
+1. **FOMO** (`https://fomo.family/r/d2op`) and **🚀 Pump** (`https://pump.fun/coin/{contract}`)
+2. **Axiom** (`https://axiom.trade/@d2op`) and **📊 Chart**
+3. **Buy** (the Phantom referral, `https://phantom.com/r/devtrades09`) and **🛡️ RugCheck**
+4. **↗ Source** only when the coin came from an X post
+
+**📤 Share** stays on free-channel posts only (teasers, reveals, and win clips). VIP alerts do not have Share. The long "BUY HERE" labels are still on the free-channel keyboard.
 
 The three buy labels are in `templates.py`. Each buy button is sent with Telegram's green `success` style. If Telegram answers 400, that message is sent again without the color. Style works for any bot, including in a channel. It does not need Premium. A custom emoji on the button still needs the emoji id and the Fragment or Premium rules above.
 
@@ -141,6 +144,91 @@ The code cannot set the channel photo, the description, or which message stays p
 - It is automated and has no human judgment on tweets or story. It only checks numbers and holder safety. Not financial advice.
 - `X_BEARER_TOKEN` turns on the X search. Without it the log says `X scan skipped` and the DexScreener / GeckoTerminal lists are still checked.
 - Each run prints `heartbeat: ok` with how many coins were checked. A crash prints `heartbeat: FAIL` and fails the job.
+
+## Holder hard block (every lane)
+
+A coin is rejected when any of these is true. Missing numbers are a reject, not a pass.
+
+| Check | Block when |
+| --- | --- |
+| One non-pool wallet | more than 5% of supply |
+| Top 10 non-pool wallets | more than 25% |
+| Dev / creator | more than 5%. The original scanner still uses 3%, which is stricter, so that lane is unchanged on this row |
+| Insider networks | more than 10% |
+| RugCheck | rugged, mint or freeze authority on, danger risk, copycat, LP not locked on a non-PumpSwap pool |
+| Bundle | the existing same-balance check, and the existing distributed-bundle check (many top wallets in a narrow band under 1%) |
+
+Pool, pump.fun bonding-curve, burn, and known program accounts are not counted as wallets. RugCheck `topHolders` is the source that answers. Solana `getTokenLargestAccounts` on the public mainnet RPC is the fallback when RugCheck has no holder list. That RPC often returns 429 from a datacenter, and then the coin is rejected.
+
+The original market-cap, liquidity, age, buy/sell, and volume gates in the `THRESHOLDS` block of `scanner.py` are unchanged aside from the single-wallet cap moving from 8% to 5%.
+
+## Config file
+
+New-lane numbers live in `config.json` at the repo root. Edit a number, commit, and the next scan uses it. Do not lower `phantom.liq_min_dex` or `phantom.liq_min_social` to force a post. The code also refuses to raise the holder caps above 5% / 25% / 5% / 10%.
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `phantom.liq_min_dex` | 150000 | Minimum liquidity for a DexScreener fallback coin. No X link required |
+| `phantom.liq_min_social` | 100000 | Minimum liquidity when the token has an X/Twitter link plus a site or Telegram |
+| `phantom.buy_sell_ratio` | 1.2 | Buys must be at least this many times sells on m5, h1, and h6 |
+| `phantom.spike_cap_m5` | 25 | Skip when the 5-minute move is above this percent |
+| `phantom.spike_cap_m15` | 40 | Skip when the 15-minute move is above this percent |
+| `phantom.near_high_max_drop` | 15 | Skip when price is at least this far under a recent window |
+| `phantom.buy_accel_ratio` | 1.05 | m5 buy rate must beat the h1 buy rate by this factor |
+| `phantom.min_unique_buyers` | 20 | GeckoTerminal unique buyers required on a finalist |
+| `phantom.stale_minutes` | 5 | Newest Gecko trade older than this is rejected |
+| `phantom.candidate_cap` | 1000 | Stop gathering once this many unique mints are in hand |
+| `paper.size_usd` | 10 | Paper position size. Not a live order |
+| `paper.stop_loss_pct` | 15 | Full exit. There is no take-profit |
+| `paper.round_hours` | 24 | Close the paper position at the end of the round |
+| `early.mc_min` / `early.mc_max` | 8000 / 60000 | Market-cap window for the early lane |
+| `early.age_min_minutes` | 3 | Younger than this is skipped |
+| `early.max_posts_per_day` | 6 | Raise this in the file if you would rather see more early posts |
+| `early.require_socials` | true | A twitter, telegram, or website link is required |
+| `logs.keep` | 300 | Decision-log rows kept |
+
+`paper.live_execution` must stay `false`. If it is ever set true, the phantom lane posts nothing and does not trade.
+
+## PHANTOM SIGNAL (the 1K fallback)
+
+Runs in the same scan job, after the tweet lane and the existing DexScreener fallback both post nothing. It does not replace those filters.
+
+It pulls Solana mints from DexScreener token-profiles, token-boosts (latest and top), latest pair search, and GeckoTerminal trending and new pools, then dedupes by mint. The cap is 1000. A live pull on 15 Dec 2026 from a cloud runner got **252 to 264 unique mints** (about 250 had pair data). GeckoTerminal `new_pools` often returns HTTP 429. Profiles and boosts are about 30 rows each, and each search is about 30 pairs, with a lot of overlap. The lane does not invent extra coins and does not lower a floor to fill the list.
+
+Two ways to qualify. A coin can be both.
+
+- **Carrier Pigeon** (buying pressure): liquidity at least $150K. No X link required. Confirmation needs all of these, using DexScreener **transaction counts** because DexScreener does not publish a buy/sell USD split: buys at least 1.2× sells on m5, h1, and h6; h1 volume above the h6 hourly average; the m5 buy rate faster than the h1 buy rate; unique buyers from GeckoTerminal; price not more than about 15% under the recent windows; no 5m or 15m spike; sells not accelerating. Finalists without a Gecko trade timestamp, a 15m change, or unique buyers are rejected.
+- **Quiet Librarian** (social): liquidity at least $100K, an X/Twitter link, and a website or Telegram link. The same pressure rules apply. DexScreener does not report follower counts, so "meaningful social" here is the link plus a second profile link, not a measured audience.
+
+Qualified coins are scored on liquidity, socials, buy pressure, sell pressure, volume level, volume consistency, price action, and freshness. The highest score is posted, at most one per run, tagged `🧠 PHANTOM SIGNAL`, with one entry line. Ties break on buy ratio, then liquidity, then the mint. If none qualify, the log says `NO QUALIFIED OPPORTUNITIES` and nothing is posted.
+
+The same run keeps one **PAPER** position at a time (default $10). No second entry, no partial sell, no fixed take-profit. It exits the full size on a 15% stop, on seller takeover (sells lead on m5 and h1 and volume is falling, or the entry signals die), or when the round ends (default 24h). Stats are labeled `PAPER` in `logs/stats.json`. Nothing in this repo sends a swap.
+
+## Early lane
+
+Separate from the phantom lane. It looks for pump.fun / PumpSwap coins around $8K–$60K market cap (the move Devon watches toward about $100K). It runs every scan, posts at most one, and at most 6 a day unless you raise `early.max_posts_per_day`. The tag is `⚡ EARLY — small size, high risk`.
+
+It needs age of at least 3 minutes, market cap rising across the last two checks, fast buys (m5 buys clearly ahead of sells, or unique buyers / txns rising), a social link, the holder hard block, and a real bonding-curve fill. PumpSwap pairs are treated as graduated (fill known). A pump.fun coin still on the curve needs reserves from the `currently-live` list, or it is rejected.
+
+What the free sources actually returned: DexScreener search for `pumpfun` / `pumpswap`, GeckoTerminal `new_pools`, and `https://frontend-api-v3.pump.fun/coins/currently-live` (this one responded). One pull saw 83 early candidates and 12 inside the $8K–$60K band. These did not work from this runner: `frontend-api.pump.fun` (Cloudflare 530), `advanced-api-v2.pump.fun` (530), and `GET /coins/{mint}` on frontend-api-v3 (404). Dev sells are blocked only when a trade list already names the creator. That list is usually absent, and the card shows `—` instead of a made-up "no sells".
+
+The daily cap is the piece that can hide a later runner. Holder checks stay strict either way. Raise the cap in `config.json` if you want more of them.
+
+## Logs and stats
+
+`logs/decisions.json` and `logs/decisions.csv` store every candidate pass/fail the lanes write down, trimmed to `logs.keep` rows. `logs/stats.json` has win rate and average return for the tweet lane, the phantom lane, the early lane, and the elon/trump tag, plus the PAPER account split by Carrier Pigeon, Quiet Librarian, and combined. A call is tagged elon/trump when the name, symbol, or tweet text matches the keywords in `config.json`. Those words are also in the phantom search list. There is no separate order sender for that tag. Returns use a market cap that was actually stored. A missing average stays blank.
+
+The scan job commits `state.json` and those log files together, on the existing `scanner-loop` concurrency group.
+
+## Alert card
+
+Every VIP lane uses `alertcard.build_card`. The photo is the DexScreener image via `sendPhoto` when the caption fits in 1024 characters. Otherwise it is a `sendMessage`. Missing stats are `—`.
+
+Buttons: **FOMO** (`https://fomo.family/r/d2op`), **🚀 Pump** (`https://pump.fun/coin/{ca}`), **Axiom** (`https://axiom.trade/@d2op`), then Chart, Buy (the Phantom referral), and RugCheck. A tweet-triggered alert adds `𝕏 by @handle`, likes / reposts / views when X returned them, and a `fxtwitter.com` link. `link_preview_options` points at that link on the text fallback. Telegram does not expand a link preview inside a photo caption, so the preview shows on the text message when there is no image.
+
+A fake-data render is in `docs/alert-preview.html`. It does not call Telegram.
+
+The card always includes `BUY WITH ONLY HALF YOUR MONEY`, the hold time in minutes, and `Long term: NN% confident` (or `Long term: —` when that figure was not computed).
 
 ## Troubleshooting
 - **Red X on a run:** tap the run, then the **scan** job, and read the last lines.

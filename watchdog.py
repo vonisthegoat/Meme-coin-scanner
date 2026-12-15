@@ -7,6 +7,7 @@ happens. Channel ids are never used as the destination.
 """
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -199,6 +200,22 @@ def restart_scan():
     return True
 
 
+def recently_dispatched(path="/tmp/meme-scanner-watchdog-dispatch", wait=20 * 60):
+    """True when this runner already asked for a restart in the last `wait` seconds."""
+    try:
+        return time.time() - os.path.getmtime(path) < wait
+    except OSError:
+        return False
+
+
+def mark_dispatched(path="/tmp/meme-scanner-watchdog-dispatch"):
+    try:
+        with open(path, "w") as handle:
+            handle.write("1")
+    except OSError:
+        pass
+
+
 def main():
     now = datetime.now(timezone.utc)
     last = load_last_run()
@@ -206,9 +223,13 @@ def main():
         age = (now - parse_last_run(last)).total_seconds()
         log(f"fresh last_run={last} age={age:.0f}s")
         return 0
+    if recently_dispatched():
+        log(f"stale last_run={last!r}, restart already requested")
+        return 0
     log(f"stale last_run={last!r}, restarting the scan loop")
     dispatched = restart_scan()
     if dispatched:
+        mark_dispatched()
         notify_owner()
     return 0 if dispatched else 1
 

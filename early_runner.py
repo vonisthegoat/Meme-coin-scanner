@@ -1,0 +1,395 @@
+"""Early pump.fun / PumpSwap lane.
+
+Catches coins still around $8K–$60K market cap, before a run toward $100K.
+Holder safety is a hard gate. Momentum, a rising market cap, socials, and a
+real bonding-curve fill are required too. At most a few posts per day.
+
+pump.fun's old frontend host is Cloudflare-blocked from GitHub runners. The
+currently-live list on frontend-api-v3 does respond. A single-coin lookup
+returns 404, so fill rate is measured only when that list or a PumpSwap
+graduation tells us. Missing fill is a reject, not a guess.
+"""
+import time
+
+import alertcard
+import decisionlog
+import holders
+import links
+import phantom_signal
+import settings
+
+TAG = "⚡ EARLY — small size, high risk"
+NO_QUALIFIED = "NO QUALIFIED OPPORTUNITIES"
+
+
+def _history(state, ca):
+    bucket = state.setdefault("early_seen", {})
+    rows = bucket.get(ca)
+    if not isinstance(rows, list):
+        rows = []
+        bucket[ca] = rows
+    return rows
+
+
+def remember(state, ca, mc, buyers, tx_count, now):
+    rows = _history(state, ca)
+    rows.append({"ts": now, "mc": mc, "buyers": buyers, "tx": tx_count})
+    del rows[:-8]
+    # Keep the book from growing without a bound.
+    if len(state["early_seen"]) > 400:
+        oldest = sorted(state["early_seen"].items(), key=lambda item: (item[1] or [{}])[-1].get("ts", 0))
+        for key, _rows in oldest[:100]:
+            state["early_seen"].pop(key, None)
+
+
+def _rising(rows, need):
+    if len(rows) < need:
+        return False
+    tail = rows[-need:]
+    mcs = [row.get("mc") for row in tail]
+    if any(not isinstance(mc, (int, float)) for mc in mcs):
+        return False
+    return all(mcs[i] > mcs[i - 1] for i in range(1, len(mcs)))
+
+
+def _flag(rows, key):
+    if len(rows) < 2:
+        return False
+    prev, last = rows[-2].get(key), rows[-1].get(key)
+    if not isinstance(prev, (int, float)) or not isinstance(last, (int, float)):
+        return False
+    return last > prev
+
+
+def day_count(state, now):
+    day = time.strftime("%Y-%m-%d", time.gmtime(now))
+    book = state.setdefault("early_posts", {"utc_day": day, "count": 0})
+    if book.get("utc_day") != day:
+        book["utc_day"] = day
+        book["count"] = 0
+    try:
+        return int(book.get("count") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def mark_posted(state, now):
+    day_count(state, now)
+    state["early_posts"]["count"] = int(state["early_posts"].get("count") or 0) + 1
+
+
+def evaluate(metrics, history, cfg, holder_ok, holder_reason, fill, dev_sold_flag):
+    """Return (ok, reasons, score). history includes the reading just stored."""
+    reasons = []
+    mc = metrics.get("mc")
+    if not isinstance(mc, (int, float)) or isinstance(mc, bool):
+        reasons.append("market cap missing")
+        mc = None
+    elif mc < float(cfg["mc_min"]) or mc > float(cfg["mc_max"]):
+        reasons.append("mc out of band")
+    age = metrics.get("age_min")
+    if not isinstance(age, (int, float)) or isinstance(age, bool):
+        reasons.append("age unknown")
+    elif age < float(cfg["age_min_minutes"]):
+        reasons.append("younger than the minimum age")
+    elif float(cfg["age_max_minutes"]) and age > float(cfg["age_max_minutes"]):
+        reasons.append("older than the early window")
+    b5 = metrics.get("b5") or 0
+    s5 = metrics.get("s5") or 0
+    ratio_ok = s5 > 0 and b5 / s5 >= float(cfg["m5_buy_sell_ratio"]) and b5 >= float(cfg["min_m5_buys"])
+    buyers_up = _flag(history, "buyers")
+    tx_up = _flag(history, "tx")
+    if not (ratio_ok or buyers_up or tx_up):
+        reasons.append("no fast buy pressure")
+    if not _rising(history, int(cfg["mc_rise_checks"])):
+        reasons.append("mc not rising")
+    if cfg.get("require_socials") and not metrics.get("has_social"):
+        reasons.append("no socials")
+    if fill is None:
+        reasons.append("fill rate unknown")
+    elif fill < float(cfg["min_fill_rate"]):
+        reasons.append("fill rate too low")
+    if not holder_ok:
+        reasons.append(holder_reason or "holder block")
+    if dev_sold_flag is True:
+        reasons.append("dev sold")
+    score = 0.0
+    if mc:
+        # Prefer the $10K–$30K pocket Devon watches, without ignoring the rest of the band.
+        center = abs(mc - 15_000) / 15_000
+        score += max(0.0, 1.0 - center)
+    if ratio_ok and s5:
+        score += min(b5 / s5, 3.0) / 3.0
+    if fill:
+        score += min(fill, 1.0) * 0.5
+    if metrics.get("has_social"):
+        score += 0.4
+    if buyers_up or tx_up:
+        score += 0.3
+    return not reasons, reasons, score
+
+
+def _social(pair):
+    flags = phantom_signal.social_flags(pair)
+    return bool(flags.get("twitter") or flags.get("telegram") or flags.get("website"))
+
+
+def _fill_for(pair):
+    reserves = pair.get("virtual_sol_reserves")
+    if reserves is not None:
+        return holders.fill_rate(reserves)
+    dex = str(pair.get("dexId") or "").lower()
+    if dex in ("pumpswap", "pump_fun_amm"):
+        return 1.0
+    return None
+
+
+def _age_minutes(pair, now_ms):
+    created = pair.get("pairCreatedAt") or pair.get("created_timestamp")
+    if not isinstance(created, (int, float)) or isinstance(created, bool):
+        return None
+    # pump.fun currently-live uses ms. DexScreener pairCreatedAt is ms too.
+    if created < 10_000_000_000:
+        created *= 1000
+    return (now_ms - created) / 60000.0
+
+
+def _metrics(pair, now_ms):
+    b5, s5 = phantom_signal._window(pair, "m5")
+    return {
+        "ca": phantom_signal._sol_mint(pair) or pair.get("mint"),
+        "name": (pair.get("baseToken") or {}).get("name") or pair.get("name") or "?",
+        "sym": (pair.get("baseToken") or {}).get("symbol") or pair.get("symbol") or "?",
+        "chain": "solana",
+        "mc": phantom_signal.num(pair.get("marketCap") or pair.get("usd_market_cap") or pair.get("fdv")),
+        "liq": phantom_signal.num((pair.get("liquidity") or {}).get("usd") or pair.get("canonical_pool_liquidity_usd")),
+        "h1": phantom_signal._change(pair, "h1"),
+        "age_min": _age_minutes(pair, now_ms),
+        "b5": b5,
+        "s5": s5,
+        "has_social": _social(pair),
+        "image": str(((pair.get("info") or {}).get("imageUrl")) or pair.get("image_uri") or ""),
+        "url": pair.get("url") or "",
+        "lane": "early",
+        "source": "early",
+        "dex": pair.get("dexId") or "",
+    }
+
+
+def collect(cfg, deadline=None, fetcher=None):
+    """Solana pairs that might still be in the early market-cap band."""
+    fetch = fetcher or phantom_signal._get
+    found = {}
+
+    def room():
+        return deadline is None or time.time() < deadline
+
+    def add(pair):
+        if str(pair.get("chainId") or "solana").lower() not in ("solana", ""):
+            return
+        mint = phantom_signal._sol_mint(pair) or (pair.get("mint") if str(pair.get("chain") or pair.get("chainId") or "solana").lower() == "solana" else None)
+        if pair.get("mint") and not pair.get("chainId"):
+            mint = pair.get("mint")
+        if not isinstance(mint, str):
+            return
+        found[mint] = pair
+
+    for query in ("pumpfun", "pumpswap"):
+        if not room():
+            break
+        data, _err = fetch("https://api.dexscreener.com/latest/dex/search", params={"q": query}, timeout=12, tries=1)
+        time.sleep(0.2)
+        rows = data.get("pairs") if isinstance(data, dict) else None
+        for pair in rows or []:
+            dex = str(pair.get("dexId") or "").lower()
+            if dex in ("pumpfun", "pumpswap"):
+                add(pair)
+    if room():
+        time.sleep(2.2)
+        data, _err = fetch(
+            "https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page=1",
+            timeout=12, tries=1, headers=phantom_signal.GECKO,
+        )
+        pools = data.get("data") if isinstance(data, dict) else None
+        for pool in pools or []:
+            if not isinstance(pool, dict):
+                continue
+            rel = pool.get("relationships") or {}
+            dex = ((rel.get("dex") or {}).get("data") or {}).get("id") or ""
+            if dex not in ("pumpswap", "pump-fun", "pumpfun"):
+                continue
+            base = ((rel.get("base_token") or {}).get("data") or {}).get("id") or ""
+            mint = base.split("_", 1)[1] if "_" in base else ""
+            attrs = pool.get("attributes") or {}
+            if not mint:
+                continue
+            found.setdefault(mint, {
+                "chainId": "solana",
+                "dexId": "pumpswap" if dex == "pumpswap" else "pumpfun",
+                "pairAddress": attrs.get("address"),
+                "baseToken": {"address": mint, "name": attrs.get("name") or "?", "symbol": (attrs.get("name") or "?").split("/")[0].strip()},
+                "quoteToken": {"address": phantom_signal.SOL_MINT},
+                "marketCap": phantom_signal.num(attrs.get("market_cap_usd") or attrs.get("fdv_usd")),
+                "fdv": phantom_signal.num(attrs.get("fdv_usd")),
+                "liquidity": {"usd": phantom_signal.num(attrs.get("reserve_in_usd"))},
+                "pairCreatedAt": _iso_ms(attrs.get("pool_created_at")),
+                "url": f"https://www.geckoterminal.com/solana/pools/{attrs.get('address')}",
+                "txns": _gecko_tx(attrs.get("transactions") or {}),
+                "volume": {},
+                "priceChange": {},
+            })
+    if room():
+        data, _err = fetch(
+            "https://frontend-api-v3.pump.fun/coins/currently-live?offset=0&limit=48&includeNsfw=false",
+            timeout=12, tries=1,
+        )
+        coins = data if isinstance(data, list) else []
+        for coin in coins:
+            if not isinstance(coin, dict) or not coin.get("mint"):
+                continue
+            mint = coin["mint"]
+            pair = found.get(mint, {"chainId": "solana", "baseToken": {"address": mint}})
+            pair = dict(pair)
+            pair["mint"] = mint
+            pair["name"] = coin.get("name")
+            pair["symbol"] = coin.get("symbol")
+            pair["usd_market_cap"] = coin.get("usd_market_cap")
+            pair["virtual_sol_reserves"] = coin.get("virtual_sol_reserves")
+            pair["created_timestamp"] = coin.get("created_timestamp")
+            pair["twitter"] = coin.get("twitter")
+            pair["telegram"] = coin.get("telegram")
+            pair["website"] = coin.get("website")
+            pair["image_uri"] = coin.get("image_uri")
+            pair["creator"] = coin.get("creator")
+            if not pair.get("marketCap"):
+                pair["marketCap"] = coin.get("usd_market_cap")
+            pair.setdefault("dexId", "pumpfun")
+            info = dict(pair.get("info") or {})
+            socials = list(info.get("socials") or [])
+            if coin.get("twitter"):
+                socials.append({"type": "twitter", "url": coin["twitter"]})
+            if coin.get("telegram"):
+                socials.append({"type": "telegram", "url": coin["telegram"]})
+            if coin.get("website"):
+                info["websites"] = info.get("websites") or [{"url": coin["website"]}]
+            info["socials"] = socials
+            if coin.get("image_uri"):
+                info["imageUrl"] = coin["image_uri"]
+            pair["info"] = info
+            found[mint] = pair
+    return list(found.values())
+
+
+def _iso_ms(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        from datetime import datetime
+        return int(datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp() * 1000)
+    except ValueError:
+        return None
+
+
+def _gecko_tx(tx):
+    out = {}
+    for key in ("m5", "h1", "h6"):
+        row = tx.get(key) or {}
+        out[key] = {"buys": row.get("buys") or 0, "sells": row.get("sells") or 0}
+    return out
+
+
+def run(state, token, chat_id, dry_run, deadline=None):
+    cfg = settings.section("early")
+    now = time.time()
+    if day_count(state, now) >= int(cfg["max_posts_per_day"]):
+        print("early lane: daily cap reached", flush=True)
+        decisionlog.record("early", "", "", "skip", "daily cap")
+        return 0
+    pairs = collect(cfg, deadline)
+    print(f"early candidates: {len(pairs)}", flush=True)
+    now_ms = now * 1000
+    ranked = []
+    posted_mints = set((state.get("alerted") or {}).keys())
+    for pair in pairs:
+        metrics = _metrics(pair, now_ms)
+        ca = metrics.get("ca")
+        if not ca:
+            continue
+        mc = metrics.get("mc")
+        b5 = metrics.get("b5") or 0
+        s5 = metrics.get("s5") or 0
+        if isinstance(mc, (int, float)):
+            remember(state, ca, mc, pair.get("unique_buyers"), b5 + s5, now)
+        history = list(_history(state, ca))
+        if ca in posted_mints:
+            decisionlog.record("early", ca, metrics.get("sym"), "fail", "duplicate mint")
+            continue
+        # Holder and dev-sell checks are expensive. Only spend them on coins
+        # that already pass the free momentum and age gates.
+        fill = _fill_for(pair)
+        pre_ok, pre_reasons, score = evaluate(metrics, history, cfg, True, "", fill, None)
+        if not pre_ok:
+            decisionlog.record("early", ca, metrics.get("sym"), "fail", "; ".join(pre_reasons), score)
+            continue
+        if deadline is not None and time.time() >= deadline:
+            decisionlog.record("early", ca, metrics.get("sym"), "fail", "time budget", score)
+            break
+        holder_ok, holder_why, info = _holders(ca)
+        dev_flag = None
+        if holder_ok:
+            dev_flag = _dev_sells(pair, info)
+        ok, reasons, score = evaluate(metrics, history, cfg, holder_ok, holder_why, fill, dev_flag)
+        verdict = "pass" if ok else "fail"
+        decisionlog.record("early", ca, metrics.get("sym"), verdict, "; ".join(reasons) or "ok", score)
+        if ok:
+            metrics["image"] = metrics["image"] if str(metrics.get("image") or "").startswith("https://") else ""
+            ranked.append((score, metrics, info or {}, fill))
+    if not ranked:
+        print(f"early lane: {NO_QUALIFIED}", flush=True)
+        return 0
+    ranked.sort(key=lambda item: (-item[0], item[1]["ca"]))
+    score, metrics, info, _fill = ranked[0]
+    if not _send(state, token, chat_id, dry_run, metrics, info, cfg):
+        print("early lane: not posted", flush=True)
+        return 0
+    mark_posted(state, now)
+    return 1
+
+
+def _holders(ca):
+    import scanner
+    verdict, why, info = scanner.rug_analyze(ca)
+    return verdict == "pass", why, info
+
+
+def _dev_sells(pair, info):
+    """None when the creator's trades are not in the payload we already have."""
+    creator = pair.get("creator") or (info or {}).get("creator")
+    trades = pair.get("trades")
+    return holders.dev_sold(trades if isinstance(trades, list) else None, creator)
+
+
+def _send(state, token, chat_id, dry_run, metrics, info, cfg):
+    import scanner
+    confidence = None
+    if isinstance(info.get("top10"), (int, float)) and isinstance(info.get("insiders"), (int, float)):
+        try:
+            confidence = scanner.confidence(metrics, info)
+        except Exception:
+            confidence = None
+    text, preview = alertcard.build_card(
+        metrics, info, confidence=confidence, hold_line=cfg.get("hold_minutes"),
+        lane_tag=TAG, entry_reason="Early pump.fun-style coin. Small size, high risk.",
+    )
+    keyboard = links.vip_keyboard(metrics["ca"], metrics.get("url"))
+    print("\n----- EARLY -----\n" + text + "\n----------------\n", flush=True)
+    if dry_run or not token or not chat_id:
+        scanner._remember_call(state, metrics)
+        return True
+    ok, msg = scanner.post_telegram(
+        text, token, chat_id, keyboard, metrics.get("image") or None, None, preview,
+    )
+    print(f"post {metrics.get('sym')}: {msg}", flush=True)
+    if ok:
+        scanner._remember_call(state, metrics)
+    return bool(ok)

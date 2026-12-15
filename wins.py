@@ -335,6 +335,7 @@ def measure_calls(calls):
 def build_caption(sym, gain_pct, call_mc, cta=""):
     pct = int(round(gain_pct))
     cap = (
+        "——— 🚀 MEME COIN LOUNGE RADAR ———\n"
         f"🔥 VIP call yesterday: ${sym} +{pct}% "
         f"(called at {fmt_money(call_mc)} MC). Get the calls early in VIP 👑"
     )

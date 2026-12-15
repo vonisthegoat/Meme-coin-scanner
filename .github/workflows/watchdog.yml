@@ -11,10 +11,14 @@ permissions:
   actions: write
   contents: read
 
+concurrency:
+  group: watchdog-loop
+  cancel-in-progress: false
+
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
 
@@ -23,4 +27,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID }}
-        run: python3 watchdog.py
+        run: |
+          # One long loop. GitHub often delays the 10-minute cron, and a wedged
+          # scan holds the scanner-loop slot until something cancels it.
+          deadline=$(( $(date +%s) + 340 * 60 ))
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            python3 watchdog.py
+            now=$(date +%s)
+            if [ "$now" -ge "$deadline" ]; then
+              break
+            fi
+            sleep 180
+          done
