@@ -68,12 +68,16 @@ def build_crypto(watch, limit=4000):
     return header + body + tail
 
 
-def build_coin(watch, metrics, info, keyword):
-    """Same radar card as the other lanes, tagged as an Elon/Trump play."""
+def build_coin(watch, metrics, info, keyword, repump=False):
+    """Same radar card as the other lanes, tagged as an Elon/Trump play.
+
+    repump puts the re-alert line at the top. Safety rows are the same card.
+    """
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if root not in sys.path:
         sys.path.insert(0, root)
     import alertcard
+    import keywords
     card = dict(metrics or {})
     card["chain"] = "solana"
     url = watch.get("url") or ""
@@ -85,13 +89,16 @@ def build_coin(watch, metrics, info, keyword):
     reason = f"{who}: {quote}. Matched {keyword}."
     if url and "tweet_url" not in card:
         reason = f"{reason} {url}"
+    tag = keywords.repump_header(who) if repump else COIN_TAG
     text, _preview = alertcard.build_card(
         card,
         info,
-        lane_tag=COIN_TAG,
+        lane_tag=tag,
         entry_reason=reason,
         caps={"dev": 5, "insider": 10, "top10": 25, "single": 5},
     )
+    if repump:
+        text = f"<b>{esc(tag)}</b>\n\n" + text
     return text
 
 

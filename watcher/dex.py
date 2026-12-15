@@ -14,6 +14,9 @@ IGNORE_MINTS = {SOL_MINT, USDC_MINT}
 QUOTES = {SOL_MINT, USDC_MINT}
 LIQ_MIN = 8000
 BEFORE_POST_SEC = 10 * 60
+# Same dump rules as the scanner. A repump still has to be buying, not crashing.
+M5_SPIKE_MAX = 50.0
+DROP_MAX = 30.0
 
 
 def _json_body(text, err):
@@ -158,6 +161,64 @@ def _liq(pair):
         return float(liq["usd"])
     except (TypeError, ValueError):
         return None
+
+
+def _price_change(pair, key):
+    pc = pair.get("priceChange")
+    if not isinstance(pc, dict) or pc.get(key) is None:
+        return None
+    try:
+        return float(pc[key])
+    except (TypeError, ValueError):
+        return None
+
+
+def repump_gate_reason(pair, keyword):
+    """Older coin that matches this post. Creation time is not a reject.
+
+    Buys must be at least sells on 5m and 1h. A missing price, liquidity, or
+    trade count rejects. Drop-from-high and the 5m spike still reject.
+    Holder, insider, bundle, authority, LP and RugCheck checks happen later.
+    """
+    if pair.get("chainId") != "solana":
+        return "not solana"
+    if not matches_keyword(pair, keyword):
+        return "name mismatch"
+    mint = mint_of(pair)
+    if not mint:
+        return "no mint"
+    if mint in IGNORE_MINTS:
+        return "quote asset"
+    quote = ""
+    q = pair.get("quoteToken")
+    if isinstance(q, dict):
+        quote = str(q.get("address") or "")
+    if quote not in QUOTES:
+        return "odd quote token"
+    liq = _liq(pair)
+    if liq is None:
+        return "liquidity missing"
+    if liq < LIQ_MIN:
+        return f"liq ${liq:,.0f} < ${LIQ_MIN:,}"
+    m5 = _counts(pair, "m5")
+    h1 = _counts(pair, "h1")
+    if m5 is None or h1 is None:
+        return "buy/sell counts missing"
+    if m5[0] < m5[1]:
+        return f"5m sells ahead ({m5[0]} buys / {m5[1]} sells)"
+    if h1[0] < h1[1]:
+        return f"1h sells ahead ({h1[0]} buys / {h1[1]} sells)"
+    chg = _price_change(pair, "m5")
+    if chg is None:
+        return "5m price missing"
+    if chg <= -DROP_MAX:
+        return f"dropped {chg:.0f}% in 5m"
+    if chg >= M5_SPIKE_MAX:
+        return f"5m spike {chg:+.0f}%"
+    h1_chg = _price_change(pair, "h1")
+    if h1_chg is not None and h1_chg <= -DROP_MAX:
+        return f"down {h1_chg:.0f}% vs 1h ago (dumping)"
+    return None
 
 
 def gate_reason(pair, keyword, posted_at):

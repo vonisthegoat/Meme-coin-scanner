@@ -77,6 +77,17 @@ from time year years week today
 MAX_KEYWORDS = 8
 
 
+def repump_header(who):
+    """Card line when a fresh post can pump a coin that already ran."""
+    blob = str(who or "").lower()
+    if "elon" in blob:
+        return "🔁 RE-PUMP — Elon tweeted again"
+    if "trump" in blob:
+        return "🔁 RE-PUMP — Trump posted again"
+    name = str(who or "").strip().lstrip("@") or "A big account"
+    return f"🔁 RE-PUMP — {name} posted"
+
+
 def strip_urls(text):
     return re.sub(r"https?://\S+", " ", text or "")
 

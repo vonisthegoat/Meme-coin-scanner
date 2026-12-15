@@ -208,6 +208,105 @@ def test_tweet_traction():
     )
     assert named["handle"] == "alpha"
 
+
+def _quiet_pair(**over):
+    pair = {
+        "chainId": "solana",
+        "baseToken": {"address": CA, "name": "Doge Coin", "symbol": "DOGE"},
+        "quoteToken": {"address": scanner.SOL_MINT, "symbol": "SOL"},
+        "priceUsd": "0.0001",
+        "marketCap": 30_000,
+        "liquidity": {"usd": 8_000},
+        "pairCreatedAt": int(time.time() * 1000) - 30 * 60 * 1000,
+        "priceChange": {"m5": 5, "h1": 20, "h6": 40, "h24": 80},
+        "txns": {"h1": {"buys": 40, "sells": 20}, "m5": {"buys": 5, "sells": 2}},
+        "volume": {"h1": 2_000},
+    }
+    pair.update(over)
+    return pair
+
+
+def test_catalyst_bypasses_ran_caps():
+    """A fresh Elon/Trump/big-account post skips only the hasn't-run caps."""
+    scanner.X_CATALYSTS.clear()
+    scanner.X_HITS.clear()
+    scanner.X_META.clear()
+    scanner.X_REPUMP.clear()
+    assert scanner.CATALYST_MAX_AGE_MIN == 30
+    assert scanner.TWEET_LIMITS["h1_max"] == 100.0
+    assert scanner.TWEET_LIMITS["h6_max"] == 250.0
+    assert scanner.TWEET_LIMITS["h24_max"] == 400.0
+    assert scanner.DROP_FROM_HIGH_MAX == 30.0
+    assert scanner.M5_SPIKE_MAX == 50.0
+    assert scanner.CREATOR_MAX_PCT == 3.0
+    assert scanner.INSIDER_TOTAL_MAX_PCT == 10.0
+    assert scanner.TOP_WALLET_MAX_PCT == 5.0
+    assert scanner.LP_MIN_LOCKED_PCT == 90.0
+
+    ran = _quiet_pair(priceChange={"m5": 5, "h1": 20, "h6": 900, "h24": 80})
+    ok, why, _m = scanner.prefilter(CA, ran, scanner.TWEET_LIMITS)
+    assert not ok and "already ran" in why, why
+    elon = {"user42": {"username": "elonmusk", "public_metrics": {"followers_count": 10}}}
+    scanner.mints_from_tweets([
+        _tweet(42, CA, public_metrics={"impression_count": 10}, created_timestamp=_age(5), text=f"CA: {CA}"),
+    ], elon)
+    assert scanner.X_CATALYSTS and scanner.X_CATALYSTS[0]["header"] == "🔁 RE-PUMP — Elon tweeted again"
+    scanner.X_HITS[CA] = scanner.X_CATALYSTS[0]["url"]
+    limits, cat = scanner.tweet_limits_for(CA, "DOGE", "Doge Coin")
+    assert cat and limits["h1_max"] is None and limits["h6_max"] is None and limits["h24_max"] is None
+    assert limits["m5_buys_lead"] is True
+    ok, why, _m = scanner.prefilter(CA, ran, limits)
+    assert ok, why
+    sells = _quiet_pair(priceChange={"m5": 5, "h1": 20, "h6": 900, "h24": 80},
+                        txns={"h1": {"buys": 40, "sells": 20}, "m5": {"buys": 1, "sells": 4}})
+    ok, why, _m = scanner.prefilter(CA, sells, limits)
+    assert not ok and "5m buys" in why, why
+    spike = _quiet_pair(priceChange={"m5": 55, "h1": 20, "h6": 900, "h24": 80})
+    ok, why, _m = scanner.prefilter(CA, spike, limits)
+    assert not ok and "spike" in why, why
+    dump = _quiet_pair(priceChange={"m5": -35, "h1": 20, "h6": 900, "h24": 80})
+    ok, why, _m = scanner.prefilter(CA, dump, limits)
+    assert not ok and "dropped" in why, why
+
+    scanner.X_CATALYSTS.clear()
+    scanner.X_HITS.clear()
+    small = {"user7": {"username": "small", "public_metrics": {"followers_count": 100}}}
+    scanner.mints_from_tweets([
+        _tweet(7, CA, public_metrics={"impression_count": 5000}, created_timestamp=_age(5)),
+    ], small)
+    assert scanner.X_CATALYSTS == []
+    limits, cat = scanner.tweet_limits_for(CA, "DOGE", "Doge Coin")
+    assert cat is None and limits["h6_max"] == 250.0
+
+    scanner.X_CATALYSTS.clear()
+    scanner.X_HITS.clear()
+    scanner.mints_from_tweets([
+        _tweet(8, CA, public_metrics={"impression_count": 10}, created_timestamp=_age(45), text=f"$DOGE {CA}"),
+    ], {"user8": elon["user42"]})
+    assert scanner.X_CATALYSTS == []
+
+    scanner.X_CATALYSTS.clear()
+    scanner.mints_from_tweets([
+        _tweet(9, "no-mint-here", public_metrics={"impression_count": 10}, created_timestamp=_age(4), text="$DOGE is back"),
+    ], {"user9": elon["user42"]})
+    assert scanner.catalyst_for(CA, "DOGE", "Doge Coin")
+    state = {"alerted": {CA: {"sym": "DOGE", "name": "Doge Coin", "ts": time.time(), "catalyst_ids": []}}, "checked": {}}
+    assert CA in scanner.attach_repumps(state)
+    state["alerted"][CA]["catalyst_ids"] = [scanner.X_CATALYSTS[0]["id"]]
+    assert scanner.attach_repumps(state) == []
+    state["alerted"][CA]["catalyst_ids"] = []
+    state["checked"][CA] = {"ts": time.time(), "kind": "hard", "why": "top wallet"}
+    assert scanner.attach_repumps(state) == []
+
+    card = scanner.build_alert(
+        {"ca": CA, "name": "Doge Coin", "sym": "DOGE", "mc": 30_000, "liq": 8_000, "h1": 20, "age_min": 40,
+         "chain": "solana", "lane_tag": "🔁 RE-PUMP — Elon tweeted again"},
+        {"holders": 40, "creator_pct": 1, "insiders": 1, "top_wallet": 1, "top10": 8,
+         "bundle": "top 2 holders checked", "lp": "100% locked", "score": 5},
+    )
+    assert "🔁 RE-PUMP — Elon tweeted again" in card
+    assert "Safety Check" in card
+
     # already posted (within the 7-day search) and recently checked coins are not candidates again
     now = time.time()
     posted = {"alerted": {CA: {"ts": now - 6 * 86400, "sym": "OLD"}}, "checked": {}}
@@ -874,6 +973,7 @@ if __name__ == "__main__":
     test_extract_cas()
     test_mints_from_tweets()
     test_tweet_traction()
+    test_catalyst_bypasses_ran_caps()
     test_x_lookback_pages()
     test_keyboard_layout()
     test_alert_text_and_photo_payload()

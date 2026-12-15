@@ -156,6 +156,25 @@ class GateTests(unittest.TestCase):
         pair["baseToken"]["symbol"] = "TRUMP"
         self.assertTrue(dex.matches_keyword(pair, "Trump"))
 
+    def test_repump_allows_older_coins(self):
+        posted = 1_700_000_000
+        old = self._pair((posted - 5 * 24 * 3600) * 1000, priceChange={"m5": 4, "h1": 80})
+        self.assertIn("before", dex.gate_reason(old, "DOGE", posted))
+        self.assertIsNone(dex.repump_gate_reason(old, "DOGE"))
+        equal = self._pair(posted * 1000, priceChange={"m5": 1, "h1": 10})
+        equal["txns"] = {"m5": {"buys": 4, "sells": 4}, "h1": {"buys": 8, "sells": 8}}
+        self.assertIsNone(dex.repump_gate_reason(equal, "DOGE"))
+        dumped = self._pair(posted * 1000, priceChange={"m5": -31, "h1": 10})
+        self.assertIn("dropped", dex.repump_gate_reason(dumped, "DOGE"))
+        spike = self._pair(posted * 1000, priceChange={"m5": 50, "h1": 10})
+        self.assertIn("spike", dex.repump_gate_reason(spike, "DOGE"))
+        sells = self._pair(posted * 1000, priceChange={"m5": 2, "h1": 10})
+        sells["txns"] = {"m5": {"buys": 1, "sells": 3}, "h1": {"buys": 10, "sells": 4}}
+        self.assertIn("5m", dex.repump_gate_reason(sells, "DOGE"))
+        missing = self._pair(posted * 1000)
+        self.assertIn("missing", dex.repump_gate_reason(missing, "DOGE"))
+        self.assertIn("mismatch", dex.repump_gate_reason(old, "PEPE"))
+
 
 def _base_report():
     return {
@@ -270,6 +289,12 @@ class AlertTests(unittest.TestCase):
         }
         card = alert.build_coin(watch, metrics, info, "DOGE")
         self.assertIn(alert.COIN_TAG, card)
+        self.assertNotIn("RE-PUMP", card)
+        again = alert.build_coin(watch, metrics, info, "DOGE", repump=True)
+        self.assertTrue(again.startswith("<b>🔁 RE-PUMP — Elon tweeted again</b>"))
+        self.assertIn("Safety Check", again)
+        self.assertEqual(keywords.repump_header("Donald Trump"), "🔁 RE-PUMP — Trump posted again")
+        self.assertEqual(keywords.repump_header("whale"), "🔁 RE-PUMP — whale posted")
         self.assertIn("<code>", card)
         self.assertIn("Safety Check", card)
         self.assertIn("✅", card)

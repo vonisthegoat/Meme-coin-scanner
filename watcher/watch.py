@@ -33,6 +33,7 @@ RUN_SECONDS = 4.5 * 60
 INTERVAL = 60
 COIN_WINDOW = 60 * 60
 REJECT_FOR = 30 * 60
+CATALYST_MAX_AGE = 30 * 60  # a fresh Elon/Trump post can revisit a coin that already ran
 T0 = time.time()
 
 
@@ -47,6 +48,7 @@ def empty_state():
         "watches": [],
         "crypto_posted": [],
         "alerted_cas": [],
+        "repump_sent": [],
         "rejected": {},
         "search_cursor": 0,
         "last_run": "",
@@ -75,6 +77,8 @@ def load_state(path):
         base["crypto_posted"] = []
     if not isinstance(base.get("alerted_cas"), list):
         base["alerted_cas"] = []
+    if not isinstance(base.get("repump_sent"), list):
+        base["repump_sent"] = []
     if not isinstance(base.get("rejected"), dict):
         base["rejected"] = {}
     return base
@@ -170,19 +174,40 @@ def send_crypto(store, watch, live):
     store.save()
 
 
-def send_coin(store, watch, metrics, info, keyword, live):
+def send_coin(store, watch, metrics, info, keyword, live, repump=False, older=False):
     ca = metrics.get("ca")
-    if not ca or watch.get("coin_sent"):
+    post_id = str(watch.get("id") or "")
+    stamp = f"{ca}:{post_id}"
+    if not ca:
         return False
-    if ca in alerted_set(store.data):
-        log(f"skip {ca[:8]}: already alerted")
-        return False
-    watch["coin_sent"] = True
-    watch["coin_ca"] = ca
+    if repump:
+        if watch.get("repump_done") or stamp in (store.data.get("repump_sent") or []):
+            return False
+    elif older:
+        if watch.get("repump_done") or ca in alerted_set(store.data):
+            return False
+    else:
+        if watch.get("coin_sent"):
+            return False
+        if ca in alerted_set(store.data):
+            log(f"skip {ca[:8]}: already alerted")
+            return False
+    if repump:
+        watch["repump_done"] = True
+        sent = store.data.setdefault("repump_sent", [])
+        sent.append(stamp)
+        del sent[:-200]
+    elif older:
+        watch["repump_done"] = True
+        watch["coin_ca"] = ca
+        store.data["alerted_cas"].append(ca)
+    else:
+        watch["coin_sent"] = True
+        watch["coin_ca"] = ca
+        store.data["alerted_cas"].append(ca)
     watch["matched"] = keyword
-    store.data["alerted_cas"].append(ca)
     store.save()
-    text = alert.build_coin(watch, metrics, info, keyword)
+    text = alert.build_coin(watch, metrics, info, keyword, repump=repump)
     keyboard = alert.coin_keyboard(ca, metrics.get("url"), watch.get("url"))
     image_path = _card_image(metrics)
     try:
@@ -200,9 +225,13 @@ def send_coin(store, watch, metrics, info, keyword, live):
             except OSError:
                 pass
     if not ok:
-        watch["coin_sent"] = False
-        watch["coin_ca"] = ""
+        if repump or older:
+            watch["repump_done"] = False
+        else:
+            watch["coin_sent"] = False
+            watch["coin_ca"] = ""
         store.data["alerted_cas"] = [item for item in store.data["alerted_cas"] if item != ca]
+        store.data["repump_sent"] = [item for item in (store.data.get("repump_sent") or []) if item != stamp]
         store.save()
         log(f"coin send failed {ca[:8]}; will retry")
         return False
@@ -285,9 +314,11 @@ def ingest(store, source, posts, live):
 def prune(data, now):
     kept = []
     for watch in data["watches"]:
-        expired = now >= (watch.get("posted_at") or 0) + COIN_WINDOW
+        posted = watch.get("posted_at") or 0
+        expired = now >= posted + COIN_WINDOW
         crypto_done = (not watch.get("crypto")) or watch.get("crypto_sent")
-        coin_done = watch.get("coin_sent") or not watch.get("keywords") or expired
+        repump_open = watch.get("crypto") and not watch.get("repump_done") and now < posted + CATALYST_MAX_AGE
+        coin_done = (watch.get("coin_sent") or not watch.get("keywords") or expired) and not repump_open
         if crypto_done and coin_done:
             continue
         kept.append(watch)
@@ -310,10 +341,15 @@ def refresh(store, live, caps):
     for watch in store.data["watches"]:
         if watch.get("crypto") and not watch.get("crypto_sent"):
             send_crypto(store, watch, live)
-    open_watches = [
-        w for w in store.data["watches"]
-        if not w.get("coin_sent") and w.get("keywords") and now < (w.get("posted_at") or 0) + COIN_WINDOW
-    ]
+    def _watch_open(w):
+        posted = w.get("posted_at") or 0
+        if not w.get("keywords"):
+            return False
+        if not w.get("coin_sent") and now < posted + COIN_WINDOW:
+            return True
+        return bool(w.get("crypto") and not w.get("repump_done") and now < posted + CATALYST_MAX_AGE)
+
+    open_watches = [w for w in store.data["watches"] if _watch_open(w)]
     open_watches.sort(key=lambda w: w.get("posted_at") or 0)
     if not open_watches:
         log("no open coin watches")
@@ -350,17 +386,27 @@ def refresh(store, live, caps):
         merged = dex.dedupe_pairs(list(pairs) + extra)
         gated = 0
         for watch in open_watches:
-            if watch.get("coin_sent"):
-                continue
             if kw.lower() not in {item.lower() for item in watch["keywords"]}:
                 continue
+            posted = watch.get("posted_at") or 0
+            catalyst_open = bool(watch.get("crypto") and now < posted + CATALYST_MAX_AGE)
             for pair in merged:
-                why = dex.gate_reason(pair, kw, watch.get("posted_at"))
-                if why:
+                new_why = dex.gate_reason(pair, kw, posted)
+                repump_why = dex.repump_gate_reason(pair, kw) if catalyst_open else "not a fresh catalyst"
+                if new_why and repump_why:
                     continue
                 gated += 1
                 ca = dex.mint_of(pair)
-                if ca in alerted or ca in checked:
+                already = ca in alerted
+                if not new_why and not already and not watch.get("coin_sent"):
+                    mode = "new"
+                elif catalyst_open and not repump_why and (already or new_why) and not watch.get("repump_done"):
+                    mode = "repump" if already else "older"
+                else:
+                    continue
+                if mode == "repump" and f"{ca}:{watch.get('id')}" in (store.data.get("repump_sent") or []):
+                    continue
+                if ca in checked and mode != "repump":
                     continue
                 rejected_at = store.data["rejected"].get(ca)
                 if isinstance(rejected_at, (int, float)) and now - rejected_at < REJECT_FOR:
@@ -384,8 +430,13 @@ def refresh(store, live, caps):
                         store.data["rejected"][ca] = now
                     continue
                 metrics = dex.pair_metrics(pair)
-                if send_coin(store, watch, metrics, info, kw, live):
+                if send_coin(
+                    store, watch, metrics, info, kw, live,
+                    repump=(mode == "repump"), older=(mode == "older"),
+                ):
                     alerted.add(ca)
+                    if mode in ("repump", "older"):
+                        watch["repump_done"] = True
                     break
         log(f"dex {kw!r}: {len(merged)} pairs, {gated} inside the post window")
     store.save()

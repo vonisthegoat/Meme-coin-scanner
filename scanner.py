@@ -105,6 +105,8 @@ TWEET_ENGAGE_MIN = 25               # likes + reposts when no post includes a vi
 TWEET_BIG_FOLLOWERS = 50_000        # followers that skip the views gate
 TWEET_VERIFIED_FOLLOWERS = 20_000   # verified authors skip the views gate at this follower count
 TWEET_BIG_FRESH_MINUTES = 30        # big-account skip only while that post is under 30 min
+# A post under this age from Elon, Trump, or a big account can skip the hasn't-run caps.
+CATALYST_MAX_AGE_MIN = 30
 # =================================================================================
 
 # ======== DexScreener fallback (separate from the X scan above) ========
@@ -159,6 +161,8 @@ STATE_PATH = os.environ.get("STATE_PATH") or os.path.join(HERE, "state.json")
 DRY_RUN = os.environ.get("DRY_RUN", "") == "1"
 X_HITS = {}          # mint -> source post url found on X this run
 X_META = {}          # mint -> handle, counts, and a short snippet from that post
+X_CATALYSTS = []     # fresh Elon/Trump/big-account posts seen this run
+X_REPUMP = set()     # already-alerted mints this run may post again, once per catalyst
 PROFILE_IMAGES = {}  # mint -> https logo from DexScreener token profiles
 FRESH_META = {}      # mint -> buyers, graduation, deployer fields from the free feeds
 T0 = time.time()
@@ -511,6 +515,124 @@ def tweet_traction_ok(records):
     return engage >= tweet_engage_required()
 
 
+def _watch_tools():
+    """Watcher keyword and name matchers. Imported lazily so a missing module cannot boot the scan."""
+    wdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "watcher")
+    if wdir not in sys.path:
+        sys.path.insert(0, wdir)
+    import keywords as watch_keywords
+    import dex as watch_dex
+    return watch_keywords, watch_dex
+
+
+def _named_account(handle):
+    blob = str(handle or "").lower().lstrip("@")
+    if "elon" in blob:
+        return "Elon"
+    if "trump" in blob:
+        return "Trump"
+    return ""
+
+
+def _repump_header(who):
+    try:
+        keywords, _dex = _watch_tools()
+        return keywords.repump_header(who)
+    except Exception:
+        name = str(who or "").strip().lstrip("@") or "A big account"
+        return f"🔁 RE-PUMP — {name} posted"
+
+
+def text_matches_coin(text, ca, sym, name):
+    """True when the post names this mint, its $ticker, or its name. Uses the watcher matchers."""
+    blob = text or ""
+    if ca and ca in blob:
+        return True
+    try:
+        keywords, dex = _watch_tools()
+    except Exception:
+        return False
+    pair = {"baseToken": {"symbol": sym or "", "name": name or "", "address": ca or ""}}
+    for kw in keywords.extract_keywords(blob):
+        if dex.matches_keyword(pair, kw):
+            return True
+    return False
+
+
+def _note_catalyst(rec):
+    """Remember a fresh Elon, Trump, or big-account post. Views are not required for the catalyst itself."""
+    age = rec.get("age")
+    handle = rec.get("handle") or ""
+    if age is None or age >= CATALYST_MAX_AGE_MIN:
+        return
+    if not (_named_account(handle) or author_is_big(rec.get("author") or {})):
+        return
+    url = rec.get("url") or ""
+    cid = url or (handle + ":" + (rec.get("text") or "")[:80])
+    if any(item.get("id") == cid for item in X_CATALYSTS):
+        return
+    label = _named_account(handle) or handle or "A big account"
+    X_CATALYSTS.append({
+        "id": cid,
+        "url": url,
+        "handle": handle,
+        "text": rec.get("text") or "",
+        "age": age,
+        "label": label,
+        "header": _repump_header(label),
+        "cas": list(rec.get("cas") or []),
+    })
+
+
+def catalyst_for(ca, sym="", name=""):
+    """Newest qualifying post under 30 minutes that names this coin. None when there isn't one."""
+    best = None
+    for post in X_CATALYSTS:
+        if ca and ca in (post.get("cas") or []):
+            matched = True
+        else:
+            matched = text_matches_coin(post.get("text") or "", ca, sym, name)
+        if not matched:
+            continue
+        if best is None or post["age"] < best["age"]:
+            best = post
+    return best
+
+
+def tweet_limits_for(ca, sym="", name=""):
+    """Tweet-lane gates. A fresh catalyst drops only the hasn't-run caps and requires 5m buys >= sells."""
+    cat = catalyst_for(ca, sym, name)
+    if ca not in X_HITS and ca not in X_REPUMP:
+        return None, cat
+    limits = dict(TWEET_LIMITS)
+    if cat:
+        limits["h1_max"] = None
+        limits["h6_max"] = None
+        limits["h24_max"] = None
+        limits["m5_buys_lead"] = True
+    return limits, cat
+
+
+def attach_repumps(state):
+    """Already-alerted mints a new catalyst can post once. Hard safety blocks stay skipped."""
+    X_REPUMP.clear()
+    found = []
+    for ca, rec in (state.get("alerted") or {}).items():
+        if not isinstance(rec, dict) or not valid_ca(ca):
+            continue
+        checked = (state.get("checked") or {}).get(ca) or {}
+        if checked.get("kind") == "hard" and recently_checked(state, ca):
+            continue
+        cat = catalyst_for(ca, rec.get("sym") or "", rec.get("name") or "")
+        if not cat or cat["id"] in (rec.get("catalyst_ids") or []):
+            continue
+        X_REPUMP.add(ca)
+        if cat.get("url"):
+            X_HITS.setdefault(ca, cat["url"])
+        found.append(ca)
+    return found
+
+
 def mints_from_tweets(tweets, users=None):
     """Fill X_HITS with posts that clear the traction gate. Returns mints in first-seen order."""
     grouped = {}
@@ -525,6 +647,7 @@ def mints_from_tweets(tweets, users=None):
                 continue
             seen_ids.add(tid)
         rec = _tweet_record(tweet, users)
+        _note_catalyst(rec)
         for ca in rec["cas"]:
             bucket = grouped.get(ca)
             if bucket is None:
@@ -1060,6 +1183,8 @@ def pull_candidates(state):
     report = {}
     X_HITS.clear()
     X_META.clear()
+    X_CATALYSTS.clear()
+    X_REPUMP.clear()
     PROFILE_IMAGES.clear()
     FRESH_META.clear()
 
@@ -1119,8 +1244,11 @@ def pull_candidates(state):
     report["x_hook"] = str(len(sources.get("x_hook") or []))
     for name in ("gecko_pumpswap", "gecko_new_pools", "gecko_trending_5m"):
         report[name] = str(len(sources.get(name) or []))
+    sources["repump"] = attach_repumps(state)
+    report["repump"] = str(len(sources["repump"]))
 
     order = [
+        "repump",
         "gecko_pumpswap", "gecko_new_pools", "gecko_trending_5m",
         "dex_takeovers", "dex_boosts", "pumpdata", "dex_profiles", "x_hook",
     ]
@@ -1141,7 +1269,10 @@ def pull_candidates(state):
                     else:
                         blocked_dev += 1
                     continue
-                if ca in state["alerted"] or recently_checked(state, ca):
+                checked = (state.get("checked") or {}).get(ca) or {}
+                hard = checked.get("kind") == "hard" and recently_checked(state, ca)
+                seen = ca in state["alerted"] or recently_checked(state, ca)
+                if hard or (seen and ca not in X_REPUMP):
                     skipped_cached += 1
                     continue
                 out.append(ca)
@@ -1266,6 +1397,8 @@ def prefilter(ca, p, limits=None):
         return False, f"1h sells {s1:.0f} < {min_sells:.0f}", m
     if b1 / s1 < buy_sell:
         return False, f"1h buys/sells {b1 / s1:.2f} < {buy_sell}", m
+    if limits and limits.get("m5_buys_lead") and b5 < s5:
+        return False, f"5m buys {b5:.0f} < sells {s5:.0f}", m
     if m5 < 0 and s5 > b5:
         return False, f"red on 5m ({m5:+.0f}%) with sells leading", m
     if m5 <= -drop_max:
@@ -1709,7 +1842,11 @@ def _card(m, info, lane_tag="", entry_reason="", hold_line=None):
 
 def build_alert(m, info):
     """VIP card used by the main scanner. Same function the other lanes call."""
-    text, _preview = _card(m, info)
+    text, _preview = _card(
+        m, info,
+        lane_tag=m.get("lane_tag") or "",
+        entry_reason=m.get("entry_reason") or "",
+    )
     return text
 
 
@@ -2282,6 +2419,14 @@ def _remember_call(state, m):
     }
     if m.get("tweet_url"):
         rec["tweet_url"] = m["tweet_url"]
+    prev = (state.get("alerted") or {}).get(m["ca"])
+    ids = []
+    if isinstance(prev, dict):
+        ids = [str(item) for item in (prev.get("catalyst_ids") or [])]
+    if m.get("catalyst_id") and str(m["catalyst_id"]) not in ids:
+        ids.append(str(m["catalyst_id"]))
+    if ids:
+        rec["catalyst_ids"] = ids[-20:]
     rec["lane"] = m.get("lane") or ("tweet" if m.get("tweet_url") or m.get("source") == "x" else m.get("source") or "fresh")
     state.setdefault("alerted", {})[m["ca"]] = rec
     state.setdefault("call_log", {})[m["ca"]] = dict(rec)
@@ -2423,7 +2568,9 @@ def main():
                 reasons["no DexScreener pair"] = reasons.get("no DexScreener pair", 0) + 1
                 state["checked"][ca] = {"ts": now, "kind": "prefail", "why": "no pair"}
                 continue
-            ok, why, m = prefilter(ca, p, TWEET_LIMITS if ca in X_HITS else None)
+            base = (p.get("baseToken") or {})
+            limits, cat = tweet_limits_for(ca, base.get("symbol") or "", base.get("name") or "")
+            ok, why, m = prefilter(ca, p, limits)
             hit = X_HITS.get(ca)
             meta = X_META.get(ca) or {}
             if hit:
@@ -2434,6 +2581,17 @@ def main():
                 m["tweet_views"] = meta.get("views")
                 m["tweet_text"] = meta.get("text") or ""
                 m["lane"] = "tweet"
+            if cat and ca in (state.get("alerted") or {}):
+                m["lane_tag"] = cat["header"]
+                m["catalyst_id"] = cat["id"]
+                m["entry_reason"] = f"{cat['label']} posted again."
+                if cat.get("url"):
+                    m["tweet_url"] = cat["url"]
+                if cat.get("handle"):
+                    m["tweet_handle"] = cat["handle"]
+                m["lane"] = "tweet"
+            elif cat:
+                m["catalyst_id"] = cat["id"]
             if ok:
                 survivors.append(m)
             else:
@@ -2530,7 +2688,7 @@ def main():
     posted = 0
     for m, info, _ in passed[:MAX_POSTS]:
         try:
-            if m["ca"] in (state.get("alerted") or {}):
+            if m["ca"] in (state.get("alerted") or {}) and not m.get("lane_tag"):
                 log(f"skip {m.get('sym')}: already alerted")
                 continue
             if m["ca"] in X_HITS:
