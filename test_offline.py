@@ -68,12 +68,14 @@ def _buy(text, url):
 def test_keyboard_layout():
     kb = links.vip_keyboard(CA, "https://dexscreener.com/solana/pair", "https://x.com/i/web/status/99")
     rows = kb["inline_keyboard"]
-    assert rows[0][0]["text"] == "FOMO" and rows[0][0]["url"] == "https://fomo.family/r/d2op"
-    assert rows[0][1]["text"] == "🚀 Pump" and rows[0][1]["url"] == f"https://pump.fun/coin/{CA}"
-    assert rows[1][0]["text"] == "Axiom" and rows[1][0]["url"] == "https://axiom.trade/@d2op"
-    assert rows[1][1] == {"text": "📊 Chart", "url": "https://dexscreener.com/solana/pair"}
-    assert rows[2][0]["text"] == "Buy" and rows[2][0]["url"] == "https://phantom.com/r/devtrades09"
-    assert rows[2][1] == {"text": "🛡️ RugCheck", "url": f"https://rugcheck.xyz/tokens/{CA}"}
+    assert rows[0][0]["text"] == "FOMO" and rows[0][0]["url"] == f"https://fomo.family/tokens/solana/{CA}?ref=d2op"
+    assert rows[0][1]["text"] == "Phantom" and rows[0][1]["url"] == f"https://phantom.com/tokens/solana/{CA}"
+    assert rows[1][0]["text"] == "Axiom" and rows[1][0]["url"] == f"https://axiom.trade/t/{CA}?ref=d2op"
+    assert rows[1][1]["text"] == "Buy" and rows[1][1]["url"] == f"https://pump.fun/coin/{CA}"
+    assert rows[2] == [
+        {"text": "📊 Chart", "url": "https://dexscreener.com/solana/pair"},
+        {"text": "🛡️ RugCheck", "url": f"https://rugcheck.xyz/tokens/{CA}"},
+    ]
     assert rows[3] == [{"text": "↗ Source", "url": "https://x.com/i/web/status/99"}]
     assert not any(b["text"] == "📤 Share" for row in rows for b in row)
     free = links.trade_keyboard(CA, include_share=True)
@@ -83,10 +85,12 @@ def test_keyboard_layout():
     assert scanner._TRADE_LOGOS[2][0] == "axiom.png"
     blob = json.dumps(kb)
     assert "jup.ag" not in blob
-    assert "fomo.family/tokens" not in blob
+    assert "fomo.family/r/d2op" not in blob
+    assert "axiom.trade/@d2op" not in blob
+    assert f"fomo.family/tokens/solana/{CA}?ref=d2op" in blob
     os.environ["PHANTOM_ICON_EMOJI_ID"] = "5325536405093384220"
     marked = links.vip_keyboard(CA, "https://dexscreener.com/solana/pair")
-    buy = [b for row in marked["inline_keyboard"] for b in row if b.get("url", "").startswith("https://phantom.com/")][0]
+    buy = [b for row in marked["inline_keyboard"] for b in row if b.get("url", "").startswith("https://phantom.com/tokens/solana/")][0]
     assert buy["icon_custom_emoji_id"] == "5325536405093384220"
     plain = links.without_button_styles(links.without_button_icons(marked))
     assert "icon_custom_emoji_id" not in json.dumps(plain)

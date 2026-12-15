@@ -1,5 +1,6 @@
 """Public links. The VIP join URL is fixed; nothing else is an invite."""
 import os
+import re
 from urllib.parse import quote
 
 import templates
@@ -8,6 +9,10 @@ VIP_JOIN_URL = "https://t.me/+QFDj5yQOi14zOGI5"
 JOIN_CTA = "Join VIP 👑 https://t.me/+QFDj5yQOi14zOGI5"
 AXIOM_URL_DEFAULT = "https://axiom.trade/@d2op"
 FOMO_URL_DEFAULT = "https://fomo.family/r/d2op"
+AXIOM_REF_CODE = "d2op"
+FOMO_REF_CODE = "d2op"
+_MINT_RE = re.compile(r"[1-9A-HJ-NP-Za-km-z]{32,44}")
+_REF_RE = re.compile(r"[A-Za-z0-9_]{1,32}")
 # Public referral link. Override with PHANTOM_REFERRAL_URL. Not combined with a
 # token page: Phantom's token deeplink does not document a referral parameter.
 PHANTOM_REFERRAL_DEFAULT = "https://phantom.com/r/devtrades09"
@@ -19,11 +24,59 @@ TRIAL_START_URL = f"https://t.me/{TRIAL_BOT_USERNAME}?start=trial"
 
 
 def axiom_url():
+    """Profile referral used in captions, not on the coin buttons."""
     return os.environ.get("AXIOM_REF_LINK", "").strip() or AXIOM_URL_DEFAULT
 
 
 def fomo_url():
+    """Profile referral used in captions, not on the coin buttons."""
     return os.environ.get("FOMO_REF_LINK", "").strip() or FOMO_URL_DEFAULT
+
+
+def _mint(ca):
+    if isinstance(ca, str) and _MINT_RE.fullmatch(ca):
+        return ca
+    return ""
+
+
+def _ref_code(env_name, default):
+    raw = os.environ.get(env_name, "").strip()
+    if raw and _REF_RE.fullmatch(raw):
+        return raw
+    return default
+
+
+def fomo_coin_url(ca):
+    """Token page. Fomo keeps ?ref= and passes that URL to the app."""
+    mint = _mint(ca)
+    if not mint:
+        return ""
+    ref = _ref_code("FOMO_REF_CODE", FOMO_REF_CODE)
+    return f"https://fomo.family/tokens/solana/{mint}?ref={ref}"
+
+
+def axiom_coin_url(ca):
+    """Per-token Axiom path with the ref on the query, not the @profile page."""
+    mint = _mint(ca)
+    if not mint:
+        return ""
+    ref = _ref_code("AXIOM_REF_CODE", AXIOM_REF_CODE)
+    return f"https://axiom.trade/t/{mint}?ref={ref}"
+
+
+def phantom_coin_url(ca):
+    """Phantom token page. A referral query is not part of this link."""
+    mint = _mint(ca)
+    if not mint:
+        return ""
+    return f"https://phantom.com/tokens/solana/{mint}"
+
+
+def pump_coin_url(ca):
+    mint = _mint(ca)
+    if not mint:
+        return ""
+    return f"https://pump.fun/coin/{mint}"
 
 
 def _referral_id_ok(rid):
@@ -135,12 +188,12 @@ def _buy_button(text, url, icon_env):
 
 
 def trade_keyboard(ca, chart_url=None, tweet_url=None, include_share=False):
-    """Fomo, Phantom, then Axiom, each on its own row. Share only when asked."""
+    """Coin links, not profile pages. Share only when asked."""
     rows = []
     buys = (
-        (templates.BTN_FOMO, fomo_url(), "FOMO_ICON_EMOJI_ID"),
-        (templates.BTN_PHANTOM, phantom_url(ca), "PHANTOM_ICON_EMOJI_ID"),
-        (templates.BTN_AXIOM, axiom_url(), "AXIOM_ICON_EMOJI_ID"),
+        (templates.BTN_FOMO, fomo_coin_url(ca), "FOMO_ICON_EMOJI_ID"),
+        (templates.BTN_PHANTOM, phantom_coin_url(ca), "PHANTOM_ICON_EMOJI_ID"),
+        (templates.BTN_AXIOM, axiom_coin_url(ca), "AXIOM_ICON_EMOJI_ID"),
     )
     for text, url, icon_env in buys:
         if url:
@@ -160,26 +213,30 @@ def trade_keyboard(ca, chart_url=None, tweet_url=None, include_share=False):
 
 
 def vip_keyboard(ca, chart_url=None, tweet_url=None):
-    """VIP radar buttons. FOMO, Pump, Axiom, then Chart, Buy, and RugCheck."""
+    """Radar buttons. Each trade button opens this coin, not a profile page."""
     rows = []
     top = []
-    if fomo_url():
-        top.append(_buy_button("FOMO", fomo_url(), "FOMO_ICON_EMOJI_ID"))
-    if ca:
-        top.append(_buy_button("🚀 Pump", f"https://pump.fun/coin/{ca}", ""))
+    fomo = fomo_coin_url(ca)
+    phantom = phantom_coin_url(ca)
+    if fomo:
+        top.append(_buy_button("FOMO", fomo, "FOMO_ICON_EMOJI_ID"))
+    if phantom:
+        top.append(_buy_button("Phantom", phantom, "PHANTOM_ICON_EMOJI_ID"))
     if top:
         rows.append(top)
     mid = []
-    if axiom_url():
-        mid.append(_buy_button("Axiom", axiom_url(), "AXIOM_ICON_EMOJI_ID"))
-    if chart_url:
-        mid.append({"text": templates.BTN_CHART, "url": chart_url})
+    axiom = axiom_coin_url(ca)
+    pump = pump_coin_url(ca)
+    if axiom:
+        mid.append(_buy_button("Axiom", axiom, "AXIOM_ICON_EMOJI_ID"))
+    if pump:
+        mid.append(_buy_button("Buy", pump, ""))
     if mid:
         rows.append(mid)
     low = []
-    if phantom_url(ca):
-        low.append(_buy_button("Buy", phantom_url(ca), "PHANTOM_ICON_EMOJI_ID"))
-    if ca:
+    if isinstance(chart_url, str) and chart_url.startswith("https://"):
+        low.append({"text": templates.BTN_CHART, "url": chart_url})
+    if _mint(ca):
         low.append({"text": templates.BTN_RUG, "url": f"https://rugcheck.xyz/tokens/{ca}"})
     if low:
         rows.append(low)

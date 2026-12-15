@@ -277,8 +277,11 @@ class AlertTests(unittest.TestCase):
         self.assertIn("Elon Musk", card)
         board = alert.coin_keyboard(metrics["ca"], metrics["url"], watch["url"])
         blob = str(board)
-        self.assertIn("https://axiom.trade/@d2op", blob)
-        self.assertIn("https://fomo.family/r/d2op", blob)
+        self.assertIn("https://axiom.trade/t/" + metrics["ca"] + "?ref=d2op", blob)
+        self.assertIn("https://fomo.family/tokens/solana/" + metrics["ca"] + "?ref=d2op", blob)
+        self.assertIn("https://phantom.com/tokens/solana/" + metrics["ca"], blob)
+        self.assertNotIn("axiom.trade/@d2op", blob)
+        self.assertNotIn("fomo.family/r/d2op", blob)
         self.assertIn("https://pump.fun/coin/" + metrics["ca"], blob)
         self.assertIn("Chart", blob)
 

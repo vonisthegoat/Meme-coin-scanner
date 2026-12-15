@@ -39,9 +39,11 @@ GitHub: repo → **Settings** → **Secrets and variables** → **Actions**.
 | Name | What it does |
 | --- | --- |
 | `DRY_RUN` | `1` prints the alert instead of sending it. |
-| `AXIOM_REF_LINK` | Overrides the Axiom button. Default `https://axiom.trade/@d2op`. |
-| `FOMO_REF_LINK` | Overrides the FOMO button. Default `https://fomo.family/r/d2op`. |
-| `PHANTOM_REFERRAL_URL` | Overrides the Phantom button. Default `https://phantom.com/r/devtrades09`. |
+| `AXIOM_REF_CODE` | Referral code on the Axiom **coin** button. Default `d2op`, so the button is `https://axiom.trade/t/{mint}?ref=d2op`. |
+| `FOMO_REF_CODE` | Referral code on the Fomo **coin** button. Default `d2op`, so the button is `https://fomo.family/tokens/solana/{mint}?ref=d2op`. |
+| `AXIOM_REF_LINK` | Caption line only (wins). Default `https://axiom.trade/@d2op`. Not the alert button. |
+| `FOMO_REF_LINK` | Caption line only (wins). Default `https://fomo.family/r/d2op`. Not the alert button. |
+| `PHANTOM_REFERRAL_URL` | Not used on the coin button. Phantom's token page has no referral parameter. |
 | `PHANTOM_REFERRAL_ID` | Used only when the URL above is empty. Becomes `https://phantom.com/r/<id>`. |
 | `PHANTOM_ICON_EMOJI_ID` | Optional custom-emoji id on the Phantom button. Leave empty and the button still works. |
 | `AXIOM_ICON_EMOJI_ID` | Same for Axiom. |
@@ -91,12 +93,14 @@ X runs every time. If three X runs in a row post nothing, the next run checks up
 ## Buttons on a VIP alert
 Each alert is a photo. If DexScreener has a coin logo, that is the picture. If not, it is a banner. Either way, the Phantom, Axiom, and Fomo icons from those apps' own sites sit in a strip along the bottom, in the same order as the first three buttons. The files are in `assets/logos/`.
 
-VIP buttons, in rows:
+VIP buttons open the coin, not a profile page:
 
-1. **FOMO** (`https://fomo.family/r/d2op`) and **🚀 Pump** (`https://pump.fun/coin/{contract}`)
-2. **Axiom** (`https://axiom.trade/@d2op`) and **📊 Chart**
-3. **Buy** (the Phantom referral, `https://phantom.com/r/devtrades09`) and **🛡️ RugCheck**
+1. **FOMO** (`https://fomo.family/tokens/solana/{mint}?ref=d2op`) and **Phantom** (`https://phantom.com/tokens/solana/{mint}`)
+2. **Axiom** (`https://axiom.trade/t/{mint}?ref=d2op`) and **Buy** (`https://pump.fun/coin/{mint}`)
+3. **📊 Chart** and **🛡️ RugCheck**
 4. **↗ Source** only when the coin came from an X post
+
+Fomo keeps `ref=d2op` on the token URL (the page passes that address to the app). Axiom's button uses the per-token path with `?ref=d2op`. Phantom's token page does not accept a referral, so that button is the plain coin link. pump.fun has no referral on the coin URL.
 
 **📤 Share** stays on free-channel posts only (teasers, reveals, and win clips). VIP alerts do not have Share. The long "BUY HERE" labels are still on the free-channel keyboard.
 
@@ -224,7 +228,7 @@ The scan job commits `state.json` and those log files together, on the existing 
 
 Every VIP lane uses `alertcard.build_card`. The photo is the DexScreener image via `sendPhoto` when the caption fits in 1024 characters. Otherwise it is a `sendMessage`. Missing stats are `—`.
 
-Buttons: **FOMO** (`https://fomo.family/r/d2op`), **🚀 Pump** (`https://pump.fun/coin/{ca}`), **Axiom** (`https://axiom.trade/@d2op`), then Chart, Buy (the Phantom referral), and RugCheck. A tweet-triggered alert adds `𝕏 by @handle`, likes / reposts / views when X returned them, and a `fxtwitter.com` link. `link_preview_options` points at that link on the text fallback. Telegram does not expand a link preview inside a photo caption, so the preview shows on the text message when there is no image.
+Buttons: **FOMO** (`https://fomo.family/tokens/solana/{ca}?ref=d2op`), **Phantom** (`https://phantom.com/tokens/solana/{ca}`), **Axiom** (`https://axiom.trade/t/{ca}?ref=d2op`), **Buy** (`https://pump.fun/coin/{ca}`), then Chart and RugCheck. A tweet-triggered alert adds `𝕏 by @handle`, likes / reposts / views when X returned them, and a `fxtwitter.com` link. `link_preview_options` points at that link on the text fallback. Telegram does not expand a link preview inside a photo caption, so the preview shows on the text message when there is no image.
 
 A fake-data render is in `docs/alert-preview.html`. It does not call Telegram.
 

@@ -96,13 +96,22 @@ def build_coin(watch, metrics, info, keyword):
 
 
 def _fallback_rows(ca, chart_url):
+    """Same coin links as links.vip_keyboard, if that module cannot be imported."""
     rows = [
-        [{"text": "🚀 FOMO • BUY HERE", "url": "https://fomo.family/r/d2op", "style": "success"}],
-        [{"text": "⚡ AXIOM • BUY HERE", "url": "https://axiom.trade/@d2op", "style": "success"}],
-        [{"text": "💊 Pump", "url": f"https://pump.fun/coin/{ca}"}],
+        [
+            {"text": "FOMO", "url": f"https://fomo.family/tokens/solana/{ca}?ref=d2op", "style": "success"},
+            {"text": "Phantom", "url": f"https://phantom.com/tokens/solana/{ca}", "style": "success"},
+        ],
+        [
+            {"text": "Axiom", "url": f"https://axiom.trade/t/{ca}?ref=d2op", "style": "success"},
+            {"text": "Buy", "url": f"https://pump.fun/coin/{ca}", "style": "success"},
+        ],
     ]
+    tools = []
     if isinstance(chart_url, str) and chart_url.startswith("https://"):
-        rows.append([{"text": "📊 Chart", "url": chart_url}])
+        tools.append({"text": "📊 Chart", "url": chart_url})
+    tools.append({"text": "🛡️ RugCheck", "url": f"https://rugcheck.xyz/tokens/{ca}"})
+    rows.append(tools)
     return rows
 
 
