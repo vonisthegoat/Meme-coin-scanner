@@ -81,8 +81,13 @@ PREFAIL_CACHE_MIN = 10       # ...or coins that failed the cheap pre-filter
 ALERTED_KEEP_DAYS = 14
 RUN_BUDGET_SECONDS = 170     # stop optional work after this, inside the 3-minute scan cap
 HTTP_TIMEOUT = 15            # no single HTTP call waits longer than this
-X_LOOKBACK_MINUTES = 60      # recent-search window (was 15). Repeats are skipped by the blocked/soft caches.
-X_MAX_RESULTS = 100          # posts per search (was 25)
+# Recent search only goes back 7 days. Full-archive search is a different endpoint.
+# start_time sits 10 minutes inside that cap so the server accepts it.
+X_RECENT_SEARCH_DAYS = 7
+X_LOOKBACK_MARGIN_MINUTES = 10
+X_SLICE_MINUTES = 60         # one older hour per scan, rotating through the window
+X_PAGES_PER_RUN = 2          # newest page + that hour. A scan does not walk the whole week.
+X_MAX_RESULTS = 100          # recent search allows at most 100 posts per request
 # Tweeted coins that have NOT run yet get relaxed momentum gates. Every holder,
 # insider, bundle, authority, LP and RugCheck block still runs unchanged.
 TWEET_LIMITS = dict(
@@ -91,14 +96,12 @@ TWEET_LIMITS = dict(
     h1_max=100.0, h6_max=250.0, h24_max=400.0,   # "has not run yet" gate
 )
 TWEET_MIN_UNIQUE_BUYERS_H1 = 20
-# Views gate for the tweet lane only. Holder, insider, bundle, authority, LP and
-# RugCheck blocks still run, and TWEET_LIMITS still rejects a coin that already ran.
-# The newest tweet's age picks the bar. Views are summed across every post that names the coin.
-TWEET_VIEWS_MIN = 5_000             # impressions once the newest tweet is 60+ min old
-TWEET_VIEWS_MIN_FRESH = 1_500       # impressions while the newest tweet is 10 min old or less
-TWEET_VIEW_FRESH_MINUTES = 10
-TWEET_VIEW_FULL_MINUTES = 60
-TWEET_ENGAGE_MIN = 25               # likes + reposts when no post includes a view count (full bar)
+# Views gate for the tweet lane only. Tweet age does not change it: a post from
+# any time in the 7-day window needs the same bar. Holder, insider, bundle,
+# authority, LP and RugCheck blocks still run, and TWEET_LIMITS still rejects a coin that already ran.
+# Views are summed across every post that names the coin.
+TWEET_VIEWS_MIN = 5_000             # summed impressions
+TWEET_ENGAGE_MIN = 25               # likes + reposts when no post includes a view count
 TWEET_BIG_FOLLOWERS = 50_000        # followers that skip the views gate
 TWEET_VERIFIED_FOLLOWERS = 20_000   # verified authors skip the views gate at this follower count
 TWEET_BIG_FRESH_MINUTES = 30        # big-account skip only while that post is under 30 min
@@ -454,20 +457,14 @@ def tweet_age_minutes(tweet, now=None):
     return max(0.0, (now - dt).total_seconds() / 60.0)
 
 
-def tweet_views_required(age_min):
-    """Impressions the coin must have. Unknown age uses the full bar so a missing clock is not a free pass."""
-    if age_min is None or age_min >= TWEET_VIEW_FULL_MINUTES:
-        return float(TWEET_VIEWS_MIN)
-    if age_min <= TWEET_VIEW_FRESH_MINUTES:
-        return float(TWEET_VIEWS_MIN_FRESH)
-    span = TWEET_VIEW_FULL_MINUTES - TWEET_VIEW_FRESH_MINUTES
-    frac = (age_min - TWEET_VIEW_FRESH_MINUTES) / span
-    return TWEET_VIEWS_MIN_FRESH + (TWEET_VIEWS_MIN - TWEET_VIEWS_MIN_FRESH) * frac
+def tweet_views_required(_age_min=None):
+    """Impressions the coin must have. Tweet age does not lower or raise this bar."""
+    return float(TWEET_VIEWS_MIN)
 
 
-def tweet_engage_required(age_min):
-    """Likes + reposts when no post has a view count. Same age curve as views, 25 at the full bar."""
-    return TWEET_ENGAGE_MIN * tweet_views_required(age_min) / TWEET_VIEWS_MIN
+def tweet_engage_required(_age_min=None):
+    """Likes + reposts when no post has a view count. Tweet age does not change this bar."""
+    return float(TWEET_ENGAGE_MIN)
 
 
 def _tweet_record(tweet, users):
@@ -497,11 +494,9 @@ def tweet_traction_ok(records):
     """Views gate. A fresh post from a big account passes even when views and likes are still low."""
     if any(r["big_fresh"] for r in records):
         return True
-    ages = [r["age"] for r in records if r["age"] is not None]
-    newest = min(ages) if ages else None
     views = [r["views"] for r in records if r["views"] is not None]
     if views:
-        return sum(views) >= tweet_views_required(newest)
+        return sum(views) >= tweet_views_required()
     engage = 0.0
     saw = False
     for r in records:
@@ -513,16 +508,22 @@ def tweet_traction_ok(records):
             saw = True
     if not saw:
         return False
-    return engage >= tweet_engage_required(newest)
+    return engage >= tweet_engage_required()
 
 
 def mints_from_tweets(tweets, users=None):
     """Fill X_HITS with posts that clear the traction gate. Returns mints in first-seen order."""
     grouped = {}
     order = []
+    seen_ids = set()
     for tweet in tweets or []:
         if not isinstance(tweet, dict):
             continue
+        tid = str(tweet.get("id") or "")
+        if tid:
+            if tid in seen_ids:
+                continue
+            seen_ids.add(tid)
         rec = _tweet_record(tweet, users)
         for ca in rec["cas"]:
             bucket = grouped.get(ca)
@@ -633,8 +634,80 @@ def x_credentials():
     return "", "missing"
 
 
-def x_hook(_sources):
-    """Search recent X posts and return Solana mints mentioned in them."""
+def x_window(now=None):
+    """Oldest and newest timestamps recent search will accept. end is 30s before now."""
+    now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    end_cap = now - timedelta(seconds=30)
+    start = end_cap - timedelta(days=X_RECENT_SEARCH_DAYS) + timedelta(minutes=X_LOOKBACK_MARGIN_MINUTES)
+    return start, end_cap
+
+
+def x_slices(now=None):
+    """Hour-long slices covering the recent-search window, oldest first."""
+    start, end_cap = x_window(now)
+    step = timedelta(minutes=X_SLICE_MINUTES)
+    slices = []
+    cursor = start
+    while cursor < end_cap:
+        nxt = min(cursor + step, end_cap)
+        if nxt > cursor:
+            slices.append((cursor, nxt))
+        cursor = nxt
+    return slices
+
+
+def x_backfill_slice(state, now=None):
+    """Next older hour to read. The index is saved on state and wraps after the window."""
+    slices = x_slices(now)
+    if not slices or not isinstance(state, dict):
+        return None
+    try:
+        idx = int(state.get("x_slice") or 0)
+    except (TypeError, ValueError):
+        idx = 0
+    idx = idx % len(slices)
+    chosen = slices[idx]
+    state["x_slice"] = (idx + 1) % len(slices)
+    return chosen
+
+
+def _x_stamp(dt):
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def x_search_params(start, end=None):
+    """One recent-search page. end is omitted for the newest page. No pagination token here."""
+    params = {
+        "query": _X_QUERY,
+        "max_results": X_MAX_RESULTS,
+        "start_time": _x_stamp(start),
+        "tweet.fields": "created_at,entities,public_metrics,author_id",
+        "expansions": "author_id",
+        "user.fields": "username,public_metrics,verified,verified_type",
+    }
+    if end is not None:
+        params["end_time"] = _x_stamp(end)
+    return params
+
+
+def _x_user_map(data):
+    users = {}
+    for user in (data.get("includes") or {}).get("users") or []:
+        if isinstance(user, dict) and user.get("id"):
+            users[str(user["id"])] = user
+    return users
+
+
+def x_hook(_sources, state=None):
+    """Search recent X posts and return Solana mints mentioned in them.
+
+    Two requests at most: the newest page in the 7-day window, then one older hour.
+    Later scans walk the rest of the window. Alerted coins are skipped by the caller.
+    """
     token, err = x_credentials()
     if not token:
         if err == "missing":
@@ -644,18 +717,12 @@ def x_hook(_sources):
             log("X scan: could not exchange the API key for a bearer token:", err)
             actions_warning("X scan failed to get a bearer token from X_API_KEY")
         return []
-    start = (datetime.now(timezone.utc) - timedelta(minutes=X_LOOKBACK_MINUTES)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now = datetime.now(timezone.utc)
+    start, _end_cap = x_window(now)
     data, err = x_get(
         "https://api.x.com/2/tweets/search/recent",
         token,
-        {
-            "query": _X_QUERY,
-            "max_results": X_MAX_RESULTS,
-            "start_time": start,
-            "tweet.fields": "created_at,entities,public_metrics,author_id",
-            "expansions": "author_id",
-            "user.fields": "username,public_metrics,verified,verified_type",
-        },
+        x_search_params(start),
     )
     if not isinstance(data, dict):
         log("X search failed:", err)
@@ -663,15 +730,25 @@ def x_hook(_sources):
             log("Recent search needs an X app whose plan includes search. A write-only free app cannot read posts.")
         actions_warning("X search failed")
         return []
-    tweets = data.get("data") or []
-    if not isinstance(tweets, list):
-        tweets = []
-    users = {}
-    for user in (data.get("includes") or {}).get("users") or []:
-        if isinstance(user, dict) and user.get("id"):
-            users[str(user["id"])] = user
+    tweets = [t for t in (data.get("data") or []) if isinstance(t, dict)]
+    users = _x_user_map(data)
+    pages = 1
+    if isinstance(state, dict) and X_PAGES_PER_RUN >= 2 and not over_budget():
+        window = x_backfill_slice(state, now)
+        if window:
+            data2, err2 = x_get(
+                "https://api.x.com/2/tweets/search/recent",
+                token,
+                x_search_params(window[0], window[1]),
+            )
+            if isinstance(data2, dict):
+                tweets.extend(t for t in (data2.get("data") or []) if isinstance(t, dict))
+                users.update(_x_user_map(data2))
+                pages = 2
+            else:
+                log("X backfill failed:", err2)
     mints = mints_from_tweets(tweets, users)
-    log(f"X search: {len(tweets)} posts, {len(mints)} contract addresses")
+    log(f"X search: {len(tweets)} posts, {pages} pages, {len(mints)} contract addresses, lookback {X_RECENT_SEARCH_DAYS}d")
     return mints
 
 
@@ -1035,7 +1112,7 @@ def pull_candidates(state):
 
     # X is unchanged: with no key this returns nothing and the fresh feeds above still run.
     try:
-        sources["x_hook"] = x_hook(sources)
+        sources["x_hook"] = x_hook(sources, state)
     except Exception as e:
         log("X scan error:", type(e).__name__)
         sources["x_hook"] = []
@@ -2453,6 +2530,9 @@ def main():
     posted = 0
     for m, info, _ in passed[:MAX_POSTS]:
         try:
+            if m["ca"] in (state.get("alerted") or {}):
+                log(f"skip {m.get('sym')}: already alerted")
+                continue
             if m["ca"] in X_HITS:
                 m["source"] = "x"
             elif not m.get("source"):

@@ -75,14 +75,12 @@ def _age(minutes):
 
 def test_tweet_traction():
     """Views gate only. Hasn't-run-yet and the holder/RugCheck ceilings stay put."""
-    assert scanner.tweet_views_required(5) == 1_500
-    assert scanner.tweet_views_required(10) == 1_500
-    assert scanner.tweet_views_required(35) == 3_250
-    assert scanner.tweet_views_required(60) == 5_000
-    assert scanner.tweet_views_required(None) == 5_000
-    assert scanner.tweet_engage_required(5) == 7.5
-    assert scanner.tweet_engage_required(35) == 16.25
-    assert scanner.tweet_engage_required(60) == 25
+    assert scanner.X_RECENT_SEARCH_DAYS == 7
+    assert scanner.X_PAGES_PER_RUN == 2
+    assert scanner.ALERTED_KEEP_DAYS >= scanner.X_RECENT_SEARCH_DAYS
+    for age in (5, 60, 3 * 24 * 60, None):
+        assert scanner.tweet_views_required(age) == 5_000
+        assert scanner.tweet_engage_required(age) == 25
     assert scanner.TWEET_BIG_FOLLOWERS == 50_000
     assert scanner.TWEET_VERIFIED_FOLLOWERS == 20_000
     assert scanner.TWEET_BIG_FRESH_MINUTES == 30
@@ -127,29 +125,35 @@ def test_tweet_traction():
             assert CA not in scanner.X_HITS
         return scanner.X_META.get(CA) or {}
 
-    # under 10 min: 1,500 views. At 60 min: 5,000. Missing views use likes+reposts on the same curve.
-    check([_tweet(1, CA, public_metrics={"impression_count": 1_499}, created_timestamp=_age(5))], keep=False)
-    check([_tweet(1, CA, public_metrics={"impression_count": 1_500}, created_timestamp=_age(5))])
-    check([_tweet(1, CA, public_metrics={"impression_count": 4_999}, created_timestamp=_age(70))], keep=False)
-    check([_tweet(1, CA, public_metrics={"impression_count": 5_000}, created_timestamp=_age(70))])
-    check([_tweet(1, CA, public_metrics={"impression_count": 1_500})], keep=False)  # no clock, full bar
-    check([_tweet(1, CA, public_metrics={"like_count": 7}, created_timestamp=_age(5))], keep=False)
-    check([_tweet(1, CA, public_metrics={"like_count": 4, "retweet_count": 4}, created_timestamp=_age(5))])
-    check([_tweet(1, CA, public_metrics={"like_count": 24}, created_timestamp=_age(70))], keep=False)
-    check([_tweet(1, CA, public_metrics={"like_count": 20, "retweet_count": 5}, created_timestamp=_age(70))])
-    check([_tweet(1, CA, created_timestamp=_age(5))], keep=False)
+    # Tweet age does not change the bar: 5,000 summed views, or 25 likes+reposts when views are absent.
+    old = 3 * 24 * 60
+    check([_tweet(1, CA, public_metrics={"impression_count": 1_500}, created_timestamp=_age(5))], keep=False)
+    check([_tweet(1, CA, public_metrics={"impression_count": 5_000}, created_timestamp=_age(5))])
+    check([_tweet(1, CA, public_metrics={"impression_count": 4_999}, created_timestamp=_age(old))], keep=False)
+    check([_tweet(1, CA, public_metrics={"impression_count": 5_000}, created_timestamp=_age(old))])
+    check([_tweet(1, CA, public_metrics={"impression_count": 1_500})], keep=False)
+    check([_tweet(1, CA, public_metrics={"like_count": 24}, created_timestamp=_age(5))], keep=False)
+    check([_tweet(1, CA, public_metrics={"like_count": 20, "retweet_count": 5}, created_timestamp=_age(5))])
+    check([_tweet(1, CA, public_metrics={"like_count": 24}, created_timestamp=_age(old))], keep=False)
+    check([_tweet(1, CA, public_metrics={"like_count": 25}, created_timestamp=_age(old))])
+    check([_tweet(1, CA, created_timestamp=_age(old))], keep=False)
     # a view count of zero is present, so likes do not fill in for it
-    check([_tweet(1, CA, public_metrics={"impression_count": 0, "like_count": 100}, created_timestamp=_age(5))], keep=False)
+    check([_tweet(1, CA, public_metrics={"impression_count": 0, "like_count": 100}, created_timestamp=_age(old))], keep=False)
+    # the same post counted twice must not double its views
+    check([
+        _tweet(5, CA, public_metrics={"impression_count": 3_000}, created_timestamp=_age(old)),
+        _tweet(5, CA, public_metrics={"impression_count": 3_000}, created_timestamp=_age(old)),
+    ], keep=False)
 
     meta = check([
-        _tweet(11, CA, public_metrics={"impression_count": 700}, created_timestamp=_age(5)),
-        _tweet(22, CA, public_metrics={"impression_count": 900}, created_timestamp=_age(70)),
+        _tweet(11, CA, public_metrics={"impression_count": 2_000}, created_timestamp=_age(old)),
+        _tweet(22, CA, public_metrics={"impression_count": 3_000}, created_timestamp=_age(5)),
     ])
-    assert meta["views"] == 1_600
+    assert meta["views"] == 5_000
     assert scanner.X_HITS[CA].endswith("/22")  # higher view count wins the link when neither is a big fresh post
     check([
-        _tweet(11, CA, public_metrics={"impression_count": 800}, created_timestamp=_age(70)),
-        _tweet(22, CA, public_metrics={"impression_count": 800}, created_timestamp=_age(70)),
+        _tweet(11, CA, public_metrics={"impression_count": 2_000}, created_timestamp=_age(old)),
+        _tweet(22, CA, public_metrics={"impression_count": 2_000}, created_timestamp=_age(old)),
     ], keep=False)
 
     small = {"user1": {"username": "small", "public_metrics": {"followers_count": 49_999}}}
@@ -175,13 +179,13 @@ def test_tweet_traction():
     fx = {
         "id": "77",
         "text": f"CA: {CA}",
-        "views": 1_500,
+        "views": 5_000,
         "likes": 1,
-        "created_timestamp": _age(4),
+        "created_timestamp": _age(3 * 24 * 60),
         "author": {"screen_name": "fxuser", "followers": 12},
     }
     meta = check([fx])
-    assert meta["handle"] == "fxuser" and meta["views"] == 1_500
+    assert meta["handle"] == "fxuser" and meta["views"] == 5_000
     fx_big = {
         "id": "78",
         "text": f"CA: {CA}",
@@ -203,6 +207,77 @@ def test_tweet_traction():
         {"user9": "alpha"},
     )
     assert named["handle"] == "alpha"
+
+    # already posted (within the 7-day search) and recently checked coins are not candidates again
+    now = time.time()
+    posted = {"alerted": {CA: {"ts": now - 6 * 86400, "sym": "OLD"}}, "checked": {}}
+    assert scanner._seen_ca(posted, CA)
+    kept = scanner._recent(posted["alerted"], scanner.ALERTED_KEEP_DAYS * 86400, now)
+    assert CA in kept
+    gone = scanner._recent({CA2: {"ts": now - 15 * 86400, "sym": "GONE"}}, scanner.ALERTED_KEEP_DAYS * 86400, now)
+    assert CA2 not in gone
+    fresh_fail = {"alerted": {}, "checked": {CA: {"ts": now, "kind": "prefail", "why": "liq"}}}
+    assert scanner._seen_ca(fresh_fail, CA)
+    expired = {"alerted": {}, "checked": {CA: {"ts": now - 11 * 60, "kind": "prefail", "why": "liq"}}}
+    assert not scanner._seen_ca(expired, CA)
+
+
+def test_x_lookback_pages():
+    """7-day window, two requests per scan, oldest hour first, then the next hour."""
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 15, 17, 0, tzinfo=timezone.utc)
+    start, end_cap = scanner.x_window(now)
+    assert end_cap == now - timedelta(seconds=30)
+    assert start == end_cap - timedelta(days=7) + timedelta(minutes=scanner.X_LOOKBACK_MARGIN_MINUTES)
+    assert now - start < timedelta(days=7)
+    slices = scanner.x_slices(now)
+    assert slices[0][0] == start and slices[-1][1] == end_cap
+    assert all(b > a and b - a <= timedelta(minutes=scanner.X_SLICE_MINUTES) for a, b in slices)
+    state = {}
+    assert scanner.x_backfill_slice(state, now) == slices[0]
+    assert scanner.x_backfill_slice(state, now) == slices[1]
+    assert state["x_slice"] == 2
+
+    calls = []
+
+    def fake_get(url, token, params):
+        calls.append((url, params))
+        return {
+            "data": [{
+                "id": "501",
+                "text": f"CA: {CA}",
+                "public_metrics": {"impression_count": 5000},
+            }],
+            "includes": {"users": []},
+            "meta": {"result_count": 1},
+        }, None
+
+    orig_get, orig_cred, orig_t0 = scanner.x_get, scanner.x_credentials, scanner.T0
+    scanner.x_get = fake_get
+    scanner.x_credentials = lambda: ("test-token", "")
+    scanner.T0 = time.time()
+    scanner.X_HITS.clear()
+    scanner.X_META.clear()
+    try:
+        scan_state = {}
+        assert scanner.x_hook({}, scan_state) == [CA]
+        assert scanner.x_hook({}, scan_state) == [CA]
+    finally:
+        scanner.x_get = orig_get
+        scanner.x_credentials = orig_cred
+        scanner.T0 = orig_t0
+    assert len(calls) == 4
+    assert all(c[0].endswith("/2/tweets/search/recent") for c in calls)
+    assert all(c[1]["max_results"] == 100 and "next_token" not in c[1] for c in calls)
+    assert "end_time" not in calls[0][1] and "end_time" not in calls[2][1]
+    assert calls[1][1]["start_time"] == calls[0][1]["start_time"]
+    first_end = datetime.strptime(calls[1][1]["end_time"], "%Y-%m-%dT%H:%M:%SZ")
+    first_start = datetime.strptime(calls[1][1]["start_time"], "%Y-%m-%dT%H:%M:%SZ")
+    second_start = datetime.strptime(calls[3][1]["start_time"], "%Y-%m-%dT%H:%M:%SZ")
+    assert first_end - first_start == timedelta(minutes=60)
+    assert second_start - first_start == timedelta(minutes=60)
+    assert scan_state["x_slice"] == 2
 
 
 def _buy(text, url):
@@ -799,6 +874,7 @@ if __name__ == "__main__":
     test_extract_cas()
     test_mints_from_tweets()
     test_tweet_traction()
+    test_x_lookback_pages()
     test_keyboard_layout()
     test_alert_text_and_photo_payload()
     test_x_and_heartbeat_stay_quiet_without_config()
