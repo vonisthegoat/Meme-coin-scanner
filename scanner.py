@@ -81,7 +81,16 @@ PREFAIL_CACHE_MIN = 10       # ...or coins that failed the cheap pre-filter
 ALERTED_KEEP_DAYS = 14
 RUN_BUDGET_SECONDS = 170     # stop optional work after this, inside the 3-minute scan cap
 HTTP_TIMEOUT = 15            # no single HTTP call waits longer than this
-X_LOOKBACK_MINUTES = 15      # recent-search window, overlaps a late 5-minute cron
+X_LOOKBACK_MINUTES = 60      # recent-search window (was 15). Repeats are skipped by the blocked/soft caches.
+X_MAX_RESULTS = 100          # posts per search (was 25)
+# Tweeted coins that have NOT run yet get relaxed momentum gates. Every holder,
+# insider, bundle, authority, LP and RugCheck block still runs unchanged.
+TWEET_LIMITS = dict(
+    mc_min=8_000, mc_max=1_500_000, liq_min=7_000, liq_pct=0.10, age_min=3, age_max=0,
+    vol_liq_ratio=0.15, min_sells=3, h1_min=-10.0, buy_sell=1.0, m5_spike=50.0, drop_max=30.0,
+    h1_max=100.0, h6_max=250.0, h24_max=400.0,   # "has not run yet" gate
+)
+TWEET_MIN_UNIQUE_BUYERS_H1 = 20
 # =================================================================================
 
 # ======== DexScreener fallback (separate from the X scan above) ========
@@ -299,7 +308,8 @@ def recently_checked(state, ca):
 # ------------------------------------------------------------------ X / Twitter
 _CA_RE = re.compile(r"(?<![1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{32,44}(?![1-9A-HJ-NP-Za-km-z])")
 _PUMP_RE = re.compile(r"pump\.fun/(?:coin/)?([1-9A-HJ-NP-Za-km-z]{32,44})", re.I)
-_X_QUERY = '("pump.fun" OR "dexscreener.com/solana" OR "CA:") -is:retweet'
+_X_QUERY = ('("pump.fun" OR "dexscreener.com/solana" OR "CA:" OR "CA :" OR "contract:" OR "solscan.io/token" '
+            'OR "photon-sol.tinyastro.io" OR "axiom.trade" OR "gmgn.ai/sol" OR "bullx.io" OR "birdeye.so" OR "pumpfun") -is:retweet')
 
 
 def actions_warning(msg):
@@ -456,7 +466,7 @@ def x_hook(_sources):
         token,
         {
             "query": _X_QUERY,
-            "max_results": 25,
+            "max_results": X_MAX_RESULTS,
             "start_time": start,
             "tweet.fields": "created_at,entities,public_metrics,author_id",
             "expansions": "author_id",
@@ -749,8 +759,9 @@ def unique_buyer_reason(ca):
         return None
     buyers = num(meta.get("buyers"))
     buys = num(meta.get("buys"))
-    if buyers < MIN_UNIQUE_BUYERS_H1:
-        return f"unique buyers {buyers:.0f}/h < {MIN_UNIQUE_BUYERS_H1}"
+    min_buyers = TWEET_MIN_UNIQUE_BUYERS_H1 if ca in X_HITS else MIN_UNIQUE_BUYERS_H1
+    if buyers < min_buyers:
+        return f"unique buyers {buyers:.0f}/h < {min_buyers}"
     if buys / buyers > MAX_BUYS_PER_BUYER:
         return f"{buys / buyers:.1f} buys per unique buyer > {MAX_BUYS_PER_BUYER}"
     return None
@@ -932,6 +943,7 @@ def prefilter(ca, p, limits=None):
     age_min = (now_ms - created) / 60000 if created else None
     pc = p.get("priceChange") or {}
     m5, h1 = num(pc.get("m5")), num(pc.get("h1"))
+    h6, h24 = num(pc.get("h6")), num(pc.get("h24"))
     tx = p.get("txns") or {}
     b1, s1 = num((tx.get("h1") or {}).get("buys")), num((tx.get("h1") or {}).get("sells"))
     b5, s5 = num((tx.get("m5") or {}).get("buys")), num((tx.get("m5") or {}).get("sells"))
@@ -999,6 +1011,10 @@ def prefilter(ca, p, limits=None):
         return False, f"dropped {m5:.0f}% in 5m", m
     if m5 >= m5_spike:
         return False, f"5m spike {m5:+.0f}%", m
+    for key, val in (("h1_max", h1), ("h6_max", h6), ("h24_max", h24)):
+        cap = _lim(limits, key, None)
+        if cap is not None and val > cap:
+            return False, f"already ran ({key[:-4]} {val:+.0f}% > {cap:.0f}%)", m
     return True, "ok", m
 
 
@@ -2146,7 +2162,7 @@ def main():
                 reasons["no DexScreener pair"] = reasons.get("no DexScreener pair", 0) + 1
                 state["checked"][ca] = {"ts": now, "kind": "prefail", "why": "no pair"}
                 continue
-            ok, why, m = prefilter(ca, p)
+            ok, why, m = prefilter(ca, p, TWEET_LIMITS if ca in X_HITS else None)
             hit = X_HITS.get(ca)
             meta = X_META.get(ca) or {}
             if hit:

@@ -312,6 +312,14 @@ def test_early_gates_and_fresh_flags():
     ok, why, _m = scanner.prefilter(CA, thin)
     assert not ok and "liquidity" in why
 
+    # tweeted coin that has not run: relaxed gates pass; one that already ran is rejected
+    soft = _pair(marketCap=30_000, liquidity={"usd": 8_000}, volume={"h1": 2_000})
+    ok, why, _m = scanner.prefilter(CA, soft, scanner.TWEET_LIMITS)
+    assert ok or "liq" not in why, why
+    ran = _pair(priceChange={"m5": 5, "h1": 20, "h6": 900, "h24": 900})
+    ok, why, _m = scanner.prefilter(CA, ran, scanner.TWEET_LIMITS)
+    assert not ok and "already ran" in why, why
+    scanner.X_HITS.clear()
     scanner.FRESH_META.clear()
     assert scanner.unique_buyer_reason(CA) is None
     scanner.FRESH_META[CA] = {"buyers": 40, "buys": 80}
