@@ -375,10 +375,9 @@ def refresh(store, live, caps):
                 if not report:
                     log(f"BLOCKED {ca[:8]}: RugCheck unavailable ({rerr})")
                     continue
-                accounts, supply_ui, host = safety.largest_accounts(ca, log=log)
-                ok, reason, info = safety.evaluate(report, accounts, supply_ui)
-                if host:
-                    log(f"largest accounts {ca[:6]} via {host}")
+                ok, reason, info = safety.evaluate(report, ca)
+                if info.get("holders_source"):
+                    log(f"holders {ca[:6]} via {info.get('holders_source')}")
                 if not ok:
                     log(f"BLOCKED {ca[:8]}: {reason}")
                     if _hard_reject(reason):

@@ -2,6 +2,7 @@
 import html
 import json
 import os
+import sys
 import time
 
 import requests
@@ -11,7 +12,6 @@ from net import SESSION, redact
 CRYPTO_TAG = "🚨 ELON/TRUMP CRYPTO POST"
 COIN_TAG = "🗣️ ELON/TRUMP POST PLAY — small size, high risk"
 DEFAULT_CHAT = "-1006049348166"
-NFA = "Not financial advice, DYOR."
 
 
 def chat_id():
@@ -33,26 +33,6 @@ def safe_href(url):
     if not url.startswith("https://") or any(c in url for c in ' "<>'):
         return ""
     return html.escape(url, quote=True)
-
-
-def fmt_money(value):
-    if not isinstance(value, (int, float)):
-        return "unknown"
-    if value < 1000:
-        return f"${value:,.0f}"
-    if value < 1_000_000:
-        return f"${value / 1000:,.0f}K"
-    return f"${value / 1e6:,.2f}M"
-
-
-def fmt_age(mins):
-    if not isinstance(mins, (int, float)):
-        return "unknown"
-    if mins < 120:
-        return f"{mins:.0f} min"
-    if mins < 2880:
-        return f"{mins / 60:.1f} hours"
-    return f"{mins / 1440:.1f} days"
 
 
 def _short(text, limit=160):
@@ -88,75 +68,31 @@ def build_crypto(watch, limit=4000):
     return header + body + tail
 
 
-def safety_mark(info):
-    """✅ when the measured numbers sit comfortably under the hard caps, else ⚠️."""
-    info = info or {}
-
-    def hot(key, ceiling):
-        val = info.get(key)
-        return isinstance(val, (int, float)) and val > ceiling
-
-    warn = (
-        hot("top_wallet", 3) or hot("top10", 15) or hot("creator_pct", 2)
-        or hot("insiders", 5) or hot("rpc_top", 3) or hot("rpc_top10", 15)
-    )
-    bundle = str(info.get("bundle") or "")
-    if "bundle (" in bundle:
-        warn = True
-    return "⚠️" if warn else "✅"
-
-
-def safety_lines(info):
-    info = info or {}
-    bundle = info.get("bundle") or "unknown"
-    lp = info.get("lp") or "unknown"
-    if info.get("mint_off") and info.get("freeze_off"):
-        auth = "Mint/freeze: off"
-    else:
-        auth = "Mint/freeze: ON"
-    score = info.get("score")
-    rug = f"RugCheck: {score:g}" if isinstance(score, (int, float)) else "RugCheck: unknown"
-    return [
-        f"Dev: {info.get('creator_pct', 0):.1f}%",
-        f"Insiders: {info.get('insiders', 0):.1f}%",
-        f"Bundle: {esc(bundle)}",
-        f"Biggest wallet: {info.get('top_wallet', 0):.1f}%",
-        f"Top 10: {info.get('top10', 0):.1f}%",
-        f"RPC largest: {info.get('rpc_top', 0):.1f}%",
-        f"RPC top 10: {info.get('rpc_top10', 0):.1f}%",
-        auth,
-        f"LP: {esc(lp)}",
-        rug,
-    ]
-
-
 def build_coin(watch, metrics, info, keyword):
-    mark = safety_mark(info)
-    sym = esc(str(metrics.get("sym") or "?").lstrip("$"))
-    buys = (
-        f"Buys: 5m {metrics.get('m5_buys')}&gt;{metrics.get('m5_sells')}"
-        f" · 1h {metrics.get('h1_buys')}&gt;{metrics.get('h1_sells')}"
+    """Same radar card as the other lanes, tagged as an Elon/Trump play."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    import alertcard
+    card = dict(metrics or {})
+    card["chain"] = "solana"
+    url = watch.get("url") or ""
+    if "x.com/" in url or "twitter.com/" in url:
+        card["tweet_url"] = url
+        card["tweet_handle"] = "elonmusk"
+    who = watch.get("who") or ""
+    quote = _short(watch.get("text"))
+    reason = f"{who}: {quote}. Matched {keyword}."
+    if url and "tweet_url" not in card:
+        reason = f"{reason} {url}"
+    text, _preview = alertcard.build_card(
+        card,
+        info,
+        lane_tag=COIN_TAG,
+        entry_reason=reason,
+        caps={"dev": 5, "insider": 10, "top10": 25, "single": 5},
     )
-    lines = [
-        f"<b>{COIN_TAG}</b>",
-        "",
-        f"<b>{esc(watch.get('who'))}</b>: {esc(_short(watch.get('text')))}",
-        _link_line(watch.get("url")),
-        "",
-        f"🪙 <b>{esc(metrics.get('name'))}</b> (${sym})",
-        "CA (tap to copy)",
-        f"<code>{esc(metrics.get('ca'))}</code>",
-        "",
-        f"Matched keyword: {esc(keyword)}",
-        f"MC: {fmt_money(metrics.get('mc'))} | Liquidity: {fmt_money(metrics.get('liq'))} | Age: {fmt_age(metrics.get('age_min'))}",
-        buys,
-        "",
-        f"🛡️ <b>Safety</b> {mark}",
-        *safety_lines(info),
-        "",
-        NFA,
-    ]
-    return "\n".join(line for line in lines if line is not None)
+    return text
 
 
 def _fallback_rows(ca, chart_url):

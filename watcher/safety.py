@@ -1,19 +1,13 @@
 """Hard safety blocks.
 
-Numeric ceilings for this watcher (stricter wallet cap, looser dev cap than
-scanner.py): one non-pool wallet 5%, top 10 25%, dev 5%, insiders 10%.
-Bundle math, danger flags, and the LP lock rule are the scanner's hard blocks,
-copied here so a parallel edit to scanner.py cannot change them under us.
-Missing RugCheck or getTokenLargestAccounts data rejects the coin.
+Holder caps and getTokenLargestAccounts live in holders.py (5% / 25% / 5% / 10%).
+RugCheck supplies the holder list. When that list is empty, holders.rpc_pcts
+calls getTokenLargestAccounts. Missing numbers are a reject.
+Bundle math, danger flags, and the LP lock rule match the scanner.
 """
-from urllib.parse import urlparse
+import os
+import sys
 
-from net import post_json
-
-TOP_WALLET_MAX = 5.0
-TOP10_MAX = 25.0
-DEV_MAX = 5.0
-INSIDER_MAX = 10.0
 LP_MIN_LOCKED = 90.0
 BUNDLE_TOP_N = 19
 SAME_BALANCE_COUNT = 6
@@ -22,15 +16,6 @@ DIST_BUNDLE_COUNT = 12
 DIST_BUNDLE_MAX_RATIO = 2.0
 DIST_BUNDLE_EACH_UNDER = 1.0
 
-# Official public RPC answers getTokenLargestAccounts with a permanent 429.
-# MagicBlock is the keyless host that still serves it; the others are fallbacks.
-RPCS = (
-    "https://rpc.magicblock.app/mainnet",
-    "https://solana.leorpc.com/?api_key=FREE",
-    "https://api.mainnet.solana.com",
-    "https://api.mainnet-beta.solana.com",
-    "https://solana.api.pocket.network",
-)
 RUG_URL = "https://api.rugcheck.xyz/v1/tokens/{mint}/report"
 
 
@@ -113,19 +98,6 @@ def _supply_raw(report):
     return num(tok.get("supply"), 0)
 
 
-def _holder_pcts(report, pools):
-    holders = []
-    for h in report.get("topHolders") or []:
-        if not isinstance(h, dict):
-            continue
-        if h.get("address") in pools or h.get("owner") in pools:
-            continue
-        if h.get("pct") is None:
-            continue
-        holders.append(h)
-    return holders, [num(h.get("pct")) for h in holders]
-
-
 def _creator_pct(report, holders, supply):
     creator = report.get("creator")
     creator_pct = 0.0
@@ -179,81 +151,63 @@ def _lp_problem(report):
     return None, ("; ".join(bits) if bits else None)
 
 
-def _account_ui(row):
-    if not isinstance(row, dict):
-        return None
-    if row.get("uiAmount") is not None:
-        return num(row.get("uiAmount"))
-    amount = row.get("amount")
-    decimals = row.get("decimals")
-    if amount is None or decimals is None:
-        return None
-    try:
-        return int(amount) / (10 ** int(decimals))
-    except (TypeError, ValueError, OverflowError):
-        return None
+def _holders():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    import holders
+    return holders
 
 
-def rpc_pcts(accounts, supply_ui, pools):
-    """Percent of supply for non-pool token accounts from getTokenLargestAccounts."""
-    if not accounts or not supply_ui or supply_ui <= 0:
-        return None
-    pcts = []
-    for row in accounts:
-        if not isinstance(row, dict):
-            continue
-        if row.get("address") in pools:
-            continue
-        ui = _account_ui(row)
-        if ui is None:
-            continue
-        pcts.append(ui / supply_ui * 100)
-    return pcts or None
+def evaluate(report, mint, rpc_fetcher=None):
+    """Return (ok, reason, info). A failed check or a missing number is not a pass.
 
-
-def evaluate(report, accounts, supply_ui):
-    """Return (ok, reason, info). ok is False when a block hits or data is missing."""
+    rpc_fetcher is only for tests. Live calls use holders.rpc_pcts.
+    """
     if not isinstance(report, dict):
         return False, "RugCheck data missing", {}
     for key in ("risks", "rugged", "mintAuthority", "freezeAuthority", "topHolders", "markets"):
         if key not in report:
             return False, f"RugCheck missing {key}", {}
+    lib = _holders()
     pools = _pools(report)
-    holders, pcts = _holder_pcts(report, pools)
+    skip = lib.exclusion_set(str(mint or ""), pools)
+    holder_rows = [
+        h for h in (report.get("topHolders") or [])
+        if isinstance(h, dict) and h.get("address") not in skip and h.get("owner") not in skip
+    ]
+    pcts = lib.wallet_pcts(report.get("topHolders"), skip)
+    source = "rugcheck"
     if not pcts:
-        return False, "holder data missing", {}
+        source = "solana-rpc"
+        fetched = rpc_fetcher(mint) if rpc_fetcher is not None else lib.rpc_pcts(str(mint or ""), exclude=pools)
+        pcts = list(fetched or [])
     supply = _supply_raw(report)
-    creator_pct, creator_known = _creator_pct(report, holders, supply)
-    if not creator_known:
-        return False, "dev holding missing", {}
-    if report.get("creatorBalance") is not None and not supply:
-        return False, "supply missing", {}
+    creator_pct, creator_known = _creator_pct(report, holder_rows, supply)
     ins_total, ins_one = _insiders(report, supply)
-    if ins_total is None:
-        return False, "insider data missing", {}
-    rpc = rpc_pcts(accounts, supply_ui, pools)
-    if rpc is None:
-        return False, "largest accounts missing", {}
-
-    lp_why, lp_text = _lp_problem(report)
+    insider_known = ins_total is not None
     risks = report.get("risks") or []
+    lp_why, lp_text = _lp_problem(report)
+    score = report.get("score_normalised") if isinstance(report.get("score_normalised"), (int, float)) else None
     info = {
-        "creator_pct": creator_pct,
-        "insiders": ins_total,
+        "creator_pct": creator_pct if creator_known else None,
+        "creator_known": creator_known,
+        "insiders": ins_total if insider_known else None,
+        "insiders_known": insider_known,
         "insider_one": ins_one,
-        "top_wallet": max(pcts),
-        "top10": sum(sorted(pcts, reverse=True)[:10]),
-        "rpc_top": max(rpc),
-        "rpc_top10": sum(sorted(rpc, reverse=True)[:10]),
+        "top_wallet": max(pcts) if pcts else None,
+        "top_wallet_known": bool(pcts),
+        "top10": sum(sorted(pcts, reverse=True)[:10]) if pcts else None,
+        "top10_known": bool(pcts),
+        "holders_source": source if pcts else "",
         "bundle": _bundle_text(pcts, risks),
-        "rpc_bundle": _bundle_text(rpc, []),
         "mint_off": report.get("mintAuthority") is None,
         "freeze_off": report.get("freezeAuthority") is None,
         "lp": lp_text,
-        "score": report.get("score_normalised") if isinstance(report.get("score_normalised"), (int, float)) else None,
+        "score": score,
+        "score_known": score is not None,
         "holders": report.get("totalHolders"),
     }
-
     if lp_why:
         return False, lp_why, info
     if report.get("rugged"):
@@ -262,8 +216,6 @@ def evaluate(report, accounts, supply_ui):
         return False, "mint authority set", info
     if report.get("freezeAuthority") is not None:
         return False, "freeze authority set", info
-    if creator_pct > DEV_MAX:
-        return False, f"dev holds {creator_pct:.1f}%", info
     for rk in risks:
         if not isinstance(rk, dict):
             continue
@@ -272,63 +224,20 @@ def evaluate(report, accounts, supply_ui):
             return False, f"rug flag: {name}", info
         if str(rk.get("level") or "").lower() == "danger":
             return False, f"danger risk: {name}", info
-    if ins_total > INSIDER_MAX:
-        return False, f"insiders hold {ins_total:.1f}%", info
-    if ins_one > INSIDER_MAX:
+    ok, why = lib.judge(
+        pcts,
+        creator_pct,
+        creator_known,
+        ins_total if insider_known else None,
+        insider_known,
+    )
+    if not ok:
+        return False, why, info
+    if insider_known and isinstance(ins_one, (int, float)) and ins_one > lib.INSIDER_MAX_PCT:
         return False, f"one insider network holds {ins_one:.1f}%", info
-    if info["top_wallet"] > TOP_WALLET_MAX:
-        return False, f"top wallet {info['top_wallet']:.1f}%", info
-    if info["top10"] > TOP10_MAX:
-        return False, f"top 10 hold {info['top10']:.1f}%", info
-    if info["rpc_top"] > TOP_WALLET_MAX:
-        return False, f"largest account {info['rpc_top']:.1f}%", info
-    if info["rpc_top10"] > TOP10_MAX:
-        return False, f"largest 10 accounts hold {info['rpc_top10']:.1f}%", info
     for finding in bundle_findings(pcts) or []:
         return False, finding, info
-    for finding in bundle_findings(rpc) or []:
-        return False, "rpc " + finding, info
     return True, "ok", info
-
-
-def _rpc(url, method, params):
-    data, err = post_json(url, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, timeout=8)
-    if err:
-        return None, err
-    if not isinstance(data, dict):
-        return None, "bad rpc"
-    if data.get("error"):
-        msg = data["error"].get("message") if isinstance(data.get("error"), dict) else str(data.get("error"))
-        return None, str(msg)[:120]
-    return data.get("result"), None
-
-
-def largest_accounts(mint, log=None):
-    """getTokenLargestAccounts plus supply. (accounts, supply_ui, host) or (None, None, None)."""
-    for url in RPCS:
-        host = urlparse(url).netloc
-        result, err = _rpc(url, "getTokenLargestAccounts", [mint, {"commitment": "finalized"}])
-        if err or not isinstance(result, dict):
-            if log:
-                log(f"rpc {host}: {err or 'no result'}")
-            continue
-        accounts = result.get("value")
-        if not isinstance(accounts, list) or not accounts:
-            if log:
-                log(f"rpc {host}: empty largest accounts")
-            continue
-        supply_res, serr = _rpc(url, "getTokenSupply", [mint])
-        supply_ui = None
-        if isinstance(supply_res, dict):
-            value = supply_res.get("value") if isinstance(supply_res.get("value"), dict) else {}
-            if value.get("uiAmount") is not None:
-                supply_ui = num(value.get("uiAmount"), 0) or None
-        if not supply_ui:
-            if log:
-                log(f"rpc {host}: supply missing ({serr})")
-            continue
-        return accounts, supply_ui, host
-    return None, None, None
 
 
 def fetch_report(mint):

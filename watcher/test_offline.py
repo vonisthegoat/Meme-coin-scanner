@@ -186,32 +186,39 @@ def _base_report():
 
 class SafetyTests(unittest.TestCase):
     def test_pass_and_blocks(self):
-        accounts = [{"address": "a", "uiAmount": 1.0}, {"address": "b", "uiAmount": 1.0}]
-        ok, reason, info = safety.evaluate(_base_report(), accounts, 100)
+        mint = "Mint111111111111111111111111111111111111111"
+        ok, reason, info = safety.evaluate(_base_report(), mint, rpc_fetcher=lambda _m: None)
         self.assertTrue(ok, reason)
         self.assertLessEqual(info["top_wallet"], 5)
+        self.assertEqual(info["holders_source"], "rugcheck")
         report = _base_report()
         report["topHolders"][0]["pct"] = 6
-        ok, reason, _info = safety.evaluate(report, accounts, 100)
+        ok, reason, _info = safety.evaluate(report, mint, rpc_fetcher=lambda _m: None)
         self.assertFalse(ok)
         self.assertIn("top wallet", reason)
         report = _base_report()
         report["creatorBalance"] = 60_000  # 6% of 1_000_000
-        ok, reason, _info = safety.evaluate(report, accounts, 100)
+        ok, reason, _info = safety.evaluate(report, mint, rpc_fetcher=lambda _m: None)
         self.assertFalse(ok)
-        self.assertIn("dev", reason)
-        ok, reason, _info = safety.evaluate(_base_report(), None, None)
+        self.assertIn("creator", reason)
+        report = _base_report()
+        report["topHolders"] = []
+        ok, reason, _info = safety.evaluate(report, mint, rpc_fetcher=lambda _m: None)
         self.assertFalse(ok)
-        self.assertIn("missing", reason)
+        self.assertIn("holder", reason.lower())
         bare = {"risks": []}
-        ok, reason, _info = safety.evaluate(bare, accounts, 100)
+        ok, reason, _info = safety.evaluate(bare, mint)
         self.assertFalse(ok)
         self.assertIn("missing", reason)
 
-    def test_distributed_bundle_on_rpc(self):
+    def test_distributed_bundle_on_holders(self):
         # Spread more than ±5% so this is the even-band pattern, not the same-balance one.
-        accounts = [{"address": f"a{i}", "uiAmount": 0.40 * (1.04 ** i)} for i in range(12)]
-        ok, reason, _info = safety.evaluate(_base_report(), accounts, 100)
+        report = _base_report()
+        report["topHolders"] = [
+            {"address": f"h{i}", "owner": f"o{i}", "pct": 0.40 * (1.04 ** i)}
+            for i in range(12)
+        ]
+        ok, reason, _info = safety.evaluate(report, "Mint111", rpc_fetcher=lambda _m: None)
         self.assertFalse(ok)
         self.assertIn("distributed bundle", reason)
 
@@ -264,8 +271,10 @@ class AlertTests(unittest.TestCase):
         card = alert.build_coin(watch, metrics, info, "DOGE")
         self.assertIn(alert.COIN_TAG, card)
         self.assertIn("<code>", card)
-        self.assertIn("Safety</b> ✅", card)
+        self.assertIn("Safety Check", card)
+        self.assertIn("✅", card)
         self.assertIn("DOGE", card)
+        self.assertIn("Elon Musk", card)
         board = alert.coin_keyboard(metrics["ca"], metrics["url"], watch["url"])
         blob = str(board)
         self.assertIn("https://axiom.trade/@d2op", blob)
