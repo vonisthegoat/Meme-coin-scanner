@@ -130,16 +130,11 @@ def main():
     if not vip_chat:
         log("TELEGRAM_CHAT_ID is not set (repository variable or secret).")
         return 1
-    failed = False
-    for name, chat, text, kb in (
-        ("free", links.FREE_CHAT_ID, free_welcome(), free_keyboard()),
-        ("vip", vip_chat, vip_welcome(), vip_keyboard()),
-    ):
-        ok, msg = send_and_pin(token, chat, text, kb)
-        log(f"{name}:", msg)
-        if not ok:
-            failed = True
-    return 1 if failed else 0
+    # Welcome text is not a coin. Do not post it to the VIP or free channels.
+    log("welcome not posted: Telegram only gets a coin card")
+    log("free chat", links.FREE_CHAT_ID)
+    log("vip chat", vip_chat)
+    return 0
 
 
 if __name__ == "__main__":

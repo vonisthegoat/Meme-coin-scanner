@@ -191,9 +191,10 @@ def main():
     if not text:
         log("no sections available; nothing posted")
         return 0
-    ok, msg = post_message(token, text)
-    log("post:", msg)
-    return 0 if ok else 1
+    # Channel posts are coin cards only. The pulse is a market roundup, so it stays in the log.
+    log("morning digest not posted: Telegram only gets a coin card")
+    log(text)
+    return 0
 
 
 if __name__ == "__main__":

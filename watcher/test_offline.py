@@ -258,6 +258,23 @@ class AlertTests(unittest.TestCase):
         }
         text = alert.build_crypto(watch)
         self.assertIn(alert.CRYPTO_TAG, text)
+        import watch as watch_mod
+        delivered = []
+        orig = alert.deliver
+        alert.deliver = lambda *args, **kwargs: delivered.append(args) or True
+        try:
+            store = watch_mod.Store({"crypto_posted": []}, persist=False)
+            watch_mod.send_crypto(store, {
+                "id": "100",
+                "source": "elon",
+                "crypto_term": "bitcoin",
+                "text": "bitcoin to the moon",
+                "image": "",
+            }, live=True)
+        finally:
+            alert.deliver = orig
+        self.assertEqual(delivered, [])
+        self.assertIn("100", store.data["crypto_posted"])
         self.assertIn("Elon Musk", text)
         self.assertIn("bitcoin to the moon", text)
         self.assertIn("x.com/elonmusk/status/100", text)

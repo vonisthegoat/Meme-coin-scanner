@@ -533,50 +533,13 @@ def peek_updates(token, offset):
 
 
 def announce_once(state, token, dry_run):
+    """Do not post the trial button into the free channel. DMs to a person who asked are unchanged."""
+    del token, dry_run
     trial = bucket(state)
-    if trial.get("announced"):
-        if trial.get("pin_ok") or dry_run:
-            return
-        message_id = trial.get("announce_message_id")
-        if not message_id:
-            return
-        ok, _result, err = _api(token, "pinChatMessage", {
-            "chat_id": links.FREE_CHAT_ID,
-            "message_id": message_id,
-            "disable_notification": True,
-        })
-        if ok:
-            trial["pin_ok"] = True
-            log("pinned the trial button in the free channel")
-        else:
-            log(f"could not pin the trial button ({err}). Riley should pin it in @MemeCoinLoungeFree.")
+    if trial.get("announce_skipped"):
         return
-    if dry_run:
-        log("dry-run would post the Free 24h VIP trial button in the free channel")
-        return
-    ok, result, err = _api(token, "sendMessage", {
-        "chat_id": links.FREE_CHAT_ID,
-        "text": templates.TRIAL_ANNOUNCE,
-        "disable_web_page_preview": True,
-        "reply_markup": {"inline_keyboard": [[
-            {"text": templates.BTN_TRIAL, "url": links.TRIAL_START_URL},
-        ]]},
-    })
-    if not ok or not isinstance(result, dict):
-        log(f"could not post the trial button ({err})")
-        return
-    trial["announced"] = True
-    trial["announce_message_id"] = result.get("message_id")
-    pin_ok, _result, pin_err = _api(token, "pinChatMessage", {
-        "chat_id": links.FREE_CHAT_ID,
-        "message_id": result.get("message_id"),
-        "disable_notification": True,
-    })
-    trial["pin_ok"] = bool(pin_ok)
-    if pin_ok:
-        log("posted and pinned the trial button in the free channel")
-    else:
-        log(f"posted the trial button but could not pin it ({pin_err}). Riley should pin that message.")
+    log("trial channel announce skipped: Telegram only gets a coin card")
+    trial["announce_skipped"] = True
 
 
 def _save(state, dry_run):

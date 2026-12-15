@@ -155,6 +155,8 @@ def _card_image(metrics):
 
 
 def send_crypto(store, watch, live):
+    """Remember a crypto post. Telegram only gets a coin card, never the tweet by itself."""
+    del live
     if watch.get("crypto_sent") or watch["id"] in store.data["crypto_posted"]:
         watch["crypto_sent"] = True
         return
@@ -162,16 +164,7 @@ def send_crypto(store, watch, live):
     store.data["crypto_posted"].append(watch["id"])
     store.data["crypto_posted"] = store.data["crypto_posted"][-200:]
     store.save()
-    text = alert.build_crypto(watch, limit=1000 if watch.get("image") else 4000)
-    ok = alert.deliver(text, live, image_url=watch.get("image") or "")
-    if not ok:
-        watch["crypto_sent"] = False
-        store.data["crypto_posted"] = [i for i in store.data["crypto_posted"] if i != watch["id"]]
-        store.save()
-        log(f"crypto send failed {watch['id']}; will retry")
-        return
-    log(f"crypto alert {watch['source']} {watch['id']} ({watch.get('crypto_term')})")
-    store.save()
+    log(f"crypto noted {watch.get('source')} {watch['id']} ({watch.get('crypto_term')}); not posted without a coin")
 
 
 def send_coin(store, watch, metrics, info, keyword, live, repump=False, older=False):
