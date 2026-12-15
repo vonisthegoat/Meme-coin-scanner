@@ -241,3 +241,31 @@ The card always includes `BUY WITH ONLY HALF YOUR MONEY`, the hold time in minut
 - **No runs showing up:** run it by hand (**Actions** → **scan** → **Run workflow**) or tap **Enable workflow**. Scheduled runs can sit out for a while after the workflow file changes; a manual run still works.
 - **Reset state:** replace `state.json` with `{"alerted": {}, "checked": {}}`.
 - **Editing a threshold:** change only the number. Never change the name or the `#` note. If an edit breaks the file, open the file history and restore the last good version.
+
+## Elon/Trump watcher
+
+Free. No paid APIs and no AI. **watcher** (`.github/workflows/watcher.yml`) runs every 5 minutes on `main`. Each run checks about once a minute for about 4.5 minutes, then stops. A concurrency group keeps two runs from stacking. It uses the same `TELEGRAM_BOT_TOKEN` secret. The VIP chat is `TELEGRAM_CHAT_ID` when that is set, otherwise `-1006049348166`.
+
+It reads two public sources:
+
+- Elon Musk on X, from `https://api.fxtwitter.com/2/profile/elonmusk/statuses`. That API is undocumented and sometimes returns HTTP 500. Those responses are retried.
+- Donald Trump on Truth Social, from the RSS feed `https://www.trumpstruth.org/feed?limit=10`. Truth Social itself is behind Cloudflare, and his X account is stale, so neither of those is used.
+
+The first successful read of a source only stores the current post ids in `watcher/state.json`. It does not alert. After that:
+
+1. A new post whose text matches a fixed crypto word list is posted once to VIP, even when no coin is found. Matching is case-insensitive and uses word boundaries, so "sol" does not match "solar" and "sec" does not match "secret". Any `$TICKER` counts. The message is tagged `🚨 ELON/TRUMP CRYPTO POST` and includes who posted, the text, the time, the link (x.com or truthsocial), and an image when the post has one. The same post id is not sent twice.
+2. `$TICKERS`, hashtags, quoted phrases, and capitalized words (minus ordinary stopwords) are searched on DexScreener for a Solana pair created after the post, or up to about 10 minutes before it. Reposts and quote posts count, and the quoted text is included. The search keeps going until 60 minutes after the post.
+3. A pair has to clear the same kind of hard safety blocks as the scanner: RugCheck, Solana `getTokenLargestAccounts`, one non-pool wallet at most 5%, top 10 at most 25%, dev at most 5%, insiders at most 10%, rug and bundle flags, the evenly spread holder pattern, liquidity at least $8,000, and more buys than sells on both the 5-minute and 1-hour windows. Missing safety data rejects the coin. At most one coin is posted per post, tagged `🗣️ ELON/TRUMP POST PLAY — small size, high risk`. A contract already in this file or in the scanner's `state.json` `alerted` list is not posted again.
+
+`watcher/state.json` is committed back after a run the same way `state.json` is. A blip on a source is logged and retried. If a source fails every attempt for the whole run, or the script throws, the job fails on purpose.
+
+Limits: fxtwitter is undocumented. trumpstruth can lag the original post by a few minutes. Image-only posts are missed, because there is no OCR. GitHub's cron can start late or skip a run. The public Solana endpoint often refuses `getTokenLargestAccounts`; the watcher tries several free RPCs and skips the coin when none of them return holders.
+
+On your machine:
+
+```bash
+pip install -r requirements.txt
+python watcher/watch.py --dry-run
+```
+
+`--dry-run` reads the live sources once, prints what it would send, and does not call Telegram or write state. A real first run only seeds ids.

@@ -1,0 +1,79 @@
+name: watcher
+
+"on":
+  schedule:
+    # Every 5 minutes. The job itself loops about once a minute for 4.5 minutes
+    # so a late cron still covers the gap. The group below keeps two runs from
+    # overlapping.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: elon-trump-watcher
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: Watch Elon and Trump
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '-1006049348166' }}
+          DRY_RUN: ${{ vars.DRY_RUN }}
+          AXIOM_REF_LINK: ${{ vars.AXIOM_REF_LINK || 'https://axiom.trade/@d2op' }}
+          FOMO_REF_LINK: ${{ vars.FOMO_REF_LINK || 'https://fomo.family/r/d2op' }}
+          PHANTOM_REFERRAL_URL: ${{ vars.PHANTOM_REFERRAL_URL || 'https://phantom.com/r/devtrades09' }}
+          PHANTOM_ICON_EMOJI_ID: ${{ vars.PHANTOM_ICON_EMOJI_ID }}
+          AXIOM_ICON_EMOJI_ID: ${{ vars.AXIOM_ICON_EMOJI_ID }}
+          FOMO_ICON_EMOJI_ID: ${{ vars.FOMO_ICON_EMOJI_ID }}
+        run: |
+          set -u
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout "${GITHUB_REF_NAME}"
+          export GIT_TERMINAL_PROMPT=0
+          git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" || {
+            echo "pull failed; continuing with the checkout"
+            git rebase --abort 2>/dev/null || true
+          }
+          python -u watcher/watch.py
+
+      - name: Commit watcher state
+        if: always()
+        run: |
+          set -u
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          export GIT_TERMINAL_PROMPT=0
+          if [ -z "$(git status --porcelain -- watcher/state.json)" ]; then
+            echo "watcher state unchanged"
+            exit 0
+          fi
+          git add watcher/state.json
+          git commit -m "watcher state"
+          for _try in 1 2 3; do
+            if git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push; then
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep 3
+          done
+          echo "watcher state push failed"
+          exit 1
