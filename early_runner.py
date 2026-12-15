@@ -12,6 +12,7 @@ graduation tells us. Missing fill is a reject, not a guess.
 import time
 
 import alertcard
+import curve
 import decisionlog
 import holders
 import links
@@ -99,12 +100,16 @@ def evaluate(metrics, history, cfg, holder_ok, holder_reason, fill, dev_sold_fla
     ratio_ok = s5 > 0 and b5 / s5 >= float(cfg["m5_buy_sell_ratio"]) and b5 >= float(cfg["min_m5_buys"])
     buyers_up = _flag(history, "buyers")
     tx_up = _flag(history, "tx")
-    if not (ratio_ok or buyers_up or tx_up):
+    burst = metrics.get("burst") is True
+    if not (ratio_ok or buyers_up or tx_up or burst):
         reasons.append("no fast buy pressure")
     if not _rising(history, int(cfg["mc_rise_checks"])):
         reasons.append("mc not rising")
     if cfg.get("require_socials") and not metrics.get("has_social"):
-        reasons.append("no socials")
+        # A measured on-chain trade surge (DMR-style) can stand in for socials.
+        # Unknown velocity (None) never does. Holder blocks still apply after this.
+        if not (cfg.get("socials_or_burst") and burst):
+            reasons.append("no socials")
     if fill is None:
         reasons.append("fill rate unknown")
     elif fill < float(cfg["min_fill_rate"]):
@@ -126,6 +131,8 @@ def evaluate(metrics, history, cfg, holder_ok, holder_reason, fill, dev_sold_fla
         score += 0.4
     if buyers_up or tx_up:
         score += 0.3
+    if burst:
+        score += 0.5
     return not reasons, reasons, score
 
 
@@ -306,7 +313,9 @@ def run(state, token, chat_id, dry_run, deadline=None):
         decisionlog.record("early", "", "", "skip", "daily cap")
         return 0
     pairs = collect(cfg, deadline)
+    pairs = enrich(pairs, state, cfg, now)
     print(f"early candidates: {len(pairs)}", flush=True)
+    rpc_left = int(cfg.get("rpc_checks_per_run", 8))
     now_ms = now * 1000
     ranked = []
     posted_mints = set((state.get("alerted") or {}).keys())
@@ -328,6 +337,12 @@ def run(state, token, chat_id, dry_run, deadline=None):
         # that already pass the free momentum and age gates.
         fill = _fill_for(pair)
         pre_ok, pre_reasons, score = evaluate(metrics, history, cfg, True, "", fill, None)
+        # Only "no socials" / "fill rate unknown" / "no fast buy pressure" left?
+        # Read the curve from RPC for the real fill and trade velocity.
+        if not pre_ok and rpc_left > 0 and set(pre_reasons) <= ON_CHAIN_FIXABLE:
+            rpc_left -= 1
+            fill, metrics["burst"] = on_chain(ca, pair, fill, cfg, now)
+            pre_ok, pre_reasons, score = evaluate(metrics, history, cfg, True, "", fill, None)
         if not pre_ok:
             decisionlog.record("early", ca, metrics.get("sym"), "fail", "; ".join(pre_reasons), score)
             continue
@@ -354,6 +369,95 @@ def run(state, token, chat_id, dry_run, deadline=None):
         return 0
     mark_posted(state, now)
     return 1
+
+
+ON_CHAIN_FIXABLE = {"no socials", "fill rate unknown", "no fast buy pressure"}
+
+
+def on_chain(ca, pair, fill, cfg, now, transport=None):
+    """(fill, burst) from the pump.fun curve. Missing reads stay None (reject)."""
+    state = None
+    dex = str(pair.get("dexId") or "").lower()
+    if fill is None or dex == "pumpfun":
+        state = curve.curve_state(ca, transport)
+        if fill is None:
+            fill = curve.curve_fill(state)
+    account = None
+    if dex == "pumpfun" and not (state or {}).get("complete"):
+        account = (state or {}).get("address") or holders.bonding_curve_pda(ca)
+    elif dex in ("pumpswap", "pump_fun_amm"):
+        account = pair.get("pairAddress")
+    burst = None
+    if account:
+        burst = curve.is_burst(curve.tx_velocity(account, now, transport), cfg)
+    return fill, burst
+
+
+def _needs_dex(pair):
+    tx = pair.get("txns")
+    if not isinstance(tx, dict) or not tx:
+        return True
+    return not any(((tx.get(k) or {}).get("buys") or 0) for k in ("m5", "h1"))
+
+
+def enrich(pairs, state, cfg, now, fetcher=None):
+    """Fill in DexScreener txns for pump.fun-live rows and re-check recent early coins.
+
+    pump.fun's currently-live list has no trade counts, so a coin that was
+    live-streaming read as "no fast buy pressure" (DMR at $93K, 1:41 PM CT).
+    Coins seen in the early band in the last watch_minutes are fetched again
+    so a coin is not lost between search pages (DMR vanished 1:06-1:41 PM CT).
+    """
+    fetch = fetcher or phantom_signal._get
+    by_mint = {}
+    for pair in pairs:
+        mint = phantom_signal._sol_mint(pair) or pair.get("mint")
+        if isinstance(mint, str):
+            by_mint[mint] = pair
+    want = [m for m, p in by_mint.items() if _needs_dex(p)]
+    horizon = now - 60 * float(cfg.get("watch_minutes", 90))
+    mc_max = float(cfg.get("mc_max", 120000))
+    for mint, rows in (state.get("early_seen") or {}).items():
+        if mint in by_mint or not isinstance(rows, list) or not rows:
+            continue
+        last = rows[-1] if isinstance(rows[-1], dict) else {}
+        mc = last.get("mc")
+        if (last.get("ts") or 0) >= horizon and isinstance(mc, (int, float)) and mc <= mc_max:
+            want.append(mint)
+    want = want[: int(cfg.get("watch_refetch_cap", 30))]
+    if not want:
+        return pairs
+    data, _err = fetch("https://api.dexscreener.com/tokens/v1/solana/" + ",".join(want), timeout=12, tries=1)
+    rows = data if isinstance(data, list) else []
+    best = {}
+    for row in rows:
+        if not isinstance(row, dict) or str(row.get("chainId") or "") != "solana":
+            continue
+        mint = (row.get("baseToken") or {}).get("address")
+        if mint not in want:
+            continue
+        liq = phantom_signal.num((row.get("liquidity") or {}).get("usd"), 0.0)
+        cur = best.get(mint)
+        if cur is None or liq > phantom_signal.num((cur.get("liquidity") or {}).get("usd"), 0.0):
+            best[mint] = row
+    for mint, row in best.items():
+        old = by_mint.get(mint)
+        if old is None:
+            by_mint[mint] = row
+            continue
+        merged = dict(row)
+        for key in ("mint", "name", "symbol", "usd_market_cap", "virtual_sol_reserves", "created_timestamp",
+                    "creator", "image_uri", "twitter", "telegram", "website"):
+            if old.get(key) is not None:
+                merged[key] = old[key]
+        info = dict(row.get("info") or {})
+        old_info = old.get("info") or {}
+        info["socials"] = list(info.get("socials") or []) + list(old_info.get("socials") or [])
+        if old_info.get("websites") and not info.get("websites"):
+            info["websites"] = old_info["websites"]
+        merged["info"] = info
+        by_mint[mint] = merged
+    return list(by_mint.values())
 
 
 def _holders(ca, age_min=None):

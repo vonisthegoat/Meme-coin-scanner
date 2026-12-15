@@ -265,11 +265,75 @@ def test_decision_log_and_elon_tag():
     assert payload["alert_performance"]["tweet"]["open"] == 1
 
 
+def test_curve_burst_and_enrich():
+    import struct, base64
+    import curve
+    cfg = settings.section("early")
+    raw = bytes(8) + struct.pack("<5Q", 900, 60_000_000_000, 700, 30_000_000_000, 10**15) + bytes([0])
+    st = curve.parse_curve(raw)
+    assert st["virtual_sol_reserves"] == 60_000_000_000 and st["complete"] is False
+    assert abs(curve.curve_fill(st) - 30 / 85) < 1e-6
+    assert curve.curve_fill(dict(st, complete=True)) == 1.0
+    assert curve.curve_fill(None) is None
+
+    def fake(url, payload):
+        if payload["method"] == "getAccountInfo":
+            return {"result": {"value": {"data": [base64.b64encode(raw).decode(), "base64"]}}}
+        return {"result": [{"blockTime": 1000 - i % 100, "err": None} for i in range(200)]}
+    got = curve.curve_state(CURVE_MINT, transport=fake)
+    assert got["address"] == CURVE
+
+    # DMR on Dec 15: about 4 trades a minute, then 400+ in two minutes at about $8.6K.
+    calm = [{"blockTime": 1000 - 130 - i * 15, "err": None} for i in range(20)]
+    surge = [{"blockTime": 1000 - (i % 110), "err": None} for i in range(400)]
+    assert curve.is_burst(curve.velocity_from_sigs(calm, 1000), cfg) is False
+    assert curve.is_burst(curve.velocity_from_sigs(surge + calm, 1000), cfg) is True
+    assert curve.is_burst(None, cfg) is None
+    failed = [{"blockTime": 999, "err": {"x": 1}}] * 300
+    assert curve.is_burst(curve.velocity_from_sigs(failed, 1000), cfg) is False
+
+    state = {}
+    now = time.time()
+    early_runner.remember(state, CA, 11_000, None, 72, now)
+    metrics = {"mc": 11_000, "age_min": 27, "b5": 0, "s5": 0, "has_social": False, "burst": None}
+    hist = state["early_seen"][CA]
+    _ok, reasons, _s = early_runner.evaluate(metrics, hist, cfg, True, "", 0.4, None)
+    assert "no socials" in reasons and "no fast buy pressure" in reasons
+    metrics["burst"] = True
+    ok, reasons, _s = early_runner.evaluate(metrics, hist, cfg, True, "", 0.4, None)
+    assert ok, reasons
+    # A surge never overrides a holder block, missing fill, or a dev sell.
+    assert not early_runner.evaluate(metrics, hist, cfg, False, "top wallet 9.0% > 5%", 0.4, None)[0]
+    assert "fill rate unknown" in early_runner.evaluate(metrics, hist, cfg, True, "", None, None)[1]
+    assert "dev sold" in early_runner.evaluate(metrics, hist, cfg, True, "", 0.4, True)[1]
+    off = dict(cfg, socials_or_burst=False)
+    assert "no socials" in early_runner.evaluate(metrics, hist, off, True, "", 0.4, None)[1]
+
+    live = {"chainId": "solana", "mint": CA2, "baseToken": {"address": CA2}, "virtual_sol_reserves": 50_000_000_000,
+            "dexId": "pumpfun", "info": {"socials": []}}
+    seen = {"early_seen": {CURVE_MINT: [{"ts": now - 600, "mc": 18_000, "tx": 236, "buyers": None}]}}
+    calls = []
+
+    def fetch(url, **kw):
+        calls.append(url)
+        return [
+            {"chainId": "solana", "dexId": "pumpfun", "baseToken": {"address": CA2}, "liquidity": {"usd": 0},
+             "txns": {"m5": {"buys": 90, "sells": 30}}, "info": {}},
+            {"chainId": "solana", "dexId": "pumpswap", "baseToken": {"address": CURVE_MINT}, "liquidity": {"usd": 20000},
+             "txns": {"m5": {"buys": 50, "sells": 10}}, "pairAddress": "P"},
+        ], None
+    out = {phantom_signal._sol_mint(p) or p.get("mint"): p for p in early_runner.enrich([live], seen, cfg, now, fetch)}
+    assert len(calls) == 1 and CA2 in calls[0] and CURVE_MINT in calls[0]
+    assert out[CA2]["txns"]["m5"]["buys"] == 90 and out[CA2]["virtual_sol_reserves"] == 50_000_000_000
+    assert CURVE_MINT in out
+
+
 if __name__ == "__main__":
     test_holder_hard_block()
     test_phantom_paths_and_no_chase()
     test_rank_is_not_volume_or_first_row()
     test_no_qualified_and_paper_exits()
     test_early_lane_and_card()
+    test_curve_burst_and_enrich()
     test_decision_log_and_elon_tag()
     print("lane tests ok")
