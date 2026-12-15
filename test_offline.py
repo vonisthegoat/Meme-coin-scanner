@@ -70,13 +70,14 @@ def test_keyboard_layout():
     rows = kb["inline_keyboard"]
     assert rows[0][0]["text"] == "FOMO" and rows[0][0]["url"] == f"https://fomo.family/tokens/solana/{CA}?ref=d2op"
     assert rows[0][1]["text"] == "Phantom" and rows[0][1]["url"] == f"https://phantom.com/tokens/solana/{CA}"
-    assert rows[1][0]["text"] == "Axiom" and rows[1][0]["url"] == f"https://axiom.trade/t/{CA}?ref=d2op"
-    assert rows[1][1]["text"] == "Buy" and rows[1][1]["url"] == f"https://pump.fun/coin/{CA}"
-    assert rows[2] == [
+    assert rows[1] == [{"text": "Axiom", "url": f"https://axiom.trade/t/{CA}?ref=d2op", "style": "success"}]
+    assert rows[2] == [{"text": "💊 Buy on Pump.fun", "url": f"https://pump.fun/coin/{CA}", "style": "success"}]
+    assert len(rows[2]) == 1
+    assert rows[3] == [
         {"text": "📊 Chart", "url": "https://dexscreener.com/solana/pair"},
         {"text": "🛡️ RugCheck", "url": f"https://rugcheck.xyz/tokens/{CA}"},
     ]
-    assert rows[3] == [{"text": "↗ Source", "url": "https://x.com/i/web/status/99"}]
+    assert rows[4] == [{"text": "↗ Source", "url": "https://x.com/i/web/status/99"}]
     assert not any(b["text"] == "📤 Share" for row in rows for b in row)
     free = links.trade_keyboard(CA, include_share=True)
     assert free["inline_keyboard"][-1][0]["text"] == "📤 Share"
@@ -126,6 +127,27 @@ def test_alert_text_and_photo_payload():
     assert "none detected" not in text
     assert "minutes" in text
     assert f"Long term: {scanner.confidence(m, info)}% confident" in text
+    import test_alert
+    sent, _preview = test_alert.build(CA, {
+        "chainId": "solana",
+        "baseToken": {"name": "Jimmy <&>", "symbol": "JIMMY"},
+        "priceUsd": "0.00001234",
+        "marketCap": 83413,
+        "liquidity": {"usd": 40000},
+        "pairCreatedAt": int(time.time() * 1000) - 45 * 60 * 1000,
+        "priceChange": {"m5": 2, "h1": 20},
+        "txns": {"h1": {"buys": 100, "sells": 40}, "m5": {"buys": 1, "sells": 1}},
+        "volume": {"h1": 12000},
+        "pairAddress": "p",
+        "dexId": "pumpswap",
+        "url": "https://dexscreener.com/solana/p",
+        "info": {"imageUrl": "https://example.com/logo.png"},
+    }, info)
+    assert sent.startswith("🧪 TEST ALERT — not a call\n")
+    assert "minutes" in sent
+    assert f"Long term: {scanner.confidence(m, info)}% confident" in sent
+    labels = [b["text"] for row in links.vip_keyboard(CA, m["url"])["inline_keyboard"] for b in row]
+    assert "💊 Buy on Pump.fun" in labels
     assert text.endswith("Not financial advice, DYOR.")
     assert "——— 🚀 MEME COIN LOUNGE RADAR ———" in text
     assert len(text) <= 1024

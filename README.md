@@ -96,9 +96,10 @@ Each alert is a photo. If DexScreener has a coin logo, that is the picture. If n
 VIP buttons open the coin, not a profile page:
 
 1. **FOMO** (`https://fomo.family/tokens/solana/{mint}?ref=d2op`) and **Phantom** (`https://phantom.com/tokens/solana/{mint}`)
-2. **Axiom** (`https://axiom.trade/t/{mint}?ref=d2op`) and **Buy** (`https://pump.fun/coin/{mint}`)
-3. **📊 Chart** and **🛡️ RugCheck**
-4. **↗ Source** only when the coin came from an X post
+2. **Axiom** (`https://axiom.trade/t/{mint}?ref=d2op`)
+3. **💊 Buy on Pump.fun** on its own row (`https://pump.fun/coin/{mint}`)
+4. **📊 Chart** and **🛡️ RugCheck**
+5. **↗ Source** only when the coin came from an X post
 
 Fomo keeps `ref=d2op` on the token URL (the page passes that address to the app). Axiom's button uses the per-token path with `?ref=d2op`. Phantom's token page does not accept a referral, so that button is the plain coin link. pump.fun has no referral on the coin URL.
 
@@ -228,7 +229,7 @@ The scan job commits `state.json` and those log files together, on the existing 
 
 Every VIP lane uses `alertcard.build_card`. The photo is the DexScreener image via `sendPhoto` when the caption fits in 1024 characters. Otherwise it is a `sendMessage`. Missing stats are `—`.
 
-Buttons: **FOMO** (`https://fomo.family/tokens/solana/{ca}?ref=d2op`), **Phantom** (`https://phantom.com/tokens/solana/{ca}`), **Axiom** (`https://axiom.trade/t/{ca}?ref=d2op`), **Buy** (`https://pump.fun/coin/{ca}`), then Chart and RugCheck. A tweet-triggered alert adds `𝕏 by @handle`, likes / reposts / views when X returned them, and a `fxtwitter.com` link. `link_preview_options` points at that link on the text fallback. Telegram does not expand a link preview inside a photo caption, so the preview shows on the text message when there is no image.
+Buttons: **FOMO**, **Phantom**, **Axiom**, then **💊 Buy on Pump.fun** on its own row (`https://pump.fun/coin/{ca}`), then Chart and RugCheck. Every card keeps `Hold: about 15–30 minutes` and `Long term: NN% confident`. A tweet-triggered alert adds `𝕏 by @handle`, likes / reposts / views when X returned them, and a `fxtwitter.com` link. `link_preview_options` points at that link on the text fallback. Telegram does not expand a link preview inside a photo caption, so the preview shows on the text message when there is no image.
 
 A fake-data render is in `docs/alert-preview.html`. It does not call Telegram.
 

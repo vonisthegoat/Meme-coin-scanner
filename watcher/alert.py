@@ -102,10 +102,8 @@ def _fallback_rows(ca, chart_url):
             {"text": "FOMO", "url": f"https://fomo.family/tokens/solana/{ca}?ref=d2op", "style": "success"},
             {"text": "Phantom", "url": f"https://phantom.com/tokens/solana/{ca}", "style": "success"},
         ],
-        [
-            {"text": "Axiom", "url": f"https://axiom.trade/t/{ca}?ref=d2op", "style": "success"},
-            {"text": "Buy", "url": f"https://pump.fun/coin/{ca}", "style": "success"},
-        ],
+        [{"text": "Axiom", "url": f"https://axiom.trade/t/{ca}?ref=d2op", "style": "success"}],
+        [{"text": "💊 Buy on Pump.fun", "url": f"https://pump.fun/coin/{ca}", "style": "success"}],
     ]
     tools = []
     if isinstance(chart_url, str) and chart_url.startswith("https://"):

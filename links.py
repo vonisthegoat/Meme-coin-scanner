@@ -11,6 +11,7 @@ AXIOM_URL_DEFAULT = "https://axiom.trade/@d2op"
 FOMO_URL_DEFAULT = "https://fomo.family/r/d2op"
 AXIOM_REF_CODE = "d2op"
 FOMO_REF_CODE = "d2op"
+PUMP_BUTTON = "💊 Buy on Pump.fun"
 _MINT_RE = re.compile(r"[1-9A-HJ-NP-Za-km-z]{32,44}")
 _REF_RE = re.compile(r"[A-Za-z0-9_]{1,32}")
 # Public referral link. Override with PHANTOM_REFERRAL_URL. Not combined with a
@@ -224,15 +225,13 @@ def vip_keyboard(ca, chart_url=None, tweet_url=None):
         top.append(_buy_button("Phantom", phantom, "PHANTOM_ICON_EMOJI_ID"))
     if top:
         rows.append(top)
-    mid = []
     axiom = axiom_coin_url(ca)
-    pump = pump_coin_url(ca)
     if axiom:
-        mid.append(_buy_button("Axiom", axiom, "AXIOM_ICON_EMOJI_ID"))
+        rows.append([_buy_button("Axiom", axiom, "AXIOM_ICON_EMOJI_ID")])
+    pump = pump_coin_url(ca)
     if pump:
-        mid.append(_buy_button("Buy", pump, ""))
-    if mid:
-        rows.append(mid)
+        # Own row so the full label is not squeezed beside another button.
+        rows.append([_buy_button(PUMP_BUTTON, pump, "")])
     low = []
     if isinstance(chart_url, str) and chart_url.startswith("https://"):
         low.append({"text": templates.BTN_CHART, "url": chart_url})
