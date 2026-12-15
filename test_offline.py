@@ -978,6 +978,12 @@ def test_watchdog_only_restarts_when_stale():
     assert watchdog.needs_restart(old, now) is True
     assert watchdog.needs_restart("", now) is True
     assert watchdog.needs_restart("not-a-date", now) is True
+    sha = "a" * 40
+    here = {"id": 1, "head_sha": sha, "path": ".github/workflows/scan.yml"}
+    older = {"id": 2, "head_sha": "b" * 40, "path": ".github/workflows/scan.yml"}
+    assert watchdog.spare_healthy_scan(here, fresh, now, sha) is True
+    assert watchdog.spare_healthy_scan(older, fresh, now, sha) is False
+    assert watchdog.spare_healthy_scan(here, old, now, sha) is False
     admins = [
         {"status": "administrator", "user": {"id": 5}},
         {"status": "creator", "user": {"id": 42}},
@@ -991,8 +997,12 @@ def test_watchdog_only_restarts_when_stale():
     assert "timeout --kill-after=15s 270 python -u scanner.py" in scan
     assert "4m30s" not in scan
     assert "timeout 8m" not in scan
+    assert "group: scanner-loop-v2" in scan
+    assert "group: scanner-loop\n" not in scan
     watch = open(".github/workflows/watchdog.yml").read()
     assert "actions: write" in watch
+    assert "group: watchdog-loop-v2" in watch
+    assert "group: watchdog-loop\n" not in watch
     assert 'cron: "3-59/10 * * * *"' in watch
     assert "timeout --kill-after=5s 180s python3 watchdog.py" in watch
     assert watchdog.scan_run_id({"id": 5, "path": ".github/workflows/scan.yml", "name": "scan"}) == 5

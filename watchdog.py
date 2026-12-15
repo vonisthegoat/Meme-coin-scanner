@@ -210,7 +210,17 @@ def refresh_local_state(path="state.json"):
         log("state refresh skipped", "write failed")
 
 
-def _scan_run_ids(repo):
+def spare_healthy_scan(run, last_run, now, sha=None):
+    """True for a scan on this commit while last_run is still fresh. Never cancel that one."""
+    if sha is None:
+        sha = (os.environ.get("GITHUB_SHA") or "").strip()
+    head = str(run.get("head_sha") or "").strip() if isinstance(run, dict) else ""
+    if not sha or head != sha:
+        return False
+    return not needs_restart(last_run, now)
+
+
+def _scan_runs(repo):
     """In-progress and waiting scan runs.
 
     The workflow-file list with status=in_progress sometimes comes back empty
@@ -235,22 +245,32 @@ def _scan_run_ids(repo):
             if run_id is None or run_id in seen:
                 continue
             seen.add(run_id)
-            found.append(run_id)
+            found.append(run)
     return found
 
 
-def restart_scan():
-    """Cancel wedged and waiting scan runs, then dispatch a fresh one."""
+def restart_scan(last_run=None, now=None):
+    """Cancel wedged scans. A fresh scan on this commit stays. Dispatch only when stale."""
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     if not repo or "/" not in repo:
         log("GITHUB_REPOSITORY missing")
         return False
-    for run_id in _scan_run_ids(repo):
+    if now is None:
+        now = datetime.now(timezone.utc)
+    fresh = not needs_restart(last_run, now)
+    for run in _scan_runs(repo):
+        run_id = scan_run_id(run)
+        if spare_healthy_scan(run, last_run, now):
+            log(f"leaving scan run {run_id} alone (fresh last_run on this commit)")
+            continue
         _result, cancel_err = gh("POST", f"/repos/{repo}/actions/runs/{run_id}/cancel")
         if cancel_err:
             log(f"cancel {run_id} failed", cancel_err)
         else:
             log(f"cancelled scan run {run_id}")
+    if fresh:
+        log("last_run is fresh, not dispatching another scan")
+        return True
     _result, dispatch_err = gh(
         "POST",
         f"/repos/{repo}/actions/workflows/scan.yml/dispatches",
@@ -284,6 +304,10 @@ def main():
     now = datetime.now(timezone.utc)
     last = load_last_run()
     if not needs_restart(last, now):
+        # Older commits sit on the old concurrency group and commit nothing.
+        # Cancel those. A scan on this commit with a fresh last_run stays up.
+        if (os.environ.get("GITHUB_SHA") or "").strip():
+            restart_scan(last, now)
         age = (now - parse_last_run(last)).total_seconds()
         log(f"fresh last_run={last} age={age:.0f}s")
         return 0
@@ -291,7 +315,7 @@ def main():
         log(f"stale last_run={last!r}, restart already requested")
         return 0
     log(f"stale last_run={last!r}, restarting the scan loop")
-    dispatched = restart_scan()
+    dispatched = restart_scan(last, now)
     if dispatched:
         mark_dispatched()
         notify_owner()

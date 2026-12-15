@@ -6,7 +6,7 @@ Every 5 minutes this reads recent X posts for Solana meme-coin contract addresse
 
 GitHub may start the 5-minute job a few minutes late, or skip one now and then. That is normal for Actions cron. If the repo has no activity for 60 days GitHub pauses the schedule (the state commits usually keep it alive; if it ever pauses, open **Actions** → **scan** → **Enable workflow**).
 
-The scan schedule is on. The workflow is active and scheduled runs do start (a healthy loop commits `state.json` about every 5 minutes for up to about 6 hours, then the next cron starts another loop). Cancelled runs in the list are extra crons waiting on the `scanner-loop` concurrency group; they are not the loop failing. If one run stays **In progress** and `state.json` `last_run` is more than 15 minutes old, that loop is stuck and is blocking the next one. Devon: **Actions** → **scan** → open that in-progress run → **Cancel workflow**, then **Run workflow**. The watchdog job loops for about 6 hours and cancels a stale scan when GitHub actually starts it. Its every-10-minute cron is often late.
+The scan schedule is on. The workflow is active and scheduled runs do start (a healthy loop commits `state.json` about every 5 minutes for up to about 6 hours, then the next cron starts another loop). Cancelled runs in the list are extra crons waiting on the `scanner-loop-v2` concurrency group; they are not the loop failing. If one run stays **In progress** and `state.json` `last_run` is more than 15 minutes old, that loop is stuck and is blocking the next one. Devon: **Actions** → **scan** → open that in-progress run → **Cancel workflow**, then **Run workflow**. The watchdog job loops for about 6 hours and cancels a stale scan when GitHub actually starts it. Its every-10-minute cron is often late.
 
 ## Will it run by itself after this is merged?
 
@@ -223,7 +223,7 @@ The daily cap is the piece that can hide a later runner. Holder checks stay stri
 
 `logs/decisions.json` and `logs/decisions.csv` store every candidate pass/fail the lanes write down, trimmed to `logs.keep` rows. `logs/stats.json` has win rate and average return for the tweet lane, the phantom lane, the early lane, and the elon/trump tag, plus the PAPER account split by Carrier Pigeon, Quiet Librarian, and combined. A call is tagged elon/trump when the name, symbol, or tweet text matches the keywords in `config.json`. Those words are also in the phantom search list. There is no separate order sender for that tag. Returns use a market cap that was actually stored. A missing average stays blank.
 
-The scan job commits `state.json` and those log files together, on the existing `scanner-loop` concurrency group.
+The scan job commits `state.json` and those log files together, on the existing `scanner-loop-v2` concurrency group.
 
 ## Alert card
 
