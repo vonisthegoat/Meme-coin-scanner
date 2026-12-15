@@ -56,7 +56,7 @@ DEFAULTS = {
     },
     "early": {
         "mc_min": 8000,
-        "mc_max": 60000,
+        "mc_max": 120000,
         "age_min_minutes": 3,
         "age_max_minutes": 720,
         "m5_buy_sell_ratio": 1.3,
@@ -65,7 +65,7 @@ DEFAULTS = {
         "require_socials": True,
         "max_posts_per_day": 6,
         "max_posts_per_run": 1,
-        "mc_rise_checks": 2,
+        "mc_rise_checks": 1,
         "dev_max_pct": 5.0,
         "hold_minutes": "Hold: about 10–20 minutes",
     },

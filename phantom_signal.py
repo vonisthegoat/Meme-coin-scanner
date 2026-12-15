@@ -684,7 +684,13 @@ def run(state, token, chat_id, dry_run, search=True, deadline=None):
             break
         enriched_pairs.append(_enrich(dict(row["pair"]), _get, now))
         time.sleep(0.3)
-    picked, _final = choose(enriched_pairs, cfg, holder_fn=_holder(deadline), enriched=True, seen=seen)
+    ages = {}
+    for pair in enriched_pairs:
+        created = pair.get("pairCreatedAt")
+        mint = _sol_mint(pair)
+        if mint and isinstance(created, (int, float)) and not isinstance(created, bool):
+            ages[mint] = (time.time() * 1000 - created) / 60000
+    picked, _final = choose(enriched_pairs, cfg, holder_fn=_holder(deadline, ages), enriched=True, seen=seen)
     if not picked:
         print(NO_QUALIFIED, flush=True)
         decisionlog.record("phantom", "", "", "none", NO_QUALIFIED)
@@ -706,12 +712,13 @@ def run(state, token, chat_id, dry_run, search=True, deadline=None):
     return 1
 
 
-def _holder(deadline):
+def _holder(deadline, ages=None):
+    ages = ages or {}
     def check(ca):
         if deadline is not None and time.time() >= deadline:
             return False, "time budget", {}
         import scanner
-        verdict, why, info = scanner.rug_analyze(ca)
+        verdict, why, info = scanner.rug_analyze(ca, age_min=ages.get(ca))
         return verdict == "pass", why, info
     return check
 

@@ -93,7 +93,8 @@ def main(argv=None):
     if not pair:
         print("DexScreener has no pair for that mint", file=sys.stderr)
         return 1
-    _verdict, why, info = scanner.rug_analyze(mint)
+    metrics = metrics_from_pair(mint, pair)
+    _verdict, why, info = scanner.rug_analyze(mint, age_min=metrics.get("age_min"))
     if not isinstance(info, dict):
         info = {}
     if not info:
@@ -104,7 +105,7 @@ def main(argv=None):
         print(str(exc), file=sys.stderr)
         return 1
     keyboard = links.vip_keyboard(mint, pair.get("url") or "")
-    photo = metrics_from_pair(mint, pair).get("image") or None
+    photo = metrics.get("image") or None
     ok, msg = scanner.post_telegram(text, token, args.chat, keyboard, photo, None, preview)
     # msg is already redacted. Do not print the token or the request URL.
     print(msg)

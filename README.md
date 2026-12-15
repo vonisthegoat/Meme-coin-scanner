@@ -50,7 +50,7 @@ GitHub: repo → **Settings** → **Secrets and variables** → **Actions**.
 | `FOMO_ICON_EMOJI_ID` | Same for Fomo. |
 | `FOLLOW_LEVELS` | `1` tells VIP when a call hits the alert's +30% take-profit or -25% stop. Off if unset. |
 | `DEX_FALLBACK` | `0` turns off the big DexScreener scan. On if unset. |
-| `DEX_FALLBACK_EMPTY_SCANS` | Empty X scans in a row before that scan. Default 3. |
+| `DEX_FALLBACK_EMPTY_SCANS` | Empty X scans in a row before that scan. Default 1. |
 | `DEX_FALLBACK_CANDIDATES` | How many coins that scan may check. Default 1000. |
 
 Bot tokens and the channel id are not written in the code. The Axiom, FOMO, and Phantom buttons have public default links, and the variables above replace them.
@@ -88,7 +88,7 @@ VIP (`TELEGRAM_CHAT_ID`) still gets every alert immediately. The free channel st
 Every run logs a `heartbeat: ok` line (or `heartbeat: FAIL` and a red job if the scanner crashes). A Telegram 400 or 403 says the bot is not an admin of that chat.
 
 ## DexScreener fallback
-X runs every time. If three X runs in a row post nothing, the next run checks up to 1000 Solana and Robinhood coins from DexScreener, with its own filter block at the top of `scanner.py` (`DEX_*` and `EXAMPLE_COINS`). Rug checks are still required. Solana coins go through RugCheck. Robinhood is included in the search, but RugCheck does not cover that chain, so those coins are not posted. At most one coin is posted, and only if it passes. The score mixes "looks like the example coins when they were early" with the usual strength score, so a strong coin that is not a close match can still win. The streak is saved in `state.json` and resets after that scan, or when X posts a coin.
+X runs every time. If one X run posts nothing, the next run checks up to 1000 Solana and Robinhood coins from DexScreener, with its own filter block at the top of `scanner.py` (`DEX_*` and `EXAMPLE_COINS`). Rug checks are still required. Solana coins go through RugCheck. Robinhood is included in the search, but RugCheck does not cover that chain, so those coins are not posted. At most one coin is posted, and only if it passes. The score mixes "looks like the example coins when they were early" with the usual strength score, so a strong coin that is not a close match can still win. The streak is saved in `state.json` and resets after that scan, or when X posts a coin.
 
 ## Buttons on a VIP alert
 Each alert is a photo. If DexScreener has a coin logo, that is the picture. If not, it is a banner. Either way, the Phantom, Axiom, and Fomo icons from those apps' own sites sit in a strip along the bottom, in the same order as the first three buttons. The files are in `assets/logos/`.
@@ -186,7 +186,7 @@ New-lane numbers live in `config.json` at the repo root. Edit a number, commit, 
 | `paper.size_usd` | 10 | Paper position size. Not a live order |
 | `paper.stop_loss_pct` | 15 | Full exit. There is no take-profit |
 | `paper.round_hours` | 24 | Close the paper position at the end of the round |
-| `early.mc_min` / `early.mc_max` | 8000 / 60000 | Market-cap window for the early lane |
+| `early.mc_min` / `early.mc_max` | 8000 / 120000 | Market-cap window for the early lane |
 | `early.age_min_minutes` | 3 | Younger than this is skipped |
 | `early.max_posts_per_day` | 6 | Raise this in the file if you would rather see more early posts |
 | `early.require_socials` | true | A twitter, telegram, or website link is required |
@@ -211,7 +211,7 @@ The same run keeps one **PAPER** position at a time (default $10). No second ent
 
 ## Early lane
 
-Separate from the phantom lane. It looks for pump.fun / PumpSwap coins around $8K–$60K market cap (the move Devon watches toward about $100K). It runs every scan, posts at most one, and at most 6 a day unless you raise `early.max_posts_per_day`. The tag is `⚡ EARLY — small size, high risk`.
+Separate from the phantom lane. It looks for pump.fun / PumpSwap coins from about $8K to $120K market cap (the move Devon watches toward about $100K). It runs every scan, posts at most one, and at most 6 a day unless you raise `early.max_posts_per_day`. The tag is `⚡ EARLY — small size, high risk`.
 
 It needs age of at least 3 minutes, market cap rising across the last two checks, fast buys (m5 buys clearly ahead of sells, or unique buyers / txns rising), a social link, the holder hard block, and a real bonding-curve fill. PumpSwap pairs are treated as graduated (fill known). A pump.fun coin still on the curve needs reserves from the `currently-live` list, or it is rejected.
 

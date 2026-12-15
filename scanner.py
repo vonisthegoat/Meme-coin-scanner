@@ -67,6 +67,7 @@ LP_MIN_LOCKED_PCT = 90.0     # LP locked/burned, only enforced on non-PumpSwap A
 BUNDLE_TOP_N = 19            # how many top non-pool holders to look at
 SAME_BALANCE_COUNT = 6       # 6+ holders within +-5% of each other = bundle
 SAME_BALANCE_TOL = 0.05
+SAME_BALANCE_MAX_AGE_MIN = 7 * 24 * 60  # same-balance bundle only while the coin is under 7 days old
 DIST_BUNDLE_COUNT = 12       # 12+ holders in a narrow band...
 DIST_BUNDLE_MAX_RATIO = 2.0  # ...largest <= 2x smallest...
 DIST_BUNDLE_EACH_UNDER = 1.0 # ...each under this % of supply
@@ -86,7 +87,7 @@ X_LOOKBACK_MINUTES = 15      # recent-search window, overlaps a late 5-minute cr
 # ======== DexScreener fallback (separate from the X scan above) ========
 # Runs only after this many X scans in a row post nothing. Then it resets.
 DEX_FALLBACK_ENABLED = True
-DEX_FALLBACK_EMPTY_SCANS = 3
+DEX_FALLBACK_EMPTY_SCANS = 1
 DEX_FALLBACK_CANDIDATES = 1000
 # Solana only. RugCheck cannot check Robinhood, so that chain is not scanned.
 DEX_CHAINS = ("solana",)
@@ -1065,14 +1066,24 @@ def buy_volume_check(m):
 
 
 # ------------------------------------------------------------------ RugCheck
-def bundle_findings(pcts):
-    """Bundle strings from the same holder check the filter uses. None if there is nothing to check."""
+def _same_balance_applies(age_min):
+    """Missing age is treated as young, so the same-balance check still runs."""
+    if age_min is None or isinstance(age_min, bool) or not isinstance(age_min, (int, float)):
+        return True
+    return age_min < SAME_BALANCE_MAX_AGE_MIN
+
+
+def bundle_findings(pcts, age_min=None):
+    """Bundle strings from the same holder check the filter uses. None if there is nothing to check.
+
+    Same-balance only applies under 7 days. The distributed-bundle check applies at any age.
+    """
     if not pcts:
         return None
     found = []
     topn = sorted(pcts, reverse=True)[:BUNDLE_TOP_N]
     asc = sorted(p for p in topn if p > 0)
-    if len(asc) >= SAME_BALANCE_COUNT:
+    if _same_balance_applies(age_min) and len(asc) >= SAME_BALANCE_COUNT:
         n = window_max_count(asc, max_ratio=(1 + SAME_BALANCE_TOL) / (1 - SAME_BALANCE_TOL))
         if n >= SAME_BALANCE_COUNT:
             found.append(f"same-balance bundle ({n} of top {len(topn)} within +-5%)")
@@ -1084,7 +1095,7 @@ def bundle_findings(pcts):
     return found
 
 
-def bundle_text(pcts, risks):
+def bundle_text(pcts, risks, age_min=None):
     """What to print. None means we do not have evidence either way."""
     named = []
     for rk in risks or []:
@@ -1093,7 +1104,7 @@ def bundle_text(pcts, risks):
         name = str(rk.get("name") or "")
         if "bundle" in name.lower():
             named.append(name)
-    findings = bundle_findings(pcts)
+    findings = bundle_findings(pcts, age_min)
     if findings is None:
         return "; ".join(named) if named else None
     if findings:
@@ -1117,10 +1128,74 @@ def window_max_count(vals, max_ratio=None, tol=None):
     return best
 
 
-def rug_analyze(ca, limits=None):
+PUMP_MARKET_TYPES = {"pump_fun_amm", "pumpswap", "pump_fun", "pumpfun"}
+DLMM_MARKET_TYPES = {"meteoradlmm", "meteora_dlmm"}
+INSIDER_NETWORK_MAX_WALLETS = 100
+
+
+def _market_type(mk):
+    return str((mk or {}).get("marketType") or "").lower()
+
+
+def _market_lp_usd(mk):
+    lp = (mk or {}).get("lp") or {}
+    return num(lp.get("quoteUSD")) + num(lp.get("baseUSD"))
+
+
+def dlmm_side_pool(markets):
+    """True when a Meteora DLMM lock figure should not veto the coin.
+
+    Skip those markets when a pump pool (or any other non-DLMM market) holds at
+    least half of total LP USD. Also when a pump pool holds at least half of the
+    non-DLMM liquidity and at least 30% of total LP. That second case is TWO:
+    the pump pool is about 36% of TVL and almost all of the non-DLMM liquidity,
+    while Meteora DLMM reports 0% locked. The main non-DLMM pool is still checked.
+    """
+    parsed = [(_market_type(mk), _market_lp_usd(mk)) for mk in markets or [] if isinstance(mk, dict)]
+    total = sum(usd for _mt, usd in parsed)
+    if total <= 0:
+        return False
+    for mt, usd in parsed:
+        if mt in DLMM_MARKET_TYPES:
+            continue
+        if usd >= 0.5 * total:
+            return True
+    nondlmm = [(mt, usd) for mt, usd in parsed if mt not in DLMM_MARKET_TYPES]
+    base = sum(usd for _mt, usd in nondlmm)
+    if base <= 0:
+        return False
+    for mt, usd in nondlmm:
+        if mt in PUMP_MARKET_TYPES and usd >= 0.5 * base and usd >= 0.3 * total:
+            return True
+    return False
+
+
+def insider_network_pcts(nets, supply):
+    """Percents for insider networks of at most 100 wallets. Larger networks are ignored.
+
+    A missing size is kept. Returns (pcts, known). known is False when the list
+    is non-empty but supply is missing.
+    """
+    if nets is None:
+        return [], False
+    rows = [n for n in nets if isinstance(n, dict)]
+    if rows and not supply:
+        return [], False
+    pcts = []
+    for net in rows:
+        size = net.get("size")
+        if isinstance(size, (int, float)) and not isinstance(size, bool) and size > INSIDER_NETWORK_MAX_WALLETS:
+            continue
+        pcts.append((num(net.get("currentHolding")) / supply * 100) if supply else 0.0)
+    return pcts, True
+
+
+def rug_analyze(ca, limits=None, age_min=None):
     """Returns (verdict, reason, info). verdict in pass | hard | soft | error.
 
     limits=None uses the X-scan rug ceilings. The DexScreener pass passes its own copy.
+    age_min is the pair age in minutes. Missing age is treated as young for the
+    same-balance bundle check.
     """
     creator_max = _lim(limits, "creator_max", CREATOR_MAX_PCT)
     insider_total_max = _lim(limits, "insider_total", INSIDER_TOTAL_MAX_PCT)
@@ -1170,13 +1245,14 @@ def rug_analyze(ca, limits=None):
             creator_pct = max(creator_pct, num(h.get("pct")))
     if supply and r.get("creatorBalance"):
         creator_pct = max(creator_pct, num(r["creatorBalance"]) / supply * 100)
-    nets = r.get("insiderNetworks") or []
     insider_known = "insiderNetworks" in r
-    if nets and not supply:
-        insider_known = False
-        net_pcts = []
+    if insider_known:
+        net_pcts, pct_known = insider_network_pcts(r.get("insiderNetworks") or [], supply)
+        if not pct_known:
+            insider_known = False
+            net_pcts = []
     else:
-        net_pcts = [(num(n.get("currentHolding")) / supply * 100) if supply else 0.0 for n in nets]
+        net_pcts = []
     ins_total, ins_one = sum(net_pcts), (max(net_pcts) if net_pcts else 0.0)
     info.update(
         holders=r.get("totalHolders"),
@@ -1195,17 +1271,23 @@ def rug_analyze(ca, limits=None):
         freeze_known="freezeAuthority" in r,
         score=r.get("score_normalised") if isinstance(r.get("score_normalised"), (int, float)) else None,
         score_known=isinstance(r.get("score_normalised"), (int, float)),
-        bundle=bundle_text(pcts, r.get("risks")),
+        bundle=bundle_text(pcts, r.get("risks"), age_min),
     )
 
-    # LP lock: only enforced for non-PumpSwap / non-bonding-curve AMMs.
+    # LP lock: PumpSwap / bonding-curve AMMs are not held to the 90% lock.
+    # A Meteora DLMM that reports no lock (missing or 0) is skipped when the
+    # main pool is large enough. That main pool still has to pass below.
     # The alert text uses the measured percent, not a blanket "burned".
     lp_bits = []
+    skip_dlmm = dlmm_side_pool(markets)
     for mk in markets:
-        mt = (mk.get("marketType") or "").lower()
+        mt = _market_type(mk)
         lp = mk.get("lp") or {}
-        usd = num(lp.get("quoteUSD")) + num(lp.get("baseUSD"))
-        if mt in ("pump_fun_amm", "pumpswap", "pump_fun", "pumpfun"):
+        usd = _market_lp_usd(mk)
+        if skip_dlmm and mt in DLMM_MARKET_TYPES and (lp.get("lpLockedPct") is None or num(lp.get("lpLockedPct")) == 0):
+            lp_bits.append(f"{mt}; DLMM lock skipped (main pool checked)")
+            continue
+        if mt in PUMP_MARKET_TYPES:
             if lp.get("lpLockedPct") is not None:
                 lp_bits.append(f"{num(lp.get('lpLockedPct')):.0f}% locked/burned ({mt})")
             else:
@@ -1252,7 +1334,7 @@ def rug_analyze(ca, limits=None):
     if holders_min and (info.get("holders") or 0) < holders_min:
         return "hard", f"holders {info.get('holders') or 0} < {holders_min}", info
 
-    for finding in bundle_findings(pcts) or []:
+    for finding in bundle_findings(pcts, age_min) or []:
         return "hard", finding, info
     return "pass", "ok", info
 
@@ -1983,7 +2065,7 @@ def run_dex_fallback(state, token, chat_id):
                 log(f"skip {m['sym']}: RugCheck only covers Solana")
                 state["checked"][m["ca"]] = {"ts": now, "kind": "soft", "why": "no solana rug check"}
                 continue
-            verdict, why, info = rug_analyze(m["ca"], gate)
+            verdict, why, info = rug_analyze(m["ca"], gate, age_min=m.get("age_min"))
             time.sleep(0.5)
             if verdict == "pass":
                 passed.append((m, info))
@@ -2138,7 +2220,7 @@ def main():
             log("time budget reached, skipping remaining deep checks")
             break
         try:
-            verdict, why, info = rug_analyze(m["ca"])
+            verdict, why, info = rug_analyze(m["ca"], age_min=m.get("age_min"))
             time.sleep(0.5)
             prev = state["checked"].get(m["ca"]) or {}
             if verdict == "pass":

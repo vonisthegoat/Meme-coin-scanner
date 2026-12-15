@@ -334,7 +334,7 @@ def run(state, token, chat_id, dry_run, deadline=None):
         if deadline is not None and time.time() >= deadline:
             decisionlog.record("early", ca, metrics.get("sym"), "fail", "time budget", score)
             break
-        holder_ok, holder_why, info = _holders(ca)
+        holder_ok, holder_why, info = _holders(ca, metrics.get("age_min"))
         dev_flag = None
         if holder_ok:
             dev_flag = _dev_sells(pair, info)
@@ -356,9 +356,9 @@ def run(state, token, chat_id, dry_run, deadline=None):
     return 1
 
 
-def _holders(ca):
+def _holders(ca, age_min=None):
     import scanner
-    verdict, why, info = scanner.rug_analyze(ca)
+    verdict, why, info = scanner.rug_analyze(ca, age_min=age_min)
     return verdict == "pass", why, info
 
 

@@ -195,7 +195,8 @@ def test_no_qualified_and_paper_exits():
 
 def test_early_lane_and_card():
     cfg = settings.section("early")
-    assert cfg["mc_min"] == 8000 and cfg["mc_max"] == 60000
+    assert cfg["mc_min"] == 8000 and cfg["mc_max"] == 120000
+    assert cfg["mc_rise_checks"] == 1
     assert cfg["age_min_minutes"] == 3
     now = 10_000
     state = {}

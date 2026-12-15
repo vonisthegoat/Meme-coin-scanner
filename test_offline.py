@@ -200,7 +200,7 @@ def test_early_score_and_streak_defaults():
     assert scanner.dex_fallback_enabled() is False
     os.environ.pop("DEX_FALLBACK", None)
     assert scanner.dex_fallback_enabled() is True
-    assert scanner.dex_empty_limit() == 3
+    assert scanner.dex_empty_limit() == 1
     assert scanner.dex_candidate_cap() == 1000
 
 
@@ -588,6 +588,30 @@ def test_getupdates_stays_a_short_poll():
         trial.time.sleep = old_sleep
 
 
+def test_rug_side_rules():
+    """DLMM side pools, huge insider networks, and same-balance age. No network."""
+    pump = {"marketType": "pump_fun_amm", "lp": {"baseUSD": 180000, "quoteUSD": 170000, "lpLockedPct": 100}}
+    dlmm = {"marketType": "meteoraDlmm", "lp": {"baseUSD": 20000, "quoteUSD": 250000, "lpLockedPct": 0}}
+    assert scanner.dlmm_side_pool([dlmm, pump]) is True
+    only_dlmm = {"marketType": "meteoraDlmm", "lp": {"baseUSD": 400000, "quoteUSD": 400000, "lpLockedPct": 0}}
+    dust_pump = {"marketType": "pump_fun_amm", "lp": {"baseUSD": 1000, "quoteUSD": 1000, "lpLockedPct": 100}}
+    assert scanner.dlmm_side_pool([only_dlmm, dust_pump]) is False
+    big, _known = scanner.insider_network_pcts(
+        [{"size": 436, "currentHolding": 500}, {"size": 37, "currentHolding": 185}],
+        1000,
+    )
+    assert big == [18.5]
+    assert max(big) > scanner.INSIDER_ONE_MAX_PCT
+    young = [0.50] * 8
+    assert any("same-balance" in item for item in scanner.bundle_findings(young, age_min=None))
+    assert any("same-balance" in item for item in scanner.bundle_findings(young, age_min=60))
+    old = scanner.bundle_findings(young, age_min=8 * 24 * 60)
+    assert not any("same-balance" in item for item in (old or []))
+    spread = [0.40, 0.42, 0.44, 0.46, 0.48, 0.50, 0.52, 0.55, 0.58, 0.60, 0.62, 0.64]
+    old_dist = scanner.bundle_findings(spread, age_min=30 * 24 * 60)
+    assert any("distributed bundle" in item for item in (old_dist or []))
+
+
 def test_watchdog_only_restarts_when_stale():
     import watchdog
     from datetime import datetime, timedelta, timezone
@@ -634,4 +658,5 @@ if __name__ == "__main__":
     test_timeouts_budget_and_state()
     test_getupdates_stays_a_short_poll()
     test_watchdog_only_restarts_when_stale()
+    test_rug_side_rules()
     print("offline tests ok")
