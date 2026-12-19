@@ -847,7 +847,14 @@ def run(state, scanner=None, now=None, fetch_json=None, x_search=None, gecko_poo
     for post in load_watcher_posts():
         ingest_post(state, post, now=now)
 
-    queries = next_queries(state, QUERIES_PER_SCAN)
+    query_count = QUERIES_PER_SCAN
+    try:
+        import twitterapi_client
+        if twitterapi_client.key_configured():
+            query_count = twitterapi_client.narrative_query_count(QUERIES_PER_SCAN)
+    except Exception:
+        query_count = QUERIES_PER_SCAN
+    queries = next_queries(state, query_count)
     tweets = []
     if x_search is not None:
         for query in queries:
@@ -933,8 +940,63 @@ def run(state, scanner=None, now=None, fetch_json=None, x_search=None, gecko_poo
     return out[:40]
 
 
+def _twitterapi_narrative_search(scanner, state, queries, now):
+    """Paid Latest search for the rotating narrative queries. None means fall back."""
+    try:
+        import twitterapi_client
+    except Exception:
+        return None
+    printer = getattr(scanner, "log", None) if scanner is not None else None
+    if not twitterapi_client.key_configured():
+        twitterapi_client.warn(
+            printer,
+            "TwitterAPI.io skipped: TWITTERAPI_IO_KEY is unset; falling back to free X/DexScreener paths",
+        )
+        return None
+    tweets = []
+    pages = twitterapi_client.pages_per_query()
+    for query in queries:
+        if scanner is not None and getattr(scanner, "over_budget", lambda: False)():
+            break
+        rows, err, fallback = twitterapi_client.search_tweets(
+            query, pages=pages, printer=printer, now=now,
+        )
+        if fallback or rows is None:
+            twitterapi_client.warn(
+                printer,
+                f"TwitterAPI.io narrative search unavailable ({twitterapi_client.redact(err)}); falling back to free X/DexScreener paths",
+            )
+            return None
+        for tweet in rows:
+            rec_text = tweet.get("text") or ""
+            ingest_post(state, {
+                "post_id": tweet.get("id"),
+                "author": tweet.get("handle") or "",
+                "text": rec_text,
+                "url": tweet.get("url") or "",
+                "published_at": tweet.get("published_at") or tweet.get("created_timestamp"),
+                "views": tweet.get("views"),
+                "likes": tweet.get("likes"),
+                "reposts": tweet.get("reposts"),
+                "cas": tweet.get("cas") or [],
+            }, now=now)
+            tweets.append(tweet)
+    return tweets
+
+
 def _scanner_x_search(scanner, state, queries, now):
     tweets = []
+    paid = None
+    try:
+        paid = _twitterapi_narrative_search(scanner, state, queries, now)
+    except Exception:
+        paid = None
+        try:
+            scanner.log("TwitterAPI.io narrative error")
+        except Exception:
+            pass
+    if paid is not None:
+        return paid
     try:
         token, err = scanner.x_credentials()
     except Exception:

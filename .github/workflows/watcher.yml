@@ -36,6 +36,8 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '-1006049348166' }}
+          TWITTERAPI_IO_KEY: ${{ secrets.TWITTERAPI_IO_KEY }}
+          TWITTERAPI_WATCHER_SEC: ${{ vars.TWITTERAPI_WATCHER_SEC }}
           DRY_RUN: ${{ vars.DRY_RUN }}
           AXIOM_REF_LINK: ${{ vars.AXIOM_REF_LINK || 'https://axiom.trade/@d2op' }}
           FOMO_REF_LINK: ${{ vars.FOMO_REF_LINK || 'https://fomo.family/r/d2op' }}

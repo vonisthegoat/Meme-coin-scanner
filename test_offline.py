@@ -352,6 +352,7 @@ def test_x_lookback_pages():
             "meta": {"result_count": 1},
         }, None
 
+    os.environ.pop("TWITTERAPI_IO_KEY", None)
     orig_get, orig_cred, orig_t0 = scanner.x_get, scanner.x_credentials, scanner.T0
     scanner.x_get = fake_get
     scanner.x_credentials = lambda: ("test-token", "")
@@ -488,6 +489,7 @@ def test_x_and_heartbeat_stay_quiet_without_config():
     os.environ.pop("X_BEARER_TOKEN", None)
     os.environ.pop("X_API_KEY", None)
     os.environ.pop("X_API_SECRET", None)
+    os.environ.pop("TWITTERAPI_IO_KEY", None)
     assert scanner.x_hook({}) == []
     assert links.vip_chat_id() == "" or os.environ.get("TELEGRAM_CHAT_ID", "").strip() == links.vip_chat_id()
 

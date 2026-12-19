@@ -1,12 +1,22 @@
-"""Elon via fxtwitter, Trump via trumpstruth RSS. Both are free and keyless."""
+"""Elon via TwitterAPI.io when TWITTERAPI_IO_KEY works, otherwise fxtwitter.
+Trump stays on trumpstruth RSS. Paid Elon reads are cached so the 60-second
+watcher loop does not spend credits on every pass.
+"""
 import json
+import os
 import re
+import sys
+import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from xml.etree import ElementTree
 
 from keywords import is_image_only, visible_text
 from net import get_text
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
 
 ELON_URL = "https://api.fxtwitter.com/2/profile/elonmusk/statuses"
 TRUMP_URL = "https://www.trumpstruth.org/feed?limit=10"
@@ -201,8 +211,82 @@ def parse_trump(xml_text):
     return posts
 
 
+_PAID_ELON = {"ts": 0.0, "posts": None}
+
+
+def _elon_from_paid(tweet):
+    """Map a normalized TwitterAPI.io tweet onto the watcher post shape."""
+    if not isinstance(tweet, dict) or not tweet.get("id"):
+        return None
+    own = str(tweet.get("own_text") or tweet.get("text") or "").strip()
+    quoted = tweet.get("quoted_tweet") if isinstance(tweet.get("quoted_tweet"), dict) else {}
+    quoted_text = str(quoted.get("own_text") or quoted.get("text") or "").strip()
+    scan_source = "\n".join(part for part in (own, quoted_text) if part)
+    if own and quoted_text and quoted_text != own:
+        display = own + "\n\nQuoted: " + quoted_text
+    else:
+        display = own or quoted_text
+    if tweet.get("is_retweet"):
+        kind = "repost"
+        who = "Elon Musk (repost)"
+    elif quoted_text:
+        kind = "quote"
+        who = "Elon Musk"
+    else:
+        kind = "post"
+        who = "Elon Musk"
+    url = tweet.get("url") or f"https://x.com/elonmusk/status/{tweet['id']}"
+    ts = tweet.get("created_timestamp")
+    posted_at = float(ts) if isinstance(ts, (int, float)) and not isinstance(ts, bool) else None
+    return _post("elon", tweet["id"], who, display, url, posted_at, "", kind, scan_source=scan_source)
+
+
+def parse_twitterapi_elon(tweets):
+    posts = []
+    for tweet in tweets or []:
+        post = _elon_from_paid(tweet)
+        if post:
+            posts.append(post)
+    return posts
+
+
+def _fetch_elon_twitterapi():
+    """Return (posts, error). posts is None when the free fxtwitter path should run."""
+    try:
+        import twitterapi_client
+    except Exception:
+        return None, None
+    if not twitterapi_client.key_configured():
+        twitterapi_client.warn(
+            lambda msg: print(msg, flush=True),
+            "TwitterAPI.io skipped: TWITTERAPI_IO_KEY is unset; falling back to fxtwitter",
+        )
+        return None, None
+    now = time.time()
+    cached = _PAID_ELON.get("posts")
+    age = now - float(_PAID_ELON.get("ts") or 0)
+    if cached is not None and age < twitterapi_client.watcher_interval_sec():
+        return list(cached), None
+    tweets, err, fallback = twitterapi_client.account_tweets(
+        "elonmusk", printer=lambda msg: print(msg, flush=True),
+    )
+    if fallback or tweets is None:
+        twitterapi_client.warn(
+            lambda msg: print(msg, flush=True),
+            f"TwitterAPI.io Elon fetch unavailable ({twitterapi_client.redact(err)}); falling back to fxtwitter",
+        )
+        return None, err
+    posts = parse_twitterapi_elon(tweets)
+    _PAID_ELON["ts"] = now
+    _PAID_ELON["posts"] = posts
+    return posts, None
+
+
 def fetch_elon():
-    """Return (posts, error). HTTP 500 is retried inside get_text."""
+    """Return (posts, error). TwitterAPI.io first, then the free fxtwitter feed."""
+    paid, _paid_err = _fetch_elon_twitterapi()
+    if paid is not None:
+        return paid, None
     body, err = get_text(ELON_URL, tries=3, timeout=15)
     if err:
         return None, err
