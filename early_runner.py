@@ -175,6 +175,10 @@ def _metrics(pair, now_ms):
         "b5": b5,
         "s5": s5,
         "has_social": _social(pair),
+        "socials": phantom_signal.social_flags(pair),
+        "b1": phantom_signal._window(pair, "h1")[0],
+        "s1": phantom_signal._window(pair, "h1")[1],
+        "vol1h": phantom_signal.num((pair.get("volume") or {}).get("h1")),
         "image": str(((pair.get("info") or {}).get("imageUrl")) or pair.get("image_uri") or ""),
         "url": pair.get("url") or "",
         "lane": "early",
@@ -364,6 +368,17 @@ def run(state, token, chat_id, dry_run, deadline=None):
         return 0
     ranked.sort(key=lambda item: (-item[0], item[1]["ca"]))
     score, metrics, info, _fill = ranked[0]
+    import narratives
+    narratives.attach_narrative_fields(metrics, state)
+    ok, why, _matched = narratives.verifiable_reason(metrics, state, info=info)
+    if not ok:
+        print(f"early lane: {metrics.get('sym')} skipped ({why})", flush=True)
+        decisionlog.record("early", metrics.get("ca"), metrics.get("sym"), "fail", why, score)
+        return 0
+    allow, why2 = narratives.should_alert(state, metrics.get("ca"), metrics)
+    if not allow:
+        print(f"early lane: {metrics.get('sym')} skipped ({why2})", flush=True)
+        return 0
     if not _send(state, token, chat_id, dry_run, metrics, info, cfg):
         print("early lane: not posted", flush=True)
         return 0

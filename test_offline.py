@@ -438,9 +438,11 @@ def test_alert_text_and_photo_payload():
     assert "fomo.family/tokens" not in text
     assert "fxtwitter.com" in text
     assert "Market Stats" in text and "Safety Check" in text
-    assert "1,200" not in text or "👥" in text
+    assert "1,200" in text
     assert "Safety" in text
-    assert "BUY WITH ONLY HALF YOUR MONEY" in text
+    assert "BUY WITH ONLY HALF YOUR MONEY" not in text
+    assert "Coin Info" in text and "Why It Was Created" in text
+    assert "Unknown" in text
     assert "Bundle" in text
     assert "none detected" not in text
     assert "minutes" in text
@@ -471,7 +473,7 @@ def test_alert_text_and_photo_payload():
     assert len(text) <= 1024
     other = dict(m, ca=CA2, source="dexscreener")
     text2 = scanner.build_alert(other, info)
-    assert "DexScreener" in text2
+    assert "Coin Info" in text2 and "Contract" in text2
     assert scanner.alert_variant(CA, 3) != scanner.alert_variant(CA2, 3) or text != text2
     method, payload = scanner.telegram_payload(
         text, "-100", links.vip_keyboard(CA, m["url"], m["tweet_url"]), m["image"]
@@ -518,8 +520,14 @@ def test_early_score_and_streak_defaults():
     assert scanner.dex_fallback_enabled() is False
     os.environ.pop("DEX_FALLBACK", None)
     assert scanner.dex_fallback_enabled() is True
-    assert scanner.dex_empty_limit() == 1
-    assert scanner.dex_candidate_cap() == 1000
+    assert scanner.dex_empty_limit() == 3
+    assert scanner.dex_candidate_cap() == 250
+    os.environ["DEX_FALLBACK_EMPTY_SCANS"] = "5"
+    os.environ["DEX_FALLBACK_CANDIDATES"] = "80"
+    assert scanner.dex_empty_limit() == 5
+    assert scanner.dex_candidate_cap() == 80
+    os.environ.pop("DEX_FALLBACK_EMPTY_SCANS", None)
+    os.environ.pop("DEX_FALLBACK_CANDIDATES", None)
 
 
 def test_milestones_teaser_and_levels():
