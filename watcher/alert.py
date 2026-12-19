@@ -90,6 +90,12 @@ def build_coin(watch, metrics, info, keyword, repump=False):
     if url and "tweet_url" not in card:
         reason = f"{reason} {url}"
     tag = keywords.repump_header(who) if repump else COIN_TAG
+    card["lane"] = "elon_trump"
+    card["tweet_text"] = quote
+    if who:
+        card["why_created"] = f"{who} posted, and this coin matches {keyword}."
+    else:
+        card["why_created"] = "Unknown"
     text, _preview = alertcard.build_card(
         card,
         info,

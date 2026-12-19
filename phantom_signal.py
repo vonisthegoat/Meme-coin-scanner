@@ -701,6 +701,20 @@ def run(state, token, chat_id, dry_run, search=True, deadline=None):
         decisionlog.record("phantom", picked["ca"], picked["sym"], "skip", "paper position already open", picked["score"])
         return 0
     metrics = _metrics_from_pair(picked["pair"], picked, picked.get("info") or {})
+    flags = social_flags(picked["pair"])
+    metrics["socials"] = flags
+    metrics["has_social"] = bool(flags.get("twitter") or flags.get("telegram") or flags.get("website"))
+    import narratives
+    narratives.attach_narrative_fields(metrics, state, picked.get("pair"))
+    ok, why, _matched = narratives.verifiable_reason(metrics, state, pair=picked.get("pair"), info=picked.get("info"))
+    if not ok:
+        print(f"PHANTOM SIGNAL skipped {metrics.get('sym')}: {why}", flush=True)
+        decisionlog.record("phantom", picked["ca"], picked["sym"], "fail", why, picked.get("score"))
+        return 0
+    allow, why2 = narratives.should_alert(state, metrics.get("ca"), metrics)
+    if not allow:
+        print(f"PHANTOM SIGNAL skipped {metrics.get('sym')}: {why2}", flush=True)
+        return 0
     if not _send(state, token, chat_id, dry_run, metrics, picked):
         print("PHANTOM SIGNAL not posted", flush=True)
         return 0

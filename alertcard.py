@@ -2,7 +2,8 @@
 
 Numbers are printed only when the caller measured them. Missing values are an
 em dash. The caption stays within Telegram's 1024-character photo limit by
-dropping the optional reason first.
+dropping the optional reason first. Every qualified coin uses the same six
+sections. The origin line is "Unknown" unless a verified connection exists.
 """
 import html
 import os
@@ -11,7 +12,6 @@ import re
 import templates
 
 HEADER = "——— 🚀 MEME COIN LOUNGE RADAR ———"
-HALF = templates.HALF
 NFA = templates.NFA
 _STATUS_ID = re.compile(r"/status/(\d+)")
 
@@ -157,58 +157,76 @@ def _metric(value):
     return f"{int(value):,}"
 
 
-def source_lines(m):
-    source = str(m.get("source") or "")
-    if source == "dexscreener":
-        return ["Source: DexScreener", ""]
-    if source == "fresh":
-        return ["Source: fresh-coin scan", ""]
-    if source == "x" and not (isinstance(m.get("tweet_url"), str) and m.get("tweet_url").startswith("https://")):
-        return ["Source: X search", ""]
-    return []
+def compact_safety(info, caps=None):
+    """Fewer lines so the six sections still fit in 1024 characters."""
+    rows = safety_rows(info, caps)
+    if len(rows) <= 4:
+        return rows
+    return [
+        " · ".join(rows[0:2]),
+        " · ".join(rows[2:4]),
+        " · ".join(rows[4:]),
+    ]
 
 
 def tweet_lines(m):
     url = m.get("tweet_url") if isinstance(m.get("tweet_url"), str) else ""
-    if not url.startswith("https://"):
-        return [], ""
     handle = str(m.get("tweet_handle") or "").lstrip("@")
     who = "@" + handle if handle else "@—"
-    preview = fxtwitter(url, handle)
-    lines = [
-        f"𝕏 by {esc(who)} 🔥",
-        f"{_metric(m.get('tweet_likes'))} likes · {_metric(m.get('tweet_reposts'))} reposts · {_metric(m.get('tweet_views'))} views",
-    ]
-    if preview:
-        lines.append(preview)
+    snippet = " ".join(str(m.get("tweet_text") or "").split())
+    if len(snippet) > 80:
+        snippet = snippet[:79] + "…"
+    preview = fxtwitter(url, handle) if url.startswith("https://") else ""
+    lines = ["𝕏 <b>Tweet</b>"]
+    if snippet:
+        lines.append(esc(snippet))
+    if url.startswith("https://"):
+        lines.append(f"{esc(who)} · {_metric(m.get('tweet_views'))} views")
+        lines.append(preview or url)
+    else:
+        lines.append("—")
     return lines, preview
 
 
+def why_line(m, entry_reason=""):
+    why = " ".join(str((m or {}).get("why_created") or "").split())
+    if why:
+        return why
+    if (m or {}).get("narrative_verified") and entry_reason:
+        return " ".join(str(entry_reason).split())
+    return "Unknown"
+
+
 def build_card(m, info, confidence=None, hold_line=None, lane_tag="", entry_reason="", caps=None):
-    """Return (html_caption, fxtwitter_url or '')."""
+    """Return (html_caption, fxtwitter_url or ''). Six compact sections."""
     m = m or {}
     name = esc(m.get("name") or "—")
     sym = esc(str(m.get("sym") or "—").lstrip("$"))
-    chain = "Solana" if str(m.get("chain") or "solana").lower() == "solana" else esc(m.get("chain") or "—")
     lines = [
         HEADER,
-        f"🪙 <b>{name}</b>",
-        f"<b>${sym}</b>",
-        f"☀️ {chain}",
+        "🪙 <b>Coin Info</b>",
+        f"<b>{name}</b> · <b>${sym}</b>",
+        f"Age: {age_text(m.get('age_min'))}",
         "",
         "📊 <b>Market Stats</b>",
-        f"💰 {money(m.get('mc'))} | 💧 {money(m.get('liq'))}",
-        f"📈 {pct_text(m.get('h1'))} | 👥 {holders_text((info or {}).get('holders'))}",
-        f"⏱️ {age_text(m.get('age_min'))}",
+        f"MC {money(m.get('mc'))} | Liq {money(m.get('liq'))}",
+        f"Vol {money(m.get('vol1h'))} | {pct_text(m.get('h1'))} | Holders {holders_text((info or {}).get('holders'))}",
         "",
         "🛡️ <b>Safety Check</b>",
-        *safety_rows(info, caps),
+        *compact_safety(info, caps),
         "",
-        "📄 Contract:",
+    ]
+    tweet, preview = tweet_lines(m)
+    lines += tweet
+    why = why_line(m, entry_reason)
+    lines += [
+        "",
+        "❓ <b>Why It Was Created</b>",
+        esc(why),
+        "",
+        "📄 <b>Contract</b>",
         f"<code>{esc(m.get('ca') or '—')}</code>",
         "",
-        *source_lines(m),
-        HALF,
         hold_line or templates.HOLD,
     ]
     if _num(confidence):
@@ -218,16 +236,21 @@ def build_card(m, info, confidence=None, hold_line=None, lane_tag="", entry_reas
     if lane_tag:
         lines += ["", esc(lane_tag)]
     reason = " ".join(str(entry_reason or "").split())
-    if reason:
+    if reason and reason != why:
         lines.append(esc(reason))
-    tweet, preview = tweet_lines(m)
-    if tweet:
-        lines += ["", *tweet]
     lines += ["", NFA]
     text = "\n".join(lines)
-    if len(text) > 1024 and reason:
+    if len(text) > 1024 and reason and reason != why:
         lines = [line for line in lines if line != esc(reason)]
         text = "\n".join(lines)
+    if len(text) > 1024:
+        # Drop the optional tweet snippet before touching the six required sections.
+        snippet = esc(" ".join(str(m.get("tweet_text") or "").split())[:80])
+        if snippet:
+            lines = [line for line in lines if line != snippet and line != snippet[:79] + "…"]
+            text = "\n".join(lines)
+    if len(text) > 1024:
+        text = text[:1020] + "…"
     return text, preview
 
 
@@ -236,7 +259,8 @@ def render_sample():
     mint = "FakeMint1111111111111111111111111111111111"
     metrics = dict(
         ca=mint, name="Radar Frog", sym="RFRG", chain="solana",
-        mc=83400, liq=41000, h1=18, age_min=42,
+        mc=83400, liq=41000, vol1h=12000, h1=18, age_min=42,
+        tweet_text="Radar frog is live", why_created="Unknown",
         tweet_url="https://x.com/i/web/status/99", tweet_handle="devtrades",
         tweet_likes=120, tweet_reposts=14, tweet_views=5400,
     )

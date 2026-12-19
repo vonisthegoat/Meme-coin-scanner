@@ -36,6 +36,7 @@ import decisionlog
 import followups
 import holders
 import links
+import narratives
 import statsbook
 import templates
 import trial
@@ -112,8 +113,8 @@ CATALYST_MAX_AGE_MIN = 30
 # ======== DexScreener fallback (separate from the X scan above) ========
 # Runs only after this many X scans in a row post nothing. Then it resets.
 DEX_FALLBACK_ENABLED = True
-DEX_FALLBACK_EMPTY_SCANS = 1
-DEX_FALLBACK_CANDIDATES = 1000
+DEX_FALLBACK_EMPTY_SCANS = 3
+DEX_FALLBACK_CANDIDATES = 250
 # Solana only. RugCheck cannot check Robinhood, so that chain is not scanned.
 DEX_CHAINS = ("solana",)
 # Patterns, not buy-now calls. Swap these when you want a new example set.
@@ -169,6 +170,7 @@ T0 = time.time()
 SESSION = requests.Session()
 SESSION.headers.update(UA)
 STATS = {"http_calls": 0, "http_fail": 0}
+X_SEARCH_FAILED = False
 
 
 def log(*a):
@@ -262,6 +264,7 @@ def load_state():
         s["alerted"] = {}
     if not isinstance(s.get("checked"), dict):
         s["checked"] = {}
+    narratives.ensure_state(s)
     return s
 
 
@@ -831,6 +834,8 @@ def x_hook(_sources, state=None):
     Two requests at most: the newest page in the 7-day window, then one older hour.
     Later scans walk the rest of the window. Alerted coins are skipped by the caller.
     """
+    global X_SEARCH_FAILED
+    X_SEARCH_FAILED = False
     token, err = x_credentials()
     if not token:
         if err == "missing":
@@ -839,6 +844,7 @@ def x_hook(_sources, state=None):
         else:
             log("X scan: could not exchange the API key for a bearer token:", err)
             actions_warning("X scan failed to get a bearer token from X_API_KEY")
+        X_SEARCH_FAILED = True
         return []
     now = datetime.now(timezone.utc)
     start, _end_cap = x_window(now)
@@ -852,6 +858,7 @@ def x_hook(_sources, state=None):
         if err and ("401" in err or "403" in err or "402" in err):
             log("Recent search needs an X app whose plan includes search. A write-only free app cannot read posts.")
         actions_warning("X search failed")
+        X_SEARCH_FAILED = True
         return []
     tweets = [t for t in (data.get("data") or []) if isinstance(t, dict)]
     users = _x_user_map(data)
@@ -1246,11 +1253,20 @@ def pull_candidates(state):
         report[name] = str(len(sources.get(name) or []))
     sources["repump"] = attach_repumps(state)
     report["repump"] = str(len(sources["repump"]))
+    narrative_mints = [ca for ca in (state.get("narrative_mints") or []) if valid_ca(ca)]
+    sources["narrative"] = narrative_mints
+    report["narrative"] = str(len(narrative_mints))
+    tracked_mints = []
+    for ca, rec in (state.get("tracked") or {}).items():
+        if valid_ca(ca) and isinstance(rec, dict) and ca not in (state.get("alerted") or {}):
+            tracked_mints.append(ca)
+    sources["tracked"] = tracked_mints[:40]
+    report["tracked"] = str(len(sources["tracked"]))
 
     order = [
-        "repump",
+        "repump", "narrative", "x_hook",
         "gecko_pumpswap", "gecko_new_pools", "gecko_trending_5m",
-        "dex_takeovers", "dex_boosts", "pumpdata", "dex_profiles", "x_hook",
+        "dex_takeovers", "dex_boosts", "pumpdata", "dex_profiles", "tracked",
     ]
     out, seen = [], set()
     queues = [list(sources.get(n, [])) for n in order]
@@ -1358,7 +1374,8 @@ def prefilter(ca, p, limits=None):
              vol1h=num((p.get("volume") or {}).get("h1")), pair=p.get("pairAddress"), dex=p.get("dexId"),
              url=p.get("url") or f"https://dexscreener.com/{chain}/{p.get('pairAddress')}",
              quote=(p.get("quoteToken") or {}).get("address"), price=price, image=image,
-             socials=socials, chain=chain)
+             socials=socials, chain=chain, pair_created_at=created,
+             social_links=narratives.social_urls(p))
     mc_min = _lim(limits, "mc_min", MC_MIN)
     mc_max = _lim(limits, "mc_max", MC_MAX)
     liq_min = _lim(limits, "liq_min", LIQ_MIN)
@@ -2377,8 +2394,29 @@ def _pairs_for_items(items):
     return best
 
 
+def gate_alert(state, m, info=None, pair=None):
+    """Reason + duplicate gate. Existing lane thresholds stay unchanged."""
+    narratives.attach_narrative_fields(m, state, pair)
+    meta = FRESH_META.get(m.get("ca")) or {}
+    if meta.get("sources") and not m.get("sources"):
+        m["sources"] = list(meta.get("sources") or [])
+    if "dex_takeovers" in (m.get("sources") or []):
+        m["takeover"] = True
+    ok, why, _matched = narratives.verifiable_reason(m, state, pair=pair, info=info)
+    if not ok:
+        log(f"skip {m.get('sym')}: {why}")
+        return False
+    allow, why2 = narratives.should_alert(state, m.get("ca"), m)
+    if not allow:
+        log(f"skip {m.get('sym')}: {why2}")
+        return False
+    return True
+
+
 def deliver_alert(state, token, chat_id, m, info):
     """Post one VIP card. The photo is the DexScreener image when that URL exists."""
+    if not gate_alert(state, m, info):
+        return False
     text, preview = _card(m, info)
     keyboard = links.vip_keyboard(m["ca"], m.get("url"), m.get("tweet_url"))
     photo = m.get("image") if isinstance(m.get("image"), str) and str(m.get("image")).startswith("https://") else ""
@@ -2431,6 +2469,10 @@ def _remember_call(state, m):
     rec["lane"] = m.get("lane") or ("tweet" if m.get("tweet_url") or m.get("source") == "x" else m.get("source") or "fresh")
     state.setdefault("alerted", {})[m["ca"]] = rec
     state.setdefault("call_log", {})[m["ca"]] = dict(rec)
+    try:
+        narratives.mark_alerted_track(state, m["ca"], m)
+    except Exception as exc:
+        log("track alert mark failed", type(exc).__name__)
     try:
         statsbook.record_alert(state, m)
     except Exception as exc:
@@ -2547,6 +2589,13 @@ def main():
     summary = {"candidates": 0, "prefilter_pass": 0, "deep_pass": 0, "posted": 0}
     blocked = []
 
+    log("heartbeat: phase=narratives")
+    try:
+        extra = narratives.run(state, scanner=sys.modules[__name__])
+        log(f"narratives: {len(state.get('narratives') or {})} topics, {len(extra)} matching mints")
+    except Exception as e:
+        log("narrative error:", redact(f"{type(e).__name__}: {e}", token))
+        extra = []
     log("heartbeat: phase=sources")
     cands, rep = pull_candidates(state)
     log("sources:", json.dumps(rep))
@@ -2581,7 +2630,12 @@ def main():
                 m["tweet_reposts"] = meta.get("reposts")
                 m["tweet_views"] = meta.get("views")
                 m["tweet_text"] = meta.get("text") or ""
+                m["tweet_followers"] = meta.get("followers")
                 m["lane"] = "tweet"
+            try:
+                narratives.track_coin(state, ca, m)
+            except Exception:
+                pass
             if cat and ca in (state.get("alerted") or {}):
                 m["lane_tag"] = cat["header"]
                 m["catalyst_id"] = cat["id"]
@@ -2690,8 +2744,10 @@ def main():
     for m, info, _ in passed[:MAX_POSTS]:
         try:
             if m["ca"] in (state.get("alerted") or {}) and not m.get("lane_tag"):
-                log(f"skip {m.get('sym')}: already alerted")
-                continue
+                allow, why = narratives.should_alert(state, m["ca"], m)
+                if not allow:
+                    log(f"skip {m.get('sym')}: {why}")
+                    continue
             if m["ca"] in X_HITS:
                 m["source"] = "x"
             elif not m.get("source"):
@@ -2745,6 +2801,8 @@ def main():
         decisionlog.flush()
     except Exception as exc:
         log("decision log error:", type(exc).__name__)
+    warnings = narratives.record_scan_health(state, report=rep, x_failed=X_SEARCH_FAILED)
+    narratives.emit_health(warnings, printer=lambda *a: log(*a), actions=os.environ.get("GITHUB_ACTIONS") == "true")
     log("summary:", json.dumps(summary), "| http:", json.dumps(STATS))
     log("heartbeat: phase=persist")
     persist(state, token, chat_id, summary.get("candidates"))

@@ -75,6 +75,7 @@ from time year years week today
 """.split())
 
 MAX_KEYWORDS = 8
+MAX_NARRATIVE_TERMS = 12
 
 
 def repump_header(who):
@@ -188,3 +189,93 @@ def extract_keywords(text):
         if len(out) >= MAX_KEYWORDS:
             break
     return out
+
+
+def _alnum(text):
+    return re.sub(r"[^A-Za-z0-9]", "", str(text or ""))
+
+
+def phrase_variants(phrase):
+    """Joined, split, hyphen, and acronym forms of one phrase. Order is stable."""
+    raw = _clean(phrase)
+    if not raw:
+        return []
+    words = [w for w in re.split(r"[\s\-_]+", raw) if w]
+    out = []
+    seen = set()
+
+    def add(item):
+        item = _clean(item)
+        if not item:
+            return
+        key = item.lower()
+        if key in seen:
+            return
+        seen.add(key)
+        out.append(item)
+
+    add(raw)
+    if len(words) >= 2:
+        add("".join(words))
+        add(" ".join(words))
+        add("-".join(words))
+        letters = "".join(w[0] for w in words if w and w[0].isalpha())
+        if 2 <= len(letters) <= 8:
+            add(letters.upper())
+            add(letters.lower())
+    compact = _alnum(raw)
+    if compact and compact.lower() != raw.lower():
+        add(compact)
+    return out
+
+
+def extract_narrative_terms(text):
+    """Names, phrases, acronyms, and joined/split variants from a post.
+
+    Extends extract_keywords with two- and three-word capitalized phrases and
+    every phrase_variants form, so 'Neural Band' also yields NEURALBAND and NB.
+    """
+    scan = visible_text(text)
+    found = []
+    seen = set()
+
+    def add(raw):
+        for item in phrase_variants(raw):
+            key = item.lower()
+            if key in seen or _is_stop(item):
+                continue
+            seen.add(key)
+            found.append(item)
+            if len(found) >= MAX_NARRATIVE_TERMS:
+                return True
+        return False
+
+    for kw in extract_keywords(scan):
+        if add(kw):
+            return found
+    caps = re.findall(r"\b([A-Z][a-z]{2,20}(?:\s+[A-Z][a-z]{2,20}){1,2})\b", scan)
+    for phrase in caps:
+        if add(phrase):
+            return found
+    quoted = QUOTED.findall(scan)
+    for phrase in quoted:
+        if add(phrase):
+            return found
+    return found
+
+
+def terms_match_token(sym, name, terms):
+    """True when the ticker or name equals a term or one of its variants."""
+    blob_sym = _alnum(sym).lower()
+    blob_name = _alnum(name).lower()
+    name_words = re.sub(r"[^A-Za-z0-9]+", " ", str(name or "")).strip().lower()
+    for term in terms or []:
+        for variant in phrase_variants(term) or [str(term)]:
+            compact = _alnum(variant).lower()
+            if not compact:
+                continue
+            if blob_sym == compact or blob_name == compact:
+                return True
+            if len(compact) >= 4 and (compact in blob_name or variant.lower() in name_words):
+                return True
+    return False

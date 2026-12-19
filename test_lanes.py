@@ -221,10 +221,11 @@ def test_early_lane_and_card():
         confidence=None, lane_tag=early_runner.TAG,
     )
     assert early_runner.TAG in text
-    assert "BUY WITH ONLY HALF YOUR MONEY" in text
+    assert "BUY WITH ONLY HALF YOUR MONEY" not in text
+    assert "Coin Info" in text and "Why It Was Created" in text
     assert "minutes" in text
     assert "Long term: —" in text
-    assert "👥 —" in text
+    assert "Holders —" in text
     assert preview.startswith("https://fxtwitter.com/someone/status/99")
     assert "—" in text
     clear = "\n".join(alertcard.safety_rows({
