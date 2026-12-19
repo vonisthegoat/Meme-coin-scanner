@@ -41,9 +41,15 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID }}
+          TWITTERAPI_IO_KEY: ${{ secrets.TWITTERAPI_IO_KEY }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
           X_API_KEY: ${{ secrets.X_API_KEY }}
           X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          TWITTERAPI_PAGES: ${{ vars.TWITTERAPI_PAGES }}
+          TWITTERAPI_LOOKBACK_MIN: ${{ vars.TWITTERAPI_LOOKBACK_MIN }}
+          TWITTERAPI_ACCOUNT_EVERY: ${{ vars.TWITTERAPI_ACCOUNT_EVERY }}
+          TWITTERAPI_ACCOUNTS: ${{ vars.TWITTERAPI_ACCOUNTS }}
+          TWITTERAPI_NARRATIVE_QUERIES: ${{ vars.TWITTERAPI_NARRATIVE_QUERIES }}
           DRY_RUN: ${{ vars.DRY_RUN }}
           AXIOM_REF_LINK: ${{ vars.AXIOM_REF_LINK || 'https://axiom.trade/@d2op' }}
           FOMO_REF_LINK: ${{ vars.FOMO_REF_LINK || 'https://fomo.family/r/d2op' }}

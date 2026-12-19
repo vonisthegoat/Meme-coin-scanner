@@ -17,7 +17,7 @@ It will not post, and the job will fail on purpose, until both of these are set:
 1. Secret `TELEGRAM_BOT_TOKEN` (this repo already has one if alerts have been going out).
 2. Variable or secret `TELEGRAM_CHAT_ID`. The channel id that used to be written in the code is `-1006049348166`. Put that value in the variable if that is still the VIP channel. The bot must be an admin there.
 
-X search stays off until you add secret `X_BEARER_TOKEN`. The rest of the scan still runs. If a repo variable `DRY_RUN` is `1`, it prints alerts and does not send them. Leave that variable unset (or delete it) to post for real.
+X search uses secret `TWITTERAPI_IO_KEY` when that key is set. If the key is missing, invalid, rate-limited, or out of credits, the scan logs a warning and falls back to `X_BEARER_TOKEN` when that is set, otherwise to the DexScreener / GeckoTerminal lists. The rest of the scan still runs. If a repo variable `DRY_RUN` is `1`, it prints alerts and does not send them. Leave that variable unset (or delete it) to post for real.
 
 After the merge, open **Actions** → **scan**. If nothing starts within about 15 minutes, click **Enable workflow**, then **Run workflow** once. Later runs are the 5-minute timer.
 
@@ -31,7 +31,8 @@ GitHub: repo → **Settings** → **Secrets and variables** → **Actions**.
 | --- | --- |
 | `TELEGRAM_BOT_TOKEN` | The @TweetCoinAlertsBot token from BotFather. Required. |
 | `TELEGRAM_CHAT_ID` | VIP channel id. Required for a live post. Previously `-1006049348166`. You can put this in **Variables** instead of Secrets. |
-| `X_BEARER_TOKEN` | Bearer token from the X developer portal. Required to read posts. Recent search is not included on a write-only free X app. |
+| `TWITTERAPI_IO_KEY` | TwitterAPI.io API key. Primary X/Twitter source. Never printed. If it is empty or the API returns 401/402/403/429, the scanner falls back automatically. |
+| `X_BEARER_TOKEN` | Bearer token from the X developer portal. Used when TwitterAPI.io is unset or fails. Recent search is not included on a write-only free X app. |
 | `X_API_KEY` and `X_API_SECRET` | Optional pair. Used only when `X_BEARER_TOKEN` is empty, to ask X for a bearer token. |
 
 **Variables** (optional):
@@ -52,6 +53,12 @@ GitHub: repo → **Settings** → **Secrets and variables** → **Actions**.
 | `DEX_FALLBACK` | `0` turns off the big DexScreener scan. On if unset. |
 | `DEX_FALLBACK_EMPTY_SCANS` | Empty X scans in a row before that scan. Default 3. |
 | `DEX_FALLBACK_CANDIDATES` | How many coins that scan may check. Default 250. |
+| `TWITTERAPI_PAGES` | TwitterAPI.io pages per query. Default 1. |
+| `TWITTERAPI_LOOKBACK_MIN` | `since_time` window in minutes for paid search. Default 40. |
+| `TWITTERAPI_ACCOUNT_EVERY` | Scans between key-account `last_tweets` calls. Default 3. |
+| `TWITTERAPI_ACCOUNTS` | Comma-separated handles for `last_tweets`. Default `elonmusk`. |
+| `TWITTERAPI_NARRATIVE_QUERIES` | Rotating narrative queries per scan when the paid key is set. Default 2. |
+| `TWITTERAPI_WATCHER_SEC` | Seconds to reuse a paid Elon timeline in the watcher. Default 300. |
 
 Bot tokens and the channel id are not written in the code. The Axiom, FOMO, and Phantom buttons have public default links, and the variables above replace them.
 
@@ -147,7 +154,7 @@ The code cannot set the channel photo, the description, or which message stays p
 - `state.json` remembers which coins were already posted (it never re-posts one) and caches recent checks. The workflow commits it after each run. Don't edit it, but you can reset it by replacing its contents with `{"alerted": {}, "checked": {}}`.
 - Many runs post nothing. That is the filter doing its job; the log says why each coin was blocked.
 - It is automated and has no human judgment on tweets or story. It only checks numbers and holder safety. Not financial advice.
-- `X_BEARER_TOKEN` turns on the X search. Without it the log says `X scan skipped` and the DexScreener / GeckoTerminal lists are still checked.
+- `TWITTERAPI_IO_KEY` turns on paid X search. Without it the log warns and falls back. `X_BEARER_TOKEN` is the next X path. Without either, the log says `X scan skipped` and the DexScreener / GeckoTerminal lists are still checked.
 - Each run prints `heartbeat: ok` with how many coins were checked. A crash prints `heartbeat: FAIL` and fails the job.
 
 ## Holder hard block (every lane)
@@ -241,7 +248,8 @@ The card uses six sections: Coin Info, Market Stats, Safety Check, Tweet, Why It
   - A `TELEGRAM_CHAT_ID`-missing message means add that variable or secret. The id that used to be in the code is `-1006049348166`.
   - A Telegram **401** means the bot token is wrong, so copy it again from BotFather.
   - A Telegram **400** or **403** means re-add @TweetCoinAlertsBot as admin of the VIP channel.
-  - `X scan skipped` means `X_BEARER_TOKEN` is not set. `X search failed` with HTTP 401 or 403 means the token is wrong, or the X app plan cannot use recent search.
+  - `TwitterAPI.io skipped` or `TwitterAPI.io unavailable` means the paid key is missing or the API refused the call. The scan then uses the free/fallback X path. The key itself is never printed.
+  - `X scan skipped` means neither `TWITTERAPI_IO_KEY` nor `X_BEARER_TOKEN` produced posts. `X search failed` with HTTP 401 or 403 means the X token is wrong, or the X app plan cannot use recent search.
 - **Green runs with no posts** are normal. The filter blocked every coin; the log says why.
 - **No runs showing up:** run it by hand (**Actions** → **scan** → **Run workflow**) or tap **Enable workflow**. Scheduled runs can sit out for a while after the workflow file changes; a manual run still works.
 - **Reset state:** replace `state.json` with `{"alerted": {}, "checked": {}}`.
@@ -249,11 +257,11 @@ The card uses six sections: Coin Info, Market Stats, Safety Check, Tweet, Why It
 
 ## Elon/Trump watcher
 
-Free. No paid APIs and no AI. **watcher** (`.github/workflows/watcher.yml`) runs every 5 minutes on `main`. Each run checks about once a minute for about 4.5 minutes, then stops. A concurrency group keeps two runs from stacking. It uses the same `TELEGRAM_BOT_TOKEN` secret. The VIP chat is `TELEGRAM_CHAT_ID` when that is set, otherwise `-1006049348166`.
+No AI. **watcher** (`.github/workflows/watcher.yml`) runs every 5 minutes on `main`. Each run checks about once a minute for about 4.5 minutes, then stops. A concurrency group keeps two runs from stacking. It uses the same `TELEGRAM_BOT_TOKEN` secret. The VIP chat is `TELEGRAM_CHAT_ID` when that is set, otherwise `-1006049348166`. Elon reads use `TWITTERAPI_IO_KEY` when that secret works, and fall back to fxtwitter if the key is missing or the paid API fails. Trump stays on the free RSS feed.
 
 It reads two public sources:
 
-- Elon Musk on X, from `https://api.fxtwitter.com/2/profile/elonmusk/statuses`. That API is undocumented and sometimes returns HTTP 500. Those responses are retried.
+- Elon Musk on X, from TwitterAPI.io `last_tweets` when `TWITTERAPI_IO_KEY` works, otherwise `https://api.fxtwitter.com/2/profile/elonmusk/statuses`. fxtwitter is undocumented and sometimes returns HTTP 500. Those responses are retried. Paid Elon reads are reused for about 5 minutes so the watcher's 60-second loop does not spend credits on every pass.
 - Donald Trump on Truth Social, from the RSS feed `https://www.trumpstruth.org/feed?limit=10`. Truth Social itself is behind Cloudflare, and his X account is stale, so neither of those is used.
 
 The first successful read of a source only stores the current post ids in `watcher/state.json`. It does not alert. After that:

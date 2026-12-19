@@ -9,9 +9,14 @@ Env vars:
   TELEGRAM_BOT_TOKEN  GitHub Actions secret; never printed or written anywhere
   TELEGRAM_CHAT_ID    required for a live post (no chat id is built into the code)
   DRY_RUN             "1" = print the alert instead of posting
-  X_BEARER_TOKEN      app bearer token for X recent search
+  TWITTERAPI_IO_KEY   TwitterAPI.io key; primary X source when set. Never printed.
+  X_BEARER_TOKEN      app bearer token for X recent search (fallback if TwitterAPI.io is unset or fails)
   X_API_KEY           optional; with X_API_SECRET, used only if X_BEARER_TOKEN is empty
   X_API_SECRET        optional partner to X_API_KEY
+  TWITTERAPI_PAGES    optional, default 1 page per TwitterAPI.io query
+  TWITTERAPI_LOOKBACK_MIN  optional since_time window in minutes, default 40
+  TWITTERAPI_ACCOUNT_EVERY optional scans between key-account last_tweets, default 3
+  TWITTERAPI_ACCOUNTS optional comma-separated handles, default elonmusk
   AXIOM_REF_LINK      optional override of the Axiom referral button
   FOMO_REF_LINK       optional override of the Fomo referral button
   PHANTOM_REFERRAL_URL  optional override of the Phantom buy button (default is the public referral link)
@@ -40,6 +45,7 @@ import narratives
 import statsbook
 import templates
 import trial
+import twitterapi_client
 
 # ============================ THRESHOLDS (edit these) ============================
 MC_MIN = 20_000              # market cap range, USD
@@ -376,13 +382,13 @@ def tweet_public_counts(tweet):
     metrics = tweet.get("public_metrics") if isinstance(tweet.get("public_metrics"), dict) else {}
     views = _optional_num(metrics, "impression_count")
     if views is None:
-        views = _optional_num(tweet, "views", "view_count", "impression_count")
+        views = _optional_num(tweet, "views", "view_count", "viewCount", "impression_count")
     likes = _optional_num(metrics, "like_count")
     if likes is None:
-        likes = _optional_num(tweet, "likes", "like_count")
+        likes = _optional_num(tweet, "likes", "like_count", "likeCount")
     reposts = _optional_num(metrics, "retweet_count")
     if reposts is None:
-        reposts = _optional_num(tweet, "retweets", "reposts", "retweet_count")
+        reposts = _optional_num(tweet, "retweets", "reposts", "retweet_count", "retweetCount")
     return views, likes, reposts
 
 
@@ -399,6 +405,8 @@ def tweet_author(tweet, users):
     for key, val in embedded.items():
         if author.get(key) in (None, ""):
             author[key] = val
+    if not author.get("username"):
+        author["username"] = author.get("userName") or author.get("screen_name") or ""
     return author
 
 
@@ -421,7 +429,9 @@ def author_verified(author):
         return False
     if author.get("verified") is True:
         return True
-    if _verified_label(author.get("verified_type")):
+    if author.get("isBlueVerified") is True or author.get("isVerified") is True:
+        return True
+    if _verified_label(author.get("verified_type") or author.get("verifiedType")):
         return True
     ver = author.get("verification")
     if isinstance(ver, dict):
@@ -449,7 +459,7 @@ def tweet_age_minutes(tweet, now=None):
     if isinstance(ts, (int, float)) and not isinstance(ts, bool):
         seconds = float(ts) / 1000.0 if ts > 10_000_000_000 else float(ts)
         return max(0.0, (now.timestamp() - seconds) / 60.0)
-    raw = (tweet or {}).get("created_at")
+    raw = (tweet or {}).get("created_at") or (tweet or {}).get("createdAt")
     if not isinstance(raw, str) or not raw.strip():
         return None
     text = raw.strip()
@@ -458,7 +468,13 @@ def tweet_age_minutes(tweet, now=None):
     try:
         dt = datetime.fromisoformat(text)
     except ValueError:
-        return None
+        try:
+            ts = twitterapi_client.parse_created(raw)
+        except Exception:
+            ts = None
+        if ts is None:
+            return None
+        return max(0.0, (now.timestamp() - ts) / 60.0)
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return max(0.0, (now - dt).total_seconds() / 60.0)
@@ -828,14 +844,51 @@ def _x_user_map(data):
     return users
 
 
+def _twitterapi_ca_tweets(state):
+    """TwitterAPI.io Latest search plus key accounts. None means fall back."""
+    if not twitterapi_client.key_configured():
+        twitterapi_client.warn(log, "TwitterAPI.io skipped: TWITTERAPI_IO_KEY is unset; falling back to free X/DexScreener paths")
+        return None
+    tweets, err, fallback = twitterapi_client.search_tweets(
+        _X_QUERY, pages=twitterapi_client.pages_per_query(), printer=log,
+    )
+    if fallback or tweets is None:
+        twitterapi_client.warn(
+            log,
+            f"TwitterAPI.io unavailable ({twitterapi_client.redact(err)}); falling back to free X/DexScreener paths",
+        )
+        return None
+    extra, _aerr, _afallback = twitterapi_client.fetch_key_accounts(state, printer=log)
+    if extra:
+        tweets = list(tweets) + list(extra)
+    users = twitterapi_client.users_from_tweets(tweets)
+    log(f"TwitterAPI.io search: {len(tweets)} posts, lookback {twitterapi_client.lookback_minutes()}m")
+    return tweets, users
+
+
 def x_hook(_sources, state=None):
     """Search recent X posts and return Solana mints mentioned in them.
 
-    Two requests at most: the newest page in the 7-day window, then one older hour.
+    TwitterAPI.io is tried first when TWITTERAPI_IO_KEY is set. On a missing key
+    or a paid-API failure the official X recent-search path still runs when a
+    bearer token exists. DexScreener and GeckoTerminal lists are unchanged.
+    Two official requests at most: the newest page in the 7-day window, then one older hour.
     Later scans walk the rest of the window. Alerted coins are skipped by the caller.
     """
     global X_SEARCH_FAILED
     X_SEARCH_FAILED = False
+    paid = None
+    try:
+        paid = _twitterapi_ca_tweets(state)
+    except Exception as exc:
+        log("TwitterAPI.io error:", type(exc).__name__)
+        twitterapi_client.warn(log, "TwitterAPI.io unavailable (error); falling back to free X/DexScreener paths")
+        paid = None
+    if paid is not None:
+        tweets, users = paid
+        mints = mints_from_tweets(tweets, users)
+        log(f"X search: {len(tweets)} posts, TwitterAPI.io, {len(mints)} contract addresses")
+        return mints
     token, err = x_credentials()
     if not token:
         if err == "missing":
