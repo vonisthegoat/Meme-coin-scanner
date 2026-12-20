@@ -53,6 +53,7 @@ GitHub: repo → **Settings** → **Secrets and variables** → **Actions**.
 | `DEX_FALLBACK` | `0` turns off the big DexScreener scan. On if unset. |
 | `DEX_FALLBACK_EMPTY_SCANS` | Empty X scans in a row before that scan. Default 3. |
 | `DEX_FALLBACK_CANDIDATES` | How many coins that scan may check. Default 250. |
+| `NON_CATALYST_MAX_MC` | Highest market cap for a coin with no tweet, retweet, or major catalyst. Default `100000`. Tweeted, Elon/Trump, takeover, and verified-narrative coins can still alert up to the existing $1.5M cap. |
 | `TWITTERAPI_PAGES` | TwitterAPI.io pages per query. Default 1. |
 | `TWITTERAPI_LOOKBACK_MIN` | `since_time` window in minutes for paid search. Default 40. |
 | `TWITTERAPI_ACCOUNT_EVERY` | Scans between key-account `last_tweets` calls. Default 3. |

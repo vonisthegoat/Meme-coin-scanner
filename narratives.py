@@ -31,6 +31,8 @@ MAX_TRACKED = 400
 QUERIES_PER_SCAN = 2
 SEARCH_TERMS_PER_SCAN = 6
 EARLY_MC_AIM = 100_000
+# Coins without a tweet, retweet, or major catalyst may alert only at or under this MC.
+NON_CATALYST_MAX_MC = float(os.environ.get("NON_CATALYST_MAX_MC", "100000"))
 GAP_WARN_SEC = 8 * 60
 MEANINGFUL_MC = 1.25
 MEANINGFUL_LIQ = 1.30
@@ -570,11 +572,28 @@ def burst_reason(metrics, info=None):
     return False
 
 
+def _reason_mc(metrics, pair=None):
+    """Market cap used by the non-catalyst cap. Prefer metrics, then the pair."""
+    mc = _num((metrics or {}).get("mc"))
+    if mc is None and isinstance(pair, dict):
+        mc = _num(pair.get("marketCap") or pair.get("fdv"))
+    return mc
+
+
+def _non_catalyst_mc_block(metrics, pair, matched):
+    """Block socials/burst/lane organic buying once MC is above the early cap."""
+    mc = _reason_mc(metrics, pair)
+    if mc is not None and mc > NON_CATALYST_MAX_MC:
+        return False, f"mc ${mc:,.0f} above non-catalyst cap ${NON_CATALYST_MAX_MC:,.0f} (needs tweet/catalyst)", matched
+    return None
+
+
 def verifiable_reason(metrics, state=None, pair=None, info=None):
     """Any verifiable reason Devon listed. Zero-evidence junk and impersonators fail.
 
-    Existing lanes keep their own numeric gates. This only answers whether the
-    coin has a reason to exist as an alert.
+    Strong catalysts (verified narrative, real tweet/retweet, Elon/Trump, takeover)
+    stay valid up to the scanner's existing $1.5M cap. Socials, burst, and lane
+    organic buying only count at or under NON_CATALYST_MAX_MC (default $100K).
     """
     metrics = metrics or {}
     state = state if isinstance(state, dict) else {}
@@ -607,19 +626,32 @@ def verifiable_reason(metrics, state=None, pair=None, info=None):
     if takeover_reason(metrics):
         return True, "community takeover", matched
     if has_socials(metrics, pair) and organic_buying(metrics):
+        blocked = _non_catalyst_mc_block(metrics, pair, matched)
+        if blocked:
+            return blocked
         return True, "DexScreener socials with organic buying", matched
     if burst_reason(metrics, info):
+        blocked = _non_catalyst_mc_block(metrics, pair, matched)
+        if blocked:
+            return blocked
         return True, "verified early trade burst with clean holders", matched
     # Existing early/phantom lanes already measured organic buying. Keep those
-    # posts when the lane itself passed, so alerts do not dry up.
+    # posts when the lane itself passed, so alerts do not dry up. Tweet lane
+    # still needs a real tweet; organic buying alone is not enough.
     lane = str(metrics.get("lane") or metrics.get("source") or "")
-    if lane in ("early", "phantom", "tweet") and organic_buying(metrics):
+    if lane in ("early", "phantom") and organic_buying(metrics):
         if lane == "early" and (has_socials(metrics, pair) or metrics.get("burst") is True):
+            blocked = _non_catalyst_mc_block(metrics, pair, matched)
+            if blocked:
+                return blocked
             return True, "early lane organic buying", matched
         if lane == "phantom":
+            blocked = _non_catalyst_mc_block(metrics, pair, matched)
+            if blocked:
+                return blocked
             return True, "phantom lane organic buying", matched
-        if lane == "tweet":
-            return True, "tweet lane", matched
+    if lane == "tweet" and tweet_reason_ok(metrics):
+        return True, "tweet lane", matched
     return False, "no verifiable reason", matched
 
 

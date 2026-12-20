@@ -134,6 +134,82 @@ def test_must_have_a_reason_gate():
     assert ok is False
 
 
+def test_non_catalyst_mc_cap():
+    """High-MC coins need a tweet/catalyst. Early entries under $100K still flow."""
+    assert narratives.NON_CATALYST_MAX_MC == 100_000
+    state = {}
+    narratives.ensure_state(state)
+    socials = {"twitter": True, "telegram": False, "website": True}
+    high = dict(
+        ca=CA, name="Declaude", sym="DECLAUDE", source="fresh", lane="fresh",
+        mc=228_700, b1=20, s1=10, b5=8, s5=3, socials=socials,
+    )
+    ok, why, _ = narratives.verifiable_reason(high, state)
+    assert ok is False
+    assert "non-catalyst cap" in why
+    assert "228,700" in why or "228700" in why.replace(",", "")
+
+    high_pair = dict(high)
+    high_pair.pop("mc")
+    ok, why, _ = narratives.verifiable_reason(
+        high_pair, state, pair={"marketCap": 228_700, "fdv": 228_700},
+    )
+    assert ok is False
+    assert "non-catalyst cap" in why
+
+    burst_high = dict(high, burst=True, lane="early", socials={})
+    ok, why, _ = narratives.verifiable_reason(burst_high, state, info={"top_wallet": 2.0})
+    assert ok is False
+    assert "non-catalyst cap" in why
+
+    phantom_high = dict(high, lane="phantom", source="phantom")
+    ok, why, _ = narratives.verifiable_reason(phantom_high, state)
+    assert ok is False
+    assert "non-catalyst cap" in why
+
+    tweet_lane_no_tweet = dict(high, lane="tweet", source="x")
+    ok, why, _ = narratives.verifiable_reason(tweet_lane_no_tweet, state)
+    assert ok is False
+
+    tweeted = dict(high, source="x", lane="tweet", tweet_url="https://x.com/i/web/status/9",
+                   tweet_views=8000, tweet_handle="caller")
+    ok, why, _ = narratives.verifiable_reason(tweeted, state)
+    assert ok is True
+
+    big_account = dict(high, tweet_url="https://x.com/whale/status/3", big_fresh=True)
+    ok, why, _ = narratives.verifiable_reason(big_account, state)
+    assert ok is True
+
+    elon = dict(high, lane="elon_trump", tweet_url="https://x.com/elonmusk/status/1",
+                tweet_handle="elonmusk", name="Doge")
+    ok, why, _ = narratives.verifiable_reason(elon, state)
+    assert ok is True
+
+    takeover = dict(high, takeover=True, sources=["dex_takeovers"])
+    ok, why, _ = narratives.verifiable_reason(takeover, state)
+    assert ok is True
+
+    verified = dict(high, narrative_verified=True, why_created="Created after @maker posted.")
+    ok, why, _ = narratives.verifiable_reason(verified, state)
+    assert ok is True
+
+    rec = _narrative(cas=[CA], text=f"CA {CA} Neural Band")
+    state["narratives"]["neuralband"] = rec
+    linked = _pair(
+        ca=CA, socials=[{"type": "twitter", "url": "https://x.com/maker/status/111"}],
+    )
+    linked["marketCap"] = 228_700
+    named = dict(high, name="Neural Band", sym="NBAND", socials={})
+    ok, why, matched = narratives.verifiable_reason(named, state, pair=linked)
+    assert ok is True
+    assert matched and matched.get("verified")
+
+    low = dict(high, mc=80_000, name="EarlyFrog", sym="FROG")
+    ok, why, _ = narratives.verifiable_reason(low, state)
+    assert ok is True
+    assert "organic buying" in why
+
+
 def test_tracking_dedupe_and_meaningful_update():
     state = {"alerted": {}}
     narratives.ensure_state(state)
@@ -233,6 +309,8 @@ def test_six_section_card_unknown_and_length():
 
 def test_offline_narrative_run_without_network():
     state = {}
+    orig_watcher = narratives.load_watcher_posts
+    narratives.load_watcher_posts = lambda path=None: []
     posts = [{
         "id": "111",
         "text": "Introducing the Neural Band wearable",
@@ -254,25 +332,29 @@ def test_offline_narrative_run_without_network():
             return {"pairs": [_pair(socials=[{"type": "twitter", "url": "https://x.com/maker/status/111"}])]}, None
         return {"pairs": []}, None
 
-    found = narratives.run(state, now=POST_TS + 60, fetch_json=fake_fetch, x_search=fake_x, gecko_pools=[])
-    assert state["narratives"]
-    rec = next(iter(state["narratives"].values()))
-    assert rec["original_url"]
-    assert rec["post_id"] == "111"
-    assert rec["author"] == "maker"
-    assert rec["history"]
-    assert CA in found
-    # Second scan can show growth from a low first view count.
-    posts[0]["views"] = 900
-    narratives.run(state, now=POST_TS + 360, fetch_json=fake_fetch, x_search=fake_x, gecko_pools=[])
-    rec = next(iter(state["narratives"].values()))
-    assert len(rec["history"]) >= 2
+    try:
+        found = narratives.run(state, now=POST_TS + 60, fetch_json=fake_fetch, x_search=fake_x, gecko_pools=[])
+        assert state["narratives"]
+        rec = next(iter(state["narratives"].values()))
+        assert rec["original_url"]
+        assert rec["post_id"] == "111"
+        assert rec["author"] == "maker"
+        assert rec["history"]
+        assert CA in found
+        # Second scan can show growth from a low first view count.
+        posts[0]["views"] = 900
+        narratives.run(state, now=POST_TS + 360, fetch_json=fake_fetch, x_search=fake_x, gecko_pools=[])
+        rec = next(iter(state["narratives"].values()))
+        assert len(rec["history"]) >= 2
+    finally:
+        narratives.load_watcher_posts = orig_watcher
 
 
 if __name__ == "__main__":
     test_extraction_and_abbreviations()
     test_verified_vs_unverified_links()
     test_must_have_a_reason_gate()
+    test_non_catalyst_mc_cap()
     test_tracking_dedupe_and_meaningful_update()
     test_scan_health_records_gaps_and_failures()
     test_dex_defaults_and_overrides()

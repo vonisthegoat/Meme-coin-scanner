@@ -2448,7 +2448,12 @@ def _pairs_for_items(items):
 
 
 def gate_alert(state, m, info=None, pair=None):
-    """Reason + duplicate gate. Existing lane thresholds stay unchanged."""
+    """Reason + duplicate gate. Existing lane thresholds stay unchanged.
+
+    Fresh, tweet, and DexScreener posts all run through narratives.verifiable_reason,
+    which keeps tweet/catalyst coins up to the existing MC caps and blocks
+    non-catalyst coins above NON_CATALYST_MAX_MC (default $100K).
+    """
     narratives.attach_narrative_fields(m, state, pair)
     meta = FRESH_META.get(m.get("ca")) or {}
     if meta.get("sources") and not m.get("sources"):
