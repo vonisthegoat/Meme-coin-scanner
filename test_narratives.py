@@ -112,15 +112,17 @@ def test_must_have_a_reason_gate():
     ok, why, _ = narratives.verifiable_reason(tweeted, state)
     assert ok is True
 
-    social = dict(junk, socials={"twitter": True, "telegram": False, "website": True})
+    social = dict(junk, socials={"twitter": True, "telegram": False, "website": True},
+                  dex="pumpswap", liq=60_000)
     ok, why, _ = narratives.verifiable_reason(social, state)
     assert ok is True
 
     burst = dict(junk, burst=True, lane="early")
     ok, why, _ = narratives.verifiable_reason(burst, state, info={"top_wallet": 2.0})
-    assert ok is True
+    assert ok is False
+    assert "risky pump.fun" in why
 
-    takeover = dict(junk, takeover=True, sources=["dex_takeovers"])
+    takeover = dict(junk, takeover=True, sources=["dex_takeovers"], dex="pumpswap", liq=60_000)
     ok, why, _ = narratives.verifiable_reason(takeover, state)
     assert ok is True
 
@@ -143,6 +145,7 @@ def test_non_catalyst_mc_cap():
     high = dict(
         ca=CA, name="Declaude", sym="DECLAUDE", source="fresh", lane="fresh",
         mc=228_700, b1=20, s1=10, b5=8, s5=3, socials=socials,
+        dex="pumpswap", liq=60_000,
     )
     ok, why, _ = narratives.verifiable_reason(high, state)
     assert ok is False
@@ -160,7 +163,7 @@ def test_non_catalyst_mc_cap():
     burst_high = dict(high, burst=True, lane="early", socials={})
     ok, why, _ = narratives.verifiable_reason(burst_high, state, info={"top_wallet": 2.0})
     assert ok is False
-    assert "non-catalyst cap" in why
+    assert "risky pump.fun" in why
 
     phantom_high = dict(high, lane="phantom", source="phantom")
     ok, why, _ = narratives.verifiable_reason(phantom_high, state)
@@ -208,6 +211,82 @@ def test_non_catalyst_mc_cap():
     ok, why, _ = narratives.verifiable_reason(low, state)
     assert ok is True
     assert "organic buying" in why
+
+
+def test_risky_pumpfun_needs_tweet():
+    """Risky pump.fun coins need a verified tweet, narrative, or Elon/Trump catalyst."""
+    assert narratives.RISKY_PUMP_MAX_LIQ == 20_000
+    state = {}
+    narratives.ensure_state(state)
+    index_ca = "3oV5KNpDNz3sPzpmhsm25DjfqJL7zicXiPrrVC9epump"
+    socials = {"twitter": True, "telegram": False, "website": True}
+    index = dict(
+        ca=index_ca, name="Index", sym="INDEX", source="early", lane="early",
+        dex="pumpfun", mc=9_800, liq=None, burst=True, socials=socials,
+        b1=20, s1=10, b5=8, s5=3,
+    )
+    ok, why, _ = narratives.verifiable_reason(index, state, info={"top_wallet": 2.0})
+    assert ok is False
+    assert "risky pump.fun" in why
+
+    pumpfun = dict(index, lane="fresh", source="fresh")
+    ok, why, _ = narratives.verifiable_reason(pumpfun, state)
+    assert ok is False
+    assert "risky pump.fun" in why
+
+    thin = dict(
+        ca=index_ca, name="Index", sym="INDEX", source="fresh", lane="fresh",
+        dex="pumpswap", mc=50_000, liq=12_000, socials=socials,
+        b1=20, s1=10, b5=8, s5=3,
+    )
+    ok, why, _ = narratives.verifiable_reason(thin, state)
+    assert ok is False
+    assert "risky pump.fun" in why
+
+    takeover = dict(thin, takeover=True, sources=["dex_takeovers"])
+    ok, why, _ = narratives.verifiable_reason(takeover, state)
+    assert ok is False
+    assert "risky pump.fun" in why
+
+    tweeted = dict(index, tweet_url="https://x.com/i/web/status/9",
+                   tweet_views=8000, tweet_handle="caller")
+    ok, why, _ = narratives.verifiable_reason(tweeted, state)
+    assert ok is True
+
+    big_account = dict(index, tweet_url="https://x.com/whale/status/3", big_fresh=True)
+    ok, why, _ = narratives.verifiable_reason(big_account, state)
+    assert ok is True
+
+    elon = dict(index, tweet_url="https://x.com/elonmusk/status/1",
+                tweet_handle="elonmusk", name="Doge")
+    ok, why, _ = narratives.verifiable_reason(elon, state)
+    assert ok is True
+
+    trump = dict(index, lane="elon_trump", tweet_url="https://x.com/realDonaldTrump/status/2",
+                 tweet_handle="realdonaldtrump", name="MAGA")
+    ok, why, _ = narratives.verifiable_reason(trump, state)
+    assert ok is True
+
+    rec = _narrative(cas=[index_ca], text=f"CA {index_ca} Neural Band")
+    state["narratives"]["neuralband"] = rec
+    linked = _pair(
+        ca=index_ca, socials=[{"type": "twitter", "url": "https://x.com/maker/status/111"}],
+    )
+    named = dict(index, name="Neural Band", sym="NBAND", socials={})
+    ok, why, matched = narratives.verifiable_reason(named, state, pair=linked)
+    assert ok is True
+    assert matched and matched.get("verified")
+
+    verified = dict(index, narrative_verified=True, why_created="Created after @maker posted.")
+    ok, why, _ = narratives.verifiable_reason(verified, state)
+    assert ok is True
+
+    graduated = dict(thin, liq=60_000, mc=80_000)
+    ok, why, _ = narratives.verifiable_reason(graduated, state)
+    assert ok is True
+    assert narratives.risky_pumpfun(graduated) is False
+    assert narratives.risky_pumpfun(index) is True
+    assert narratives.risky_pumpfun(thin) is True
 
 
 def test_tracking_dedupe_and_meaningful_update():
@@ -355,6 +434,7 @@ if __name__ == "__main__":
     test_verified_vs_unverified_links()
     test_must_have_a_reason_gate()
     test_non_catalyst_mc_cap()
+    test_risky_pumpfun_needs_tweet()
     test_tracking_dedupe_and_meaningful_update()
     test_scan_health_records_gaps_and_failures()
     test_dex_defaults_and_overrides()

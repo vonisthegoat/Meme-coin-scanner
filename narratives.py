@@ -33,6 +33,9 @@ SEARCH_TERMS_PER_SCAN = 6
 EARLY_MC_AIM = 100_000
 # Coins without a tweet, retweet, or major catalyst may alert only at or under this MC.
 NON_CATALYST_MAX_MC = float(os.environ.get("NON_CATALYST_MAX_MC", "100000"))
+PUMP_CURVE_DEXES = {"pumpfun", "pump-fun", "pump_fun"}
+PUMP_GRADUATED_DEXES = {"pumpswap", "pump-fun-amm", "pump_fun_amm"}
+RISKY_PUMP_MAX_LIQ = float(os.environ.get("RISKY_PUMP_MAX_LIQ", "20000"))
 GAP_WARN_SEC = 8 * 60
 MEANINGFUL_MC = 1.25
 MEANINGFUL_LIQ = 1.30
@@ -580,6 +583,60 @@ def _reason_mc(metrics, pair=None):
     return mc
 
 
+def _coin_ca(metrics, pair=None):
+    ca = str((metrics or {}).get("ca") or "")
+    if ca:
+        return ca
+    if isinstance(pair, dict):
+        base = pair.get("baseToken") if isinstance(pair.get("baseToken"), dict) else {}
+        return str(base.get("address") or pair.get("ca") or "")
+    return ""
+
+
+def _coin_dex(metrics, pair=None):
+    """Dex id from metrics, then the pair."""
+    dex = (metrics or {}).get("dex") or (metrics or {}).get("dexId")
+    if not dex and isinstance(pair, dict):
+        dex = pair.get("dexId") or pair.get("dex")
+    return str(dex or "").lower().strip()
+
+
+def _coin_liq(metrics, pair=None):
+    """USD liquidity from metrics, then the pair. Missing stays None."""
+    liq = _num((metrics or {}).get("liq"))
+    if liq is None:
+        liq = _num((metrics or {}).get("liquidity"))
+    if liq is None and isinstance(pair, dict):
+        raw = pair.get("liquidity")
+        if isinstance(raw, dict):
+            liq = _num(raw.get("usd"))
+        else:
+            liq = _num(raw)
+        if liq is None:
+            liq = _num(pair.get("liq"))
+    return liq
+
+
+def risky_pumpfun(metrics, pair=None):
+    """True for bonding-curve, early-lane, or thin-liquidity pump.fun origin coins."""
+    metrics = metrics or {}
+    dex = _coin_dex(metrics, pair)
+    if dex in PUMP_CURVE_DEXES:
+        return True
+    if str(metrics.get("lane") or "").lower() == "early":
+        return True
+    ca = _coin_ca(metrics, pair)
+    pump_origin = (
+        ca.endswith("pump")
+        or dex in PUMP_CURVE_DEXES
+        or dex in PUMP_GRADUATED_DEXES
+    )
+    if not pump_origin:
+        return False
+    liq = _coin_liq(metrics, pair)
+    return liq is None or liq < RISKY_PUMP_MAX_LIQ
+
+
 def _non_catalyst_mc_block(metrics, pair, matched):
     """Block socials/burst/lane organic buying once MC is above the early cap."""
     mc = _reason_mc(metrics, pair)
@@ -594,6 +651,8 @@ def verifiable_reason(metrics, state=None, pair=None, info=None):
     Strong catalysts (verified narrative, real tweet/retweet, Elon/Trump, takeover)
     stay valid up to the scanner's existing $1.5M cap. Socials, burst, and lane
     organic buying only count at or under NON_CATALYST_MAX_MC (default $100K).
+    Risky pump.fun coins need a verified tweet, verified narrative, or Elon/Trump
+    catalyst; socials, burst, takeover, and lane organic buying are not enough.
     """
     metrics = metrics or {}
     state = state if isinstance(state, dict) else {}
@@ -623,6 +682,8 @@ def verifiable_reason(metrics, state=None, pair=None, info=None):
         metrics.get("tweet_url") or metrics.get("catalyst_id") or metrics.get("lane") == "elon_trump"
     ):
         return True, "Elon/Trump catalyst", matched
+    if risky_pumpfun(metrics, pair):
+        return False, "no verifiable reason: risky pump.fun coin without a tweet/catalyst", matched
     if takeover_reason(metrics):
         return True, "community takeover", matched
     if has_socials(metrics, pair) and organic_buying(metrics):
