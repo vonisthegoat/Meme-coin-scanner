@@ -38,6 +38,7 @@ import requests
 
 import alertcard
 import decisionlog
+import evm_safety
 import followups
 import holders
 import links
@@ -121,8 +122,11 @@ CATALYST_MAX_AGE_MIN = 30
 DEX_FALLBACK_ENABLED = True
 DEX_FALLBACK_EMPTY_SCANS = 3
 DEX_FALLBACK_CANDIDATES = 250
-# Solana only. RugCheck cannot check Robinhood, so that chain is not scanned.
-DEX_CHAINS = ("solana",)
+# Default scan set. Override with DEX_CHAINS=solana,bsc,base (comma-separated).
+# Robinhood stays out: RugCheck does not cover it, and GoPlus is wired for BSC/Base.
+DEX_CHAINS = ("solana", "bsc", "base")
+EVM_CHAINS = ("bsc", "base")
+EVM_LIQ_MIN = 20_000
 # Patterns, not buy-now calls. Swap these when you want a new example set.
 EXAMPLE_COINS = (
     {"chain": "solana", "ca": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump"},
@@ -130,10 +134,18 @@ EXAMPLE_COINS = (
     {"chain": "solana", "ca": "A5uLjxNRJEJeR7gUGYGJJePXkFC6Wijq7neJnh3s5AaL"},
     {"chain": "solana", "ca": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump"},
 )
-# Quote tokens seen on those examples. X scan still allows only SOL and USDC.
+# Quote tokens seen on those examples. X scan still allows only SOL and USDC on Solana.
 WBTC_MINT = "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh"
 ANT_MINT = "0xbbB6c29bCc3a1028A2B54310DF73F4F7A3bcB373"
 USDG_MINT = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"
+WBNB_MINT = "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c"
+BSC_USDT = "0x55d398326f99059ff775485246999027b3197955"
+BSC_USDC = "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d"
+BSC_BUSD = "0xe9e7cea3dedca5984780bafc599bd69add087d56"
+BASE_WETH = "0x4200000000000000000000000000000000000006"
+BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+BASE_USDBC = "0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca"
+BASE_USDT = "0xfde4c96c8593536e31f229ea8f37b2ada2699bb2"
 # Broad-scan gates. Market cap stays at 1.5M. Liquidity must be at least 10% of
 # market cap, and 1h volume at least $10K. Rug-check ceilings match the early scan.
 DEX_MC_MIN = 20_000
@@ -161,7 +173,10 @@ USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 DEX_QUOTES = {
     "solana": (SOL_MINT, USDC_MINT, WBTC_MINT),
     "robinhood": (ANT_MINT, USDG_MINT),
+    "bsc": (WBNB_MINT, BSC_USDT, BSC_USDC, BSC_BUSD),
+    "base": (BASE_WETH, BASE_USDC, BASE_USDBC, BASE_USDT),
 }
+CHAIN_LABELS = {"solana": "SOL", "bsc": "BSC", "base": "BASE"}
 UA = {"User-Agent": "Mozilla/5.0 (compatible; meme-scanner/1.0)", "Accept": "application/json"}
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE_PATH = os.environ.get("STATE_PATH") or os.path.join(HERE, "state.json")
@@ -334,9 +349,12 @@ def recently_checked(state, ca):
 
 # ------------------------------------------------------------------ X / Twitter
 _CA_RE = re.compile(r"(?<![1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{32,44}(?![1-9A-HJ-NP-Za-km-z])")
+_EVM_RE = re.compile(r"(?<![a-fA-F0-9])0x[a-fA-F0-9]{40}(?![a-fA-F0-9])")
 _PUMP_RE = re.compile(r"pump\.fun/(?:coin/)?([1-9A-HJ-NP-Za-km-z]{32,44})", re.I)
-_X_QUERY = ('("pump.fun" OR "dexscreener.com/solana" OR "CA:" OR "CA :" OR "contract:" OR "solscan.io/token" '
-            'OR "photon-sol.tinyastro.io" OR "axiom.trade" OR "gmgn.ai/sol" OR "bullx.io" OR "birdeye.so" OR "pumpfun") -is:retweet')
+_X_QUERY = ('("pump.fun" OR "dexscreener.com/solana" OR "dexscreener.com/bsc" OR "dexscreener.com/base" '
+            'OR "CA:" OR "CA :" OR "contract:" OR "solscan.io/token" OR "bscscan.com/token" OR "basescan.org/token" '
+            'OR "photon-sol.tinyastro.io" OR "axiom.trade" OR "gmgn.ai/sol" OR "gmgn.ai/bsc" OR "gmgn.ai/base" '
+            'OR "bullx.io" OR "birdeye.so" OR "pumpfun" OR "pancakeswap") -is:retweet')
 
 
 def actions_warning(msg):
@@ -345,7 +363,7 @@ def actions_warning(msg):
 
 
 def extract_cas(text):
-    """Solana mints pasted in a post or in a pump.fun link. Quotes and the SOL/USDC mints are ignored."""
+    """Solana mints and EVM contracts pasted in a post. EVM addresses are lowercased."""
     if not text:
         return []
     found, seen = [], set()
@@ -357,6 +375,11 @@ def extract_cas(text):
         if valid_ca(ca) and ca not in seen:
             seen.add(ca)
             found.append(ca)
+    for ca in _EVM_RE.findall(text):
+        key = ca.lower()
+        if valid_evm_ca(key) and key not in seen:
+            seen.add(key)
+            found.append(key)
     return found
 
 
@@ -565,7 +588,7 @@ def _repump_header(who):
 def text_matches_coin(text, ca, sym, name):
     """True when the post names this mint, its $ticker, or its name. Uses the watcher matchers."""
     blob = text or ""
-    if ca and ca in blob:
+    if ca and (ca in blob or (valid_evm_ca(ca) and ca.lower() in blob.lower())):
         return True
     try:
         keywords, dex = _watch_tools()
@@ -637,7 +660,7 @@ def attach_repumps(state):
     X_REPUMP.clear()
     found = []
     for ca, rec in (state.get("alerted") or {}).items():
-        if not isinstance(rec, dict) or not valid_ca(ca):
+        if not isinstance(rec, dict) or not valid_scan_ca(ca):
             continue
         checked = (state.get("checked") or {}).get(ca) or {}
         if checked.get("kind") == "hard" and recently_checked(state, ca):
@@ -941,6 +964,53 @@ def valid_ca(s):
         and s not in (SOL_MINT, USDC_MINT)
 
 
+def valid_evm_ca(s):
+    return isinstance(s, str) and re.fullmatch(r"0x[a-fA-F0-9]{40}", s) is not None
+
+
+def normalize_ca(s):
+    if valid_evm_ca(s):
+        return s.lower()
+    return s
+
+
+def valid_scan_ca(s):
+    return valid_ca(s) or valid_evm_ca(s)
+
+
+def ca_key(s):
+    return normalize_ca(s) if isinstance(s, str) else s
+
+
+def scan_chains():
+    """Chains this run will scan. Env DEX_CHAINS overrides the default tuple."""
+    raw = os.environ.get("DEX_CHAINS", "").strip()
+    allowed = ("solana", "bsc", "base")
+    if raw:
+        parsed = tuple(part.strip().lower() for part in raw.split(",") if part.strip())
+        chosen = tuple(chain for chain in parsed if chain in allowed)
+        if chosen:
+            return chosen
+    return DEX_CHAINS
+
+
+def chain_label(chain):
+    key = str(chain or "solana").lower()
+    return CHAIN_LABELS.get(key, key.upper() or "SOL")
+
+
+def quotes_for_chain(chain):
+    key = str(chain or "solana").lower()
+    if key == "solana":
+        return (SOL_MINT, USDC_MINT)
+    return DEX_QUOTES.get(key) or (SOL_MINT, USDC_MINT)
+
+
+def gecko_network(chain):
+    key = str(chain or "solana").lower()
+    return key if key in ("solana", "bsc", "base") else "solana"
+
+
 GECKO_HEADERS = {"Accept": "application/json;version=20230302"}
 GECKO_SLEEP = 2.5          # free tier is about 30 calls/minute; stay under it
 FRESH_GECKO_BUDGET = 75    # leave the rest of the run for pair lookups and rug checks
@@ -975,7 +1045,7 @@ def _merge_fresh(ca, **fields):
             meta[key] = val
 
 
-def _pool_mint(pool, only_dex):
+def _pool_mint(pool, only_dex, chain="solana"):
     rel = pool.get("relationships") or {}
     dex = ((rel.get("dex") or {}).get("data") or {}).get("id")
     if only_dex and dex != only_dex:
@@ -983,8 +1053,11 @@ def _pool_mint(pool, only_dex):
     base = ((rel.get("base_token") or {}).get("data") or {}).get("id") or ""
     if not isinstance(base, str) or "_" not in base:
         return None
-    mint = base.split("_", 1)[1]
-    if not valid_ca(mint):
+    mint = normalize_ca(base.split("_", 1)[1])
+    if chain == "solana":
+        if not valid_ca(mint):
+            return None
+    elif not valid_evm_ca(mint):
         return None
     tx = ((pool.get("attributes") or {}).get("transactions") or {}).get("h1") or {}
     buyers = tx.get("buyers")
@@ -1016,7 +1089,7 @@ def _gecko_get(url):
         return None, "bad json"
 
 
-def _gecko_pages(url_for_page, pages, only_dex, label):
+def _gecko_pages(url_for_page, pages, only_dex, label, chain="solana"):
     """Page a GeckoTerminal list. On 429, wait and retry that page. Two stalls ends the list."""
     found = []
     page = 1
@@ -1048,12 +1121,12 @@ def _gecko_pages(url_for_page, pages, only_dex, label):
         for pool in rows:
             if not isinstance(pool, dict):
                 continue
-            parsed = _pool_mint(pool, only_dex)
+            parsed = _pool_mint(pool, only_dex, chain)
             if not parsed:
                 continue
             mint, buyers, buys = parsed
             found.append(mint)
-            _merge_fresh(mint, source=label, buyers=None if buyers is None else num(buyers),
+            _merge_fresh(mint, source=label, chain=chain, buyers=None if buyers is None else num(buyers),
                          buys=None if buys is None else num(buys))
         page += 1
         if len(rows) < 20:
@@ -1068,13 +1141,16 @@ def _dex_feed(url, label):
         return [], e or "fail"
     mints = []
     for row in d:
-        if not isinstance(row, dict) or str(row.get("chainId") or "").lower() != "solana":
+        if not isinstance(row, dict):
             continue
-        addr = row.get("tokenAddress")
-        if not valid_ca(addr):
+        chain = str(row.get("chainId") or "").lower()
+        if chain not in scan_chains():
+            continue
+        addr = normalize_ca(row.get("tokenAddress"))
+        if not valid_for_chain(addr, chain):
             continue
         mints.append(addr)
-        _merge_fresh(addr, source=label)
+        _merge_fresh(addr, source=label, chain=chain)
         icon = row.get("icon")
         if isinstance(icon, str) and icon.startswith("https://"):
             PROFILE_IMAGES[addr] = icon
@@ -1218,8 +1294,9 @@ def enrich_unique_buyers(survivors):
         if over_budget():
             log("time budget, skipping remaining unique-buyer lookups")
             break
+        network = gecko_network(m.get("chain"))
         d, e = get_json(
-            f"https://api.geckoterminal.com/api/v2/networks/solana/pools/{m['pair']}",
+            f"https://api.geckoterminal.com/api/v2/networks/{network}/pools/{m['pair']}",
             timeout=15, tries=2, headers=GECKO_HEADERS,
         )
         time.sleep(GECKO_SLEEP)
@@ -1274,6 +1351,32 @@ def pull_candidates(state):
         log("gecko new pools error:", type(e).__name__)
         sources["gecko_new_pools"] = []
 
+    # BSC / Base: one trending page and one new-pool page each, so the 5-minute budget still holds.
+    for chain in scan_chains():
+        if chain not in EVM_CHAINS:
+            continue
+        trend_label = f"gecko_trending_{chain}"
+        new_label = f"gecko_new_{chain}"
+
+        def _trend(page, network=chain):
+            return f"https://api.geckoterminal.com/api/v2/networks/{network}/trending_pools?duration=5m&page={page}"
+
+        def _new(page, network=chain):
+            return f"https://api.geckoterminal.com/api/v2/networks/{network}/new_pools?page={page}"
+
+        try:
+            sources[trend_label] = _gecko_pages(_trend, 1, None, trend_label, chain)
+        except Exception as e:
+            log(f"{trend_label} error:", type(e).__name__)
+            sources[trend_label] = []
+        try:
+            sources[new_label] = _gecko_pages(_new, 1, None, new_label, chain)
+        except Exception as e:
+            log(f"{new_label} error:", type(e).__name__)
+            sources[new_label] = []
+        report[trend_label] = str(len(sources.get(trend_label) or []))
+        report[new_label] = str(len(sources.get(new_label) or []))
+
     for label, url in (
         ("dex_takeovers", "https://api.dexscreener.com/community-takeovers/latest/v1"),
         ("dex_profiles", "https://api.dexscreener.com/token-profiles/latest/v1"),
@@ -1306,19 +1409,21 @@ def pull_candidates(state):
         report[name] = str(len(sources.get(name) or []))
     sources["repump"] = attach_repumps(state)
     report["repump"] = str(len(sources["repump"]))
-    narrative_mints = [ca for ca in (state.get("narrative_mints") or []) if valid_ca(ca)]
+    narrative_mints = [normalize_ca(ca) for ca in (state.get("narrative_mints") or []) if valid_scan_ca(ca)]
     sources["narrative"] = narrative_mints
     report["narrative"] = str(len(narrative_mints))
     tracked_mints = []
     for ca, rec in (state.get("tracked") or {}).items():
-        if valid_ca(ca) and isinstance(rec, dict) and ca not in (state.get("alerted") or {}):
-            tracked_mints.append(ca)
+        key = normalize_ca(ca)
+        if valid_scan_ca(key) and isinstance(rec, dict) and key not in (state.get("alerted") or {}) and ca not in (state.get("alerted") or {}):
+            tracked_mints.append(key)
     sources["tracked"] = tracked_mints[:40]
     report["tracked"] = str(len(sources["tracked"]))
 
     order = [
         "repump", "narrative", "x_hook",
         "gecko_pumpswap", "gecko_new_pools", "gecko_trending_5m",
+        "gecko_trending_bsc", "gecko_new_bsc", "gecko_trending_base", "gecko_new_base",
         "dex_takeovers", "dex_boosts", "pumpdata", "dex_profiles", "tracked",
     ]
     out, seen = [], set()
@@ -1327,8 +1432,8 @@ def pull_candidates(state):
     while any(queues) and len(out) < FRESH_PULL_CAP:
         for q in queues:
             while q:
-                ca = q.pop(0)
-                if not valid_ca(ca) or ca in seen:
+                ca = normalize_ca(q.pop(0))
+                if not valid_scan_ca(ca) or ca in seen:
                     continue
                 seen.add(ca)
                 why = graduation_block(FRESH_META.get(ca))
@@ -1358,28 +1463,62 @@ def pull_candidates(state):
 
 
 # ------------------------------------------------------------------ pre-filter
+def _quote_ok(chain, quote):
+    quotes = quotes_for_chain(chain)
+    if not quote:
+        return False
+    if quote in quotes:
+        return True
+    low = str(quote).lower()
+    return low in {str(item).lower() for item in quotes}
+
+
 def fetch_pairs(cas):
     """Best (highest liquidity) pair per mint via DexScreener batch endpoint (30 per call)."""
     best = {}
-    for i in range(0, len(cas), 30):
-        if over_budget():
-            log("heartbeat: time budget, skipping remaining DexScreener batches")
-            break
-        chunk = cas[i:i + 30]
-        d, e = get_json("https://api.dexscreener.com/tokens/v1/solana/" + ",".join(chunk))
-        if not isinstance(d, list):
-            log("dexscreener batch failed:", e)
+    grouped = {"solana": [], "bsc": [], "base": []}
+    for ca in cas or []:
+        key = normalize_ca(ca)
+        meta_chain = str((FRESH_META.get(key) or {}).get("chain") or "").lower()
+        if valid_ca(key):
+            grouped["solana"].append(key)
+        elif valid_evm_ca(key):
+            if meta_chain in EVM_CHAINS:
+                grouped[meta_chain].append(key)
+            else:
+                for chain in scan_chains():
+                    if chain in EVM_CHAINS:
+                        grouped[chain].append(key)
+    for chain, addrs in grouped.items():
+        if chain not in scan_chains() or not addrs:
             continue
-        for p in d:
-            ca = (p.get("baseToken") or {}).get("address")
-            if ca not in chunk:
+        uniq = []
+        seen = set()
+        for addr in addrs:
+            if addr not in seen:
+                seen.add(addr)
+                uniq.append(addr)
+        for i in range(0, len(uniq), 30):
+            if over_budget():
+                log("heartbeat: time budget, skipping remaining DexScreener batches")
+                return {ca: v[1] for ca, v in best.items()}
+            chunk = uniq[i:i + 30]
+            d, e = get_json("https://api.dexscreener.com/tokens/v1/" + chain + "/" + ",".join(chunk))
+            if not isinstance(d, list):
+                log("dexscreener batch failed:", e)
                 continue
-            liq = (p.get("liquidity") or {}).get("usd") or 0
-            good_q = (p.get("quoteToken") or {}).get("address") in (SOL_MINT, USDC_MINT)
-            key = (good_q, liq)   # prefer SOL/USDC-quoted pairs, then deepest liquidity
-            if ca not in best or key > best[ca][0]:
-                best[ca] = (key, p)
-        time.sleep(0.3)
+            chunk_keys = {normalize_ca(item) for item in chunk}
+            for p in d:
+                ca = normalize_ca((p.get("baseToken") or {}).get("address"))
+                if ca not in chunk_keys:
+                    continue
+                liq = (p.get("liquidity") or {}).get("usd") or 0
+                good_q = _quote_ok(chain, (p.get("quoteToken") or {}).get("address"))
+                key = (good_q, liq)   # prefer native/stable quotes, then deepest liquidity
+                prev = best.get(ca)
+                if prev is None or key > prev[0]:
+                    best[ca] = (key, p)
+            time.sleep(0.3)
     return {ca: v[1] for ca, v in best.items()}
 
 
@@ -1421,14 +1560,15 @@ def prefilter(ca, p, limits=None):
             kind = str(row.get("type") or "").lower()
             if kind in socials:
                 socials[kind] = True
-    chain = p.get("chainId") or "solana"
+    chain = str(p.get("chainId") or "solana").lower()
+    ca = normalize_ca(ca)
     m = dict(ca=ca, name=(p.get("baseToken") or {}).get("name", "?"), sym=(p.get("baseToken") or {}).get("symbol", "?"),
              mc=mc, liq=liq, age_min=age_min, m5=m5, h1=h1, b1=b1, s1=s1, b5=b5, s5=s5,
              vol1h=num((p.get("volume") or {}).get("h1")), pair=p.get("pairAddress"), dex=p.get("dexId"),
              url=p.get("url") or f"https://dexscreener.com/{chain}/{p.get('pairAddress')}",
              quote=(p.get("quoteToken") or {}).get("address"), price=price, image=image,
              socials=socials, chain=chain, pair_created_at=created,
-             social_links=narratives.social_urls(p))
+             social_links=narratives.social_urls(p), chain_label=chain_label(chain))
     mc_min = _lim(limits, "mc_min", MC_MIN)
     mc_max = _lim(limits, "mc_max", MC_MAX)
     liq_min = _lim(limits, "liq_min", LIQ_MIN)
@@ -1444,12 +1584,14 @@ def prefilter(ca, p, limits=None):
     drop_max = _lim(limits, "drop_max", DROP_FROM_HIGH_MAX)
     quotes = None if not limits else limits.get("quotes")
     if quotes is None:
-        quotes = (SOL_MINT, USDC_MINT)
+        quotes = quotes_for_chain(chain)
     quote = m["quote"] or ""
     if quote not in quotes and quote.lower() not in {q.lower() for q in quotes}:
         return False, "odd quote token", m
     if not (mc_min <= mc <= mc_max):
         return False, f"MC ${mc:,.0f} out of range", m
+    if chain in EVM_CHAINS and liq < EVM_LIQ_MIN:
+        return False, f"liq ${liq:,.0f} < ${EVM_LIQ_MIN:,} EVM floor", m
     if liq < liq_min:
         return False, f"liq ${liq:,.0f} < ${liq_min:,}", m
     if mc <= 0 or liq < liq_pct * mc:
@@ -1485,18 +1627,22 @@ def prefilter(ca, p, limits=None):
 
 def gecko_momentum(survivors):
     """Adds m15/m30 price changes from GeckoTerminal (one batch call) to approximate drop-from-high."""
-    pools = [m["pair"] for m in survivors if m.get("pair")]
+    grouped = {}
+    for m in survivors:
+        if m.get("pair"):
+            grouped.setdefault(gecko_network(m.get("chain")), []).append(m["pair"])
     res = {}
-    for i in range(0, len(pools), 30):
-        chunk = pools[i:i + 30]
-        d, e = get_json("https://api.geckoterminal.com/api/v2/networks/solana/pools/multi/" + ",".join(chunk),
-                        tries=2, headers={"Accept": "application/json;version=20230302"})
-        if not isinstance(d, dict):
-            log("gecko multi failed:", e)
-            continue
-        for p in d.get("data") or []:
-            a = p.get("attributes") or {}
-            res[a.get("address")] = a.get("price_change_percentage") or {}
+    for network, pools in grouped.items():
+        for i in range(0, len(pools), 30):
+            chunk = pools[i:i + 30]
+            d, e = get_json(f"https://api.geckoterminal.com/api/v2/networks/{network}/pools/multi/" + ",".join(chunk),
+                            tries=2, headers={"Accept": "application/json;version=20230302"})
+            if not isinstance(d, dict):
+                log("gecko multi failed:", e)
+                continue
+            for p in d.get("data") or []:
+                a = p.get("attributes") or {}
+                res[a.get("address")] = a.get("price_change_percentage") or {}
     return res
 
 
@@ -1517,7 +1663,8 @@ def drop_check(m, pcs, drop_max=None):
 def buy_volume_check(m):
     """Buy vs sell USD volume over the latest ~300 trades (up to 1h) from GeckoTerminal. Fails open on API error."""
     time.sleep(1.5)   # GeckoTerminal free tier is ~30 calls/min
-    d, e = get_json(f"https://api.geckoterminal.com/api/v2/networks/solana/pools/{m['pair']}/trades",
+    network = gecko_network(m.get("chain"))
+    d, e = get_json(f"https://api.geckoterminal.com/api/v2/networks/{network}/pools/{m['pair']}/trades",
                     tries=3, headers={"Accept": "application/json;version=20230302"})
     if not isinstance(d, dict):
         log(f"trades unavailable for {m['sym']} ({e}); skipping buy-volume check")
@@ -1818,6 +1965,18 @@ def rug_analyze(ca, limits=None, age_min=None):
     for finding in bundle_findings(pcts, age_min) or []:
         return "hard", finding, info
     return "pass", "ok", info
+
+
+def safety_analyze(m, limits=None):
+    """Solana stays on RugCheck. BSC and Base use GoPlus and fail closed."""
+    m = m or {}
+    chain = str(m.get("chain") or "solana").lower()
+    ca = normalize_ca(m.get("ca"))
+    if chain in EVM_CHAINS:
+        return evm_safety.analyze(ca, chain, get_json, liq=m.get("liq"), timeout=HTTP_TIMEOUT)
+    if chain != "solana":
+        return "hard", f"no safety checker for {chain}", {}
+    return rug_analyze(ca, limits, age_min=m.get("age_min"))
 
 
 # ------------------------------------------------------------------ rank + alert
@@ -2306,10 +2465,11 @@ def dex_gate():
 
 
 def valid_for_chain(ca, chain):
+    chain = str(chain or "").lower()
     if chain == "solana":
         return valid_ca(ca)
-    if chain == "robinhood":
-        return isinstance(ca, str) and re.fullmatch(r"0x[0-9a-fA-F]{40}", ca) is not None
+    if chain in ("robinhood", "bsc", "base"):
+        return valid_evm_ca(ca)
     return False
 
 
@@ -2372,7 +2532,9 @@ def collect_dex_candidates(state, cap):
     cap = max(1, min(int(cap), 1000))
 
     def add(chain, ca, pair=None):
-        if len(found) >= cap or chain not in DEX_CHAINS or not valid_for_chain(ca, chain):
+        chain = str(chain or "").lower()
+        ca = normalize_ca(ca)
+        if len(found) >= cap or chain not in scan_chains() or not valid_for_chain(ca, chain):
             return
         key = ca.lower() if str(ca).startswith("0x") else ca
         if key in found or _seen_ca(state, ca) or _seen_ca(state, key):
@@ -2385,7 +2547,7 @@ def collect_dex_candidates(state, cap):
             if isinstance(row, dict):
                 add(row.get("chainId"), row.get("tokenAddress"))
                 icon = row.get("icon")
-                addr = row.get("tokenAddress")
+                addr = normalize_ca(row.get("tokenAddress"))
                 if isinstance(icon, str) and icon.startswith("https://") and isinstance(addr, str):
                     PROFILE_IMAGES[addr] = icon
     if not over_budget():
@@ -2476,7 +2638,7 @@ def deliver_alert(state, token, chat_id, m, info):
     if not gate_alert(state, m, info):
         return False
     text, preview = _card(m, info)
-    keyboard = links.vip_keyboard(m["ca"], m.get("url"), m.get("tweet_url"))
+    keyboard = links.vip_keyboard(m["ca"], m.get("url"), m.get("tweet_url"), chain=m.get("chain"))
     photo = m.get("image") if isinstance(m.get("image"), str) and str(m.get("image")).startswith("https://") else ""
     if DRY_RUN:
         print("\n----- DRY RUN: would post to Telegram -----\n" + text)
@@ -2564,8 +2726,7 @@ def run_dex_fallback(state, token, chat_id):
     log(f"DexScreener pre-filter: {len(survivors)} of {len(items)}")
     if not survivors or over_budget():
         return 0
-    sol_pairs = [m["pair"] for m in survivors if m.get("chain") == "solana" and m.get("pair")]
-    pcs = gecko_momentum([{"pair": x} for x in sol_pairs[:30]]) if sol_pairs else {}
+    pcs = gecko_momentum(survivors[:30]) if survivors else {}
     kept = []
     for m in survivors:
         try:
@@ -2584,11 +2745,8 @@ def run_dex_fallback(state, token, chat_id):
             log("time budget reached, skipping remaining rug checks")
             break
         try:
-            if m.get("chain") != "solana":
-                log(f"skip {m['sym']}: RugCheck only covers Solana")
-                state["checked"][m["ca"]] = {"ts": now, "kind": "soft", "why": "no solana rug check"}
-                continue
-            verdict, why, info = rug_analyze(m["ca"], gate, age_min=m.get("age_min"))
+            verdict, why, info = safety_analyze(m, gate)
+
             time.sleep(0.5)
             if verdict == "pass":
                 passed.append((m, info))
@@ -2671,6 +2829,7 @@ def main():
             log("heartbeat: time budget, skipping remaining pre-filter")
             break
         try:
+            ca = normalize_ca(ca)
             p = pairs.get(ca)
             if not p:
                 reasons["no DexScreener pair"] = reasons.get("no DexScreener pair", 0) + 1
@@ -2768,7 +2927,7 @@ def main():
             log("time budget reached, skipping remaining deep checks")
             break
         try:
-            verdict, why, info = rug_analyze(m["ca"], age_min=m.get("age_min"))
+            verdict, why, info = safety_analyze(m)
             time.sleep(0.5)
             prev = state["checked"].get(m["ca"]) or {}
             if verdict == "pass":

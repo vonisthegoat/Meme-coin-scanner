@@ -992,11 +992,14 @@ def run(state, scanner=None, now=None, fetch_json=None, x_search=None, gecko_poo
             for pair in pairs:
                 if not isinstance(pair, dict):
                     continue
-                if str(pair.get("chainId") or "").lower() != "solana":
+                chain = str(pair.get("chainId") or "").lower()
+                if chain not in ("solana", "bsc", "base"):
                     continue
                 ca = ((pair.get("baseToken") or {}).get("address"))
                 if not ca:
                     continue
+                if str(ca).startswith("0x"):
+                    ca = str(ca).lower()
                 mc = _num(pair.get("marketCap") or pair.get("fdv"), 0) or 0
                 matched = match_pair_to_narratives(pair, state)
                 if matched:
@@ -1021,7 +1024,7 @@ def run(state, scanner=None, now=None, fetch_json=None, x_search=None, gecko_poo
         base = ((rel.get("base_token") or {}).get("data") or {}).get("id") or ""
         mint = base.split("_", 1)[1] if "_" in str(base) else ""
         if mint:
-            extra.append(mint)
+            extra.append(mint.lower() if str(mint).startswith("0x") else mint)
 
     # Unique, preserve order.
     out, seen = [], set()

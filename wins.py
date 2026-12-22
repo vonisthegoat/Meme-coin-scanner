@@ -184,6 +184,7 @@ def recent_calls(state, now=None):
             "call_mc": mc,
             "ts": ts,
             "called_at": rec.get("called_at"),
+            "chain": rec.get("chain") or ("bsc" if str(ca).startswith("0x") else "solana"),
         })
     return out
 
@@ -195,7 +196,8 @@ def best_pair(pairs, ca):
     for p in pairs or []:
         if not isinstance(p, dict):
             continue
-        if (p.get("baseToken") or {}).get("address") != ca:
+        addr = (p.get("baseToken") or {}).get("address")
+        if str(addr or "").lower() != str(ca or "").lower():
             continue
         liq = num((p.get("liquidity") or {}).get("usd"), 0.0) or 0.0
         quote = (p.get("quoteToken") or {}).get("address")
@@ -205,31 +207,40 @@ def best_pair(pairs, ca):
     return best
 
 
-def fetch_current(cas):
+def fetch_current(cas, chains=None):
     """DexScreener market cap and price for each mint. Missing coins are omitted."""
     found = {}
-    for i in range(0, len(cas), 30):
-        chunk = cas[i:i + 30]
-        d, err = get_json("https://api.dexscreener.com/tokens/v1/solana/" + ",".join(chunk))
-        if not isinstance(d, list):
-            log("dexscreener batch failed:", err)
-            continue
-        for ca in chunk:
-            p = best_pair(d, ca)
-            if not p:
+    chains = chains or {}
+    grouped = {}
+    for ca in cas:
+        chain = str(chains.get(ca) or "").lower()
+        if chain not in ("solana", "bsc", "base"):
+            chain = "bsc" if str(ca).startswith("0x") else "solana"
+        grouped.setdefault(chain, []).append(ca)
+    for chain, group in grouped.items():
+        for i in range(0, len(group), 30):
+            chunk = group[i:i + 30]
+            d, err = get_json("https://api.dexscreener.com/tokens/v1/" + chain + "/" + ",".join(chunk))
+            if not isinstance(d, list):
+                log("dexscreener batch failed:", err)
                 continue
-            mc = num(p.get("marketCap"))
-            if mc is None:
-                mc = num(p.get("fdv"))
-            price = num(p.get("priceUsd"))
-            if mc is None or mc <= 0:
-                continue
-            found[ca] = {
-                "current_mc": mc,
-                "price": price,
-                "pair": p.get("pairAddress"),
-            }
-        time.sleep(0.3)
+            for ca in chunk:
+                p = best_pair(d, ca)
+                if not p:
+                    continue
+                mc = num(p.get("marketCap"))
+                if mc is None:
+                    mc = num(p.get("fdv"))
+                price = num(p.get("priceUsd"))
+                if mc is None or mc <= 0:
+                    continue
+                found[ca] = {
+                    "current_mc": mc,
+                    "price": price,
+                    "pair": p.get("pairAddress"),
+                    "chain": chain,
+                }
+            time.sleep(0.3)
     return found
 
 
@@ -266,10 +277,11 @@ def scale_peak_mc(current_mc, current_price, peak_price):
     return current_mc * (peak_price / current_price)
 
 
-def fetch_peak_mc(pair, call_ts, current_mc, current_price):
+def fetch_peak_mc(pair, call_ts, current_mc, current_price, chain="solana"):
     if not pair:
         return None
-    url = f"https://api.geckoterminal.com/api/v2/networks/solana/pools/{pair}/ohlcv/minute"
+    network = chain if chain in ("solana", "bsc", "base") else "solana"
+    url = f"https://api.geckoterminal.com/api/v2/networks/{network}/pools/{pair}/ohlcv/minute"
     d, err = get_json(url, params={"aggregate": 5, "limit": 288, "currency": "usd"},
                       headers=GECKO_HEADERS, tries=2)
     if not isinstance(d, dict):
@@ -310,14 +322,17 @@ def measure_calls(calls):
     """Attach real market caps. Coins with no DexScreener MC are dropped, not guessed."""
     if not calls:
         return []
-    current = fetch_current([c["ca"] for c in calls])
+    current = fetch_current([c["ca"] for c in calls], chains={c["ca"]: c.get("chain") for c in calls})
     measured = []
     for c in calls:
         quote = current.get(c["ca"])
         if not quote:
             log(f"skip {c['sym']}: no DexScreener market cap")
             continue
-        peak = fetch_peak_mc(quote.get("pair"), c["ts"], quote["current_mc"], quote.get("price"))
+        peak = fetch_peak_mc(
+            quote.get("pair"), c["ts"], quote["current_mc"], quote.get("price"),
+            chain=c.get("chain") or quote.get("chain") or "solana",
+        )
         time.sleep(0.4)
         result = qualify(c["call_mc"], quote["current_mc"], peak)
         if result is None:
@@ -628,7 +643,7 @@ def run():
             render_clip(w, path)
             ok, msg = post_video(
                 path, caption, token, FREE_CHAT_ID,
-                links.trade_keyboard(w["ca"], include_share=True),
+                links.trade_keyboard(w["ca"], include_share=True, chain=w.get("chain")),
             )
         finally:
             try:

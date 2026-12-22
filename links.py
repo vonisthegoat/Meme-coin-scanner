@@ -13,6 +13,7 @@ AXIOM_REF_CODE = "d2op"
 FOMO_REF_CODE = "d2op"
 PUMP_BUTTON = "💊 Buy on Pump.fun"
 _MINT_RE = re.compile(r"[1-9A-HJ-NP-Za-km-z]{32,44}")
+_EVM_RE = re.compile(r"0x[a-fA-F0-9]{40}")
 _REF_RE = re.compile(r"[A-Za-z0-9_]{1,32}")
 # Public referral link. Override with PHANTOM_REFERRAL_URL. Not combined with a
 # token page: Phantom's token deeplink does not document a referral parameter.
@@ -38,6 +39,80 @@ def _mint(ca):
     if isinstance(ca, str) and _MINT_RE.fullmatch(ca):
         return ca
     return ""
+
+
+def _evm(ca):
+    if isinstance(ca, str) and _EVM_RE.fullmatch(ca):
+        return ca.lower()
+    return ""
+
+
+def _chain_of(ca, chain=None, chart_url=None):
+    raw = str(chain or "").strip().lower()
+    if raw in ("solana", "bsc", "base"):
+        return raw
+    if isinstance(chart_url, str):
+        low = chart_url.lower()
+        for name in ("bsc", "base", "solana"):
+            if f"dexscreener.com/{name}/" in low:
+                return name
+    if _evm(ca):
+        return ""
+    if _mint(ca):
+        return "solana"
+    return ""
+
+
+def dexscreener_coin_url(ca, chain):
+    chain = str(chain or "").lower()
+    if chain == "solana":
+        mint = _mint(ca)
+        return f"https://dexscreener.com/solana/{mint}" if mint else ""
+    addr = _evm(ca)
+    if chain in ("bsc", "base") and addr:
+        return f"https://dexscreener.com/{chain}/{addr}"
+    return ""
+
+
+def pancake_coin_url(ca):
+    addr = _evm(ca)
+    if not addr:
+        return ""
+    return f"https://pancakeswap.finance/swap?outputCurrency={addr}&chain=bsc"
+
+
+def uniswap_coin_url(ca):
+    addr = _evm(ca)
+    if not addr:
+        return ""
+    return f"https://app.uniswap.org/swap?outputCurrency={addr}&chain=base"
+
+
+def gmgn_coin_url(ca, chain):
+    chain = str(chain or "").lower()
+    addr = _evm(ca)
+    if chain in ("bsc", "base") and addr:
+        return f"https://gmgn.ai/{chain}/token/{addr}"
+    return ""
+
+
+def axiom_evm_url(ca, chain):
+    """Axiom token page for BSC/Base. Solana keeps axiom_coin_url."""
+    addr = _evm(ca)
+    chain = str(chain or "").lower()
+    if not addr or chain not in ("bsc", "base"):
+        return ""
+    ref = _ref_code("AXIOM_REF_CODE", AXIOM_REF_CODE)
+    axiom_chain = "bnb" if chain == "bsc" else "base"
+    return f"https://axiom.trade/t/{addr}?chain={axiom_chain}&ref={ref}"
+
+
+def goplus_coin_url(ca, chain):
+    addr = _evm(ca)
+    cid = {"bsc": "56", "base": "8453"}.get(str(chain or "").lower())
+    if not addr or not cid:
+        return ""
+    return f"https://gopluslabs.io/token-security/{cid}/{addr}"
 
 
 def _ref_code(env_name, default):
@@ -188,8 +263,14 @@ def _buy_button(text, url, icon_env):
     return _with_icon(button, icon_env)
 
 
-def trade_keyboard(ca, chart_url=None, tweet_url=None, include_share=False):
+def trade_keyboard(ca, chart_url=None, tweet_url=None, include_share=False, chain=None):
     """Coin links, not profile pages. Share only when asked."""
+    resolved = _chain_of(ca, chain, chart_url)
+    if resolved in ("bsc", "base"):
+        markup = _evm_keyboard(ca, resolved, chart_url, tweet_url)
+        if include_share:
+            markup["inline_keyboard"].append([share_button()])
+        return markup
     rows = []
     buys = (
         (templates.BTN_FOMO, fomo_coin_url(ca), "FOMO_ICON_EMOJI_ID"),
@@ -213,8 +294,11 @@ def trade_keyboard(ca, chart_url=None, tweet_url=None, include_share=False):
     return {"inline_keyboard": rows}
 
 
-def vip_keyboard(ca, chart_url=None, tweet_url=None):
+def vip_keyboard(ca, chart_url=None, tweet_url=None, chain=None):
     """Radar buttons. Each trade button opens this coin, not a profile page."""
+    resolved = _chain_of(ca, chain, chart_url)
+    if resolved in ("bsc", "base"):
+        return _evm_keyboard(ca, resolved, chart_url, tweet_url)
     rows = []
     top = []
     fomo = fomo_coin_url(ca)
@@ -237,6 +321,46 @@ def vip_keyboard(ca, chart_url=None, tweet_url=None):
         low.append({"text": templates.BTN_CHART, "url": chart_url})
     if _mint(ca):
         low.append({"text": templates.BTN_RUG, "url": f"https://rugcheck.xyz/tokens/{ca}"})
+    if low:
+        rows.append(low)
+    if isinstance(tweet_url, str) and tweet_url.startswith("https://"):
+        rows.append([{"text": templates.BTN_SOURCE, "url": tweet_url}])
+    return {"inline_keyboard": rows}
+
+
+def _evm_keyboard(ca, chain, chart_url=None, tweet_url=None):
+    """BSC / Base buttons. Never emit Pump.fun, Phantom, or FOMO Solana links."""
+    rows = []
+    top = []
+    dex = dexscreener_coin_url(ca, chain)
+    if dex:
+        top.append(_buy_button("DexScreener", dex, ""))
+    if chain == "bsc":
+        swap = pancake_coin_url(ca)
+        if swap:
+            top.append(_buy_button("PancakeSwap", swap, ""))
+    else:
+        swap = uniswap_coin_url(ca)
+        if swap:
+            top.append(_buy_button("Uniswap", swap, ""))
+    if top:
+        rows.append(top)
+    extra = []
+    axiom = axiom_evm_url(ca, chain)
+    if axiom:
+        extra.append(_buy_button("Axiom", axiom, "AXIOM_ICON_EMOJI_ID"))
+    gmgn = gmgn_coin_url(ca, chain)
+    if gmgn:
+        extra.append(_buy_button("GMGN", gmgn, ""))
+    if extra:
+        rows.append(extra)
+    low = []
+    chart = chart_url if isinstance(chart_url, str) and chart_url.startswith("https://") else dex
+    if chart:
+        low.append({"text": templates.BTN_CHART, "url": chart})
+    safety = goplus_coin_url(ca, chain)
+    if safety:
+        low.append({"text": "🛡️ GoPlus", "url": safety})
     if low:
         rows.append(low)
     if isinstance(tweet_url, str) and tweet_url.startswith("https://"):
