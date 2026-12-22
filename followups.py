@@ -142,10 +142,8 @@ def mc_bucket(mc):
 def teaser_body(hint=None):
     hint = hint or {}
     chain = str(hint.get("chain") or "Solana")
-    if chain.lower() == "solana":
-        chain = "Solana"
-    elif chain.lower() == "robinhood":
-        chain = "Robinhood"
+    labels = {"solana": "Solana", "bsc": "BSC", "base": "BASE", "robinhood": "Robinhood"}
+    chain = labels.get(chain.lower(), chain)
     ago = "just now"
     called = hint.get("called_ts")
     if isinstance(called, (int, float)):
@@ -203,7 +201,7 @@ def plan(rec, current_mc, reached_mc, now):
             "channel": "vip",
             "kind": kind,
             "text": milestone_text(sym, kind, call_mc, reached_mc, ts, now),
-            "markup": links.vip_keyboard(rec.get("ca") or "", chart),
+            "markup": links.vip_keyboard(rec.get("ca") or "", chart, chain=rec.get("chain")),
         })
         if not _revealed(rec, kind):
             out.append({
@@ -221,7 +219,7 @@ def plan(rec, current_mc, reached_mc, now):
                 "text": templates.TP_TEXT.format(
                     sym=sym, pct=gain * 100, call_mc=links.fmt_money(call_mc), now_mc=links.fmt_money(current_mc),
                 ),
-                "markup": links.vip_keyboard(rec.get("ca") or "", chart),
+                "markup": links.vip_keyboard(rec.get("ca") or "", chart, chain=rec.get("chain")),
             })
         if gain <= templates.STOP_LOSS and not rec.get("stop_sent"):
             out.append({
@@ -229,14 +227,14 @@ def plan(rec, current_mc, reached_mc, now):
                 "text": templates.STOP_TEXT.format(
                     sym=sym, pct=gain * 100, call_mc=links.fmt_money(call_mc), now_mc=links.fmt_money(current_mc),
                 ),
-                "markup": links.vip_keyboard(rec.get("ca") or "", chart),
+                "markup": links.vip_keyboard(rec.get("ca") or "", chart, chain=rec.get("chain")),
             })
     if dump_due(call_mc, reached_mc, current_mc, now - ts, bool(rec.get("dump_sent"))):
         out.append({
             "channel": "vip",
             "kind": "dump",
             "text": dump_text(sym),
-            "markup": links.vip_keyboard(rec.get("ca") or "", chart),
+            "markup": links.vip_keyboard(rec.get("ca") or "", chart, chain=rec.get("chain")),
         })
     return out
 
@@ -309,7 +307,8 @@ def _best_pair(pairs, ca):
     for p in pairs or []:
         if not isinstance(p, dict):
             continue
-        if (p.get("baseToken") or {}).get("address") != ca:
+        addr = (p.get("baseToken") or {}).get("address")
+        if str(addr or "").lower() != str(ca or "").lower():
             continue
         liq = num((p.get("liquidity") or {}).get("usd")) or 0
         quote = (p.get("quoteToken") or {}).get("address")
@@ -319,35 +318,50 @@ def _best_pair(pairs, ca):
     return best
 
 
-def fetch_quotes(cas, deadline=None):
+def _chain_for_ca(ca, rec=None):
+    chain = str((rec or {}).get("chain") or "").lower()
+    if chain in ("solana", "bsc", "base"):
+        return chain
+    if isinstance(ca, str) and ca.startswith("0x"):
+        return "bsc"
+    return "solana"
+
+
+def fetch_quotes(cas, deadline=None, chains=None):
     found = {}
-    for i in range(0, len(cas), 30):
-        if deadline is not None and time.time() > deadline:
-            log("followup time budget reached during DexScreener quotes")
-            break
-        chunk = cas[i:i + 30]
-        data, err = get_json("https://api.dexscreener.com/tokens/v1/solana/" + ",".join(chunk))
-        if not isinstance(data, list):
-            log("dexscreener batch failed:", err)
-            continue
-        for ca in chunk:
-            p = _best_pair(data, ca)
-            if not p:
+    chains = chains or {}
+    grouped = {}
+    for ca in cas:
+        grouped.setdefault(_chain_for_ca(ca, {"chain": chains.get(ca)}), []).append(ca)
+    for chain, group in grouped.items():
+        for i in range(0, len(group), 30):
+            if deadline is not None and time.time() > deadline:
+                log("followup time budget reached during DexScreener quotes")
+                return found
+            chunk = group[i:i + 30]
+            data, err = get_json("https://api.dexscreener.com/tokens/v1/" + chain + "/" + ",".join(chunk))
+            if not isinstance(data, list):
+                log("dexscreener batch failed:", err)
                 continue
-            mc = num(p.get("marketCap"))
-            if mc is None:
-                mc = num(p.get("fdv"))
-            if mc is None or mc <= 0:
-                continue
-            found[ca] = {"current_mc": mc, "price": num(p.get("priceUsd")), "pair": p.get("pairAddress"), "url": p.get("url")}
-        time.sleep(0.25)
+            for ca in chunk:
+                p = _best_pair(data, ca)
+                if not p:
+                    continue
+                mc = num(p.get("marketCap"))
+                if mc is None:
+                    mc = num(p.get("fdv"))
+                if mc is None or mc <= 0:
+                    continue
+                found[ca] = {"current_mc": mc, "price": num(p.get("priceUsd")), "pair": p.get("pairAddress"), "url": p.get("url"), "chain": chain}
+            time.sleep(0.25)
     return found
 
 
-def fetch_ohlcv_peak(pair, call_ts, current_mc, current_price):
+def fetch_ohlcv_peak(pair, call_ts, current_mc, current_price, chain="solana"):
     if not pair or not current_price or current_price <= 0 or not current_mc:
         return None
-    url = f"https://api.geckoterminal.com/api/v2/networks/solana/pools/{pair}/ohlcv/hour"
+    network = chain if chain in ("solana", "bsc", "base") else "solana"
+    url = f"https://api.geckoterminal.com/api/v2/networks/{network}/pools/{pair}/ohlcv/hour"
     data, err = get_json(url, params={"aggregate": 1, "limit": 72, "currency": "usd"}, headers=GECKO)
     if not isinstance(data, dict):
         log("ohlcv unavailable:", err)
@@ -403,7 +417,11 @@ def run(state, token, dry_run, vip_chat, now=None, deadline=None):
     fresh = [(ca, rec) for ca, rec in rows if 0 <= now - rec["ts"] <= DUMP_WINDOW]
     if not fresh:
         return
-    quotes = fetch_quotes([ca for ca, _ in fresh], deadline)
+    quotes = fetch_quotes(
+        [ca for ca, _ in fresh],
+        deadline,
+        chains={ca: rec.get("chain") for ca, rec in fresh},
+    )
     ohlcv_used = 0
     for ca, rec in fresh:
         if time.time() > deadline:
@@ -420,7 +438,10 @@ def run(state, token, dry_run, vip_chat, now=None, deadline=None):
             reached = stored
         if ohlcv_used < OHLCV_MAX and time.time() < deadline:
             ohlcv_used += 1
-            extra = fetch_ohlcv_peak(quote.get("pair"), rec["ts"], current, quote.get("price"))
+            extra = fetch_ohlcv_peak(
+                quote.get("pair"), rec["ts"], current, quote.get("price"),
+                chain=rec.get("chain") or quote.get("chain") or "solana",
+            )
             time.sleep(0.3)
             if extra is not None and extra > reached:
                 reached = extra

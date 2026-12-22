@@ -129,7 +129,16 @@ def safety_rows(info, caps=None):
     l_mark, l_shown = mark_lp(info.get("lp"))
     rows.append(f"{l_mark} LP {l_shown}")
     s_mark, s_shown = mark_score(info.get("score"), info.get("score_known", info.get("score") is not None))
-    rows.append(f"{s_mark} RugCheck {s_shown}")
+    source = str(info.get("safety_source") or "")
+    if source == "goplus" or info.get("goplus"):
+        if info.get("score_known") and s_mark == "✅":
+            rows.append("✅ GoPlus pass")
+        elif s_mark == "—":
+            rows.append("— GoPlus —")
+        else:
+            rows.append(f"{s_mark} GoPlus {s_shown}")
+    else:
+        rows.append(f"{s_mark} RugCheck {s_shown}")
     dev_sell = info.get("dev_sold")
     if dev_sell is True:
         rows.append("❌ Dev sells seen")
@@ -202,10 +211,13 @@ def build_card(m, info, confidence=None, hold_line=None, lane_tag="", entry_reas
     m = m or {}
     name = esc(m.get("name") or "—")
     sym = esc(str(m.get("sym") or "—").lstrip("$"))
+    chain_key = str(m.get("chain") or "solana").lower()
+    chain_label = {"solana": "SOL", "bsc": "BSC", "base": "BASE"}.get(chain_key, chain_key.upper() or "SOL")
     lines = [
         HEADER,
         "🪙 <b>Coin Info</b>",
         f"<b>{name}</b> · <b>${sym}</b>",
+        f"Chain: {esc(chain_label)}",
         f"Age: {age_text(m.get('age_min'))}",
         "",
         "📊 <b>Market Stats</b>",

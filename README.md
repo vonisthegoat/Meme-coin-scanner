@@ -1,6 +1,6 @@
 # Meme Coin Auto Scanner
 
-Every 5 minutes this reads recent X posts for Solana meme-coin contract addresses, checks the same safety filters as before (market cap, liquidity, age, buys, RugCheck), and posts a coin that passes to your Telegram channel. It also still watches DexScreener and GeckoTerminal so a quiet stretch on X does not leave the scanner blind. No AI. Runs on GitHub Actions, so your computer can be off.
+Every 5 minutes this reads recent X posts for Solana, BNB Chain (`bsc`), and Base (`base`) meme-coin contract addresses, checks the safety filters (market cap, liquidity, age, buys, RugCheck on Solana, GoPlus on BSC/Base), and posts a coin that passes to your Telegram channel. It also still watches DexScreener and GeckoTerminal so a quiet stretch on X does not leave the scanner blind. No AI. No paid APIs. Runs on GitHub Actions, so your computer can be off.
 
 **Make this repo public.** Public repos get unlimited free Actions minutes. A private repo's free monthly minutes won't cover a run every 5 minutes. Tokens stay in GitHub secrets, not in the code.
 
@@ -53,6 +53,7 @@ GitHub: repo → **Settings** → **Secrets and variables** → **Actions**.
 | `DEX_FALLBACK` | `0` turns off the big DexScreener scan. On if unset. |
 | `DEX_FALLBACK_EMPTY_SCANS` | Empty X scans in a row before that scan. Default 3. |
 | `DEX_FALLBACK_CANDIDATES` | How many coins that scan may check. Default 250. |
+| `DEX_CHAINS` | Comma-separated chains to scan. Default `solana,bsc,base`. |
 | `NON_CATALYST_MAX_MC` | Highest market cap for a coin with no tweet, retweet, or major catalyst. Default `100000`. Tweeted, Elon/Trump, takeover, and verified-narrative coins can still alert up to the existing $1.5M cap. |
 | `TWITTERAPI_PAGES` | TwitterAPI.io pages per query. Default 1. |
 | `TWITTERAPI_LOOKBACK_MIN` | `since_time` window in minutes for paid search. Default 40. |
@@ -96,7 +97,7 @@ VIP (`TELEGRAM_CHAT_ID`) still gets every alert immediately. The free channel st
 Every run logs a `heartbeat: ok` line (or `heartbeat: FAIL` and a red job if the scanner crashes). A Telegram 400 or 403 says the bot is not an admin of that chat.
 
 ## DexScreener fallback
-X runs every time. If three X runs in a row post nothing, the next run checks up to 250 Solana coins from DexScreener, with its own filter block at the top of `scanner.py` (`DEX_*` and `EXAMPLE_COINS`). Rug checks are still required. Solana coins go through RugCheck. Robinhood is included in the search, but RugCheck does not cover that chain, so those coins are not posted. At most one coin is posted, and only if it passes. The score mixes "looks like the example coins when they were early" with the usual strength score, so a strong coin that is not a close match can still win. The streak is saved in `state.json` and resets after that scan, or when X posts a coin.
+X runs every time. If three X runs in a row post nothing, the next run checks up to 250 coins from DexScreener on the chains in `DEX_CHAINS` (default Solana, BSC, and Base), with its own filter block at the top of `scanner.py` (`DEX_*` and `EXAMPLE_COINS`). Safety checks are still required. Solana coins go through RugCheck. BSC and Base coins go through GoPlus Security's free public API and are blocked if that check cannot be completed. EVM coins also need at least $20,000 liquidity. Robinhood is not scanned. At most one coin is posted, and only if it passes. The score mixes "looks like the example coins when they were early" with the usual strength score, so a strong coin that is not a close match can still win. The streak is saved in `state.json` and resets after that scan, or when X posts a coin.
 
 ## Buttons on a VIP alert
 Each alert is a photo. If DexScreener has a coin logo, that is the picture. If not, it is a banner. Either way, the Phantom, Axiom, and Fomo icons from those apps' own sites sit in a strip along the bottom, in the same order as the first three buttons. The files are in `assets/logos/`.
@@ -241,7 +242,7 @@ Buttons: **FOMO**, **Phantom**, **Axiom**, then **💊 Buy on Pump.fun** on its 
 
 A fake-data render is in `docs/alert-preview.html`. It does not call Telegram.
 
-The card uses six sections: Coin Info, Market Stats, Safety Check, Tweet, Why It Was Created, and Contract. It does not recommend buying. It still includes the hold time in minutes and `Long term: NN% confident` (or `Long term: —` when that figure was not computed). If the origin is not verified, Why It Was Created says `Unknown`.
+The card uses six sections: Coin Info, Market Stats, Safety Check, Tweet, Why It Was Created, and Contract. Coin Info shows the chain as `SOL`, `BSC`, or `BASE`. It does not recommend buying. It still includes the hold time in minutes and `Long term: NN% confident` (or `Long term: —` when that figure was not computed). If the origin is not verified, Why It Was Created says `Unknown`. Solana alerts keep the FOMO, Phantom, Axiom, and Pump.fun buttons. BSC alerts use DexScreener, PancakeSwap, Axiom, and GMGN. Base alerts use DexScreener, Uniswap, Axiom, and GMGN. Pump.fun is not shown on `0x` contracts.
 
 ## Troubleshooting
 - **Red X on a run:** tap the run, then the **scan** job, and read the last lines.
