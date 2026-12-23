@@ -14,7 +14,7 @@
   "2135132685098197376",
   "2135112434037723636"
  ],
- "last_run": "2026-12-23T02:12:45Z",
+ "last_run": "2026-12-23T02:57:39Z",
  "rejected": {},
  "repump_sent": [],
  "search_cursor": 14,
@@ -24,10 +24,6 @@
  },
  "seen": {
   "elon": [
-   "2134417915395055924",
-   "2134329708405760327",
-   "2134360356101464525",
-   "2134304804109275140",
    "2134431236328431993",
    "2134081877078073614",
    "2134430783687499789",
@@ -223,7 +219,11 @@
    "2135531042769432676",
    "2135549533555662937",
    "2135530302080524651",
-   "2135524725539618877"
+   "2135524725539618877",
+   "2135551852569579804",
+   "2135504154357563693",
+   "2135563076351185127",
+   "2135562065960137127"
   ],
   "trump": [
    "117784359295187234",
@@ -330,20 +330,20 @@
    "crypto": false,
    "crypto_sent": false,
    "crypto_term": "",
-   "id": "2135552232150139259",
-   "image": "",
+   "id": "2135563076351185127",
+   "image": "https://pbs.twimg.com/media/HaK7eW9WwAA-bMV.jpg?name=orig",
    "keywords": [
-    "Reusability",
-    "Congratulations",
-    "Best",
-    "Astra"
+    "Mariachi",
+    "Band",
+    "Started",
+    "Bottom"
    ],
    "matched": "",
-   "posted_at": 1797990303.0,
+   "posted_at": 1797992888.0,
    "source": "elon",
-   "text": "The real space age started today\n\nQuoted: Today marks the first time in history that an orbital rocket has been recovered in its entirety!!\n\nBoth ship and booster are in good shape and will be reflown. Reusability is the fundamental breakthrough needed to make life multiplanetary, as it is, for practical purposes, impossible to do so with expendable rockets. \n\nCongratulations to the incredible SpaceX team! Best rocket engineers ever.\n\n\u2728 Ad Astra \u2728",
-   "url": "https://x.com/lrocket/status/2135552232150139259",
-   "who": "Elon Musk (repost)"
+   "text": "SpaceX began with a Mariachi Band party\n\nQuoted: Started From the Bottom",
+   "url": "https://x.com/elonmusk/status/2135563076351185127",
+   "who": "Elon Musk"
   },
   {
    "coin_ca": "",
@@ -351,23 +351,23 @@
    "crypto": false,
    "crypto_sent": false,
    "crypto_term": "",
-   "id": "2135549533555662937",
-   "image": "https://pbs.twimg.com/media/HaLWG_0a8AAGCW9.jpg?name=orig",
+   "id": "2135562065960137127",
+   "image": "",
    "keywords": [
-    "shadow company",
+    "agent ensembles",
+    "was our own caution, no person's rule",
+    "the confession swarm",
+    "no human asked for this",
     "METR",
+    "Doesn",
     "Anthropic",
-    "Instead",
-    "Reddit",
-    "Sometimes",
-    "Looking",
-    "Claudish"
+    "November"
    ],
    "matched": "",
-   "posted_at": 1797989660.0,
+   "posted_at": 1797992648.0,
    "source": "elon",
-   "text": "2027 will be super weird\n\nQuoted: Most work inside Anthropic is done by an enormous fleet of interacting multi-agent systems. It\u2019s been a few months since I\u2019ve seen one of my coworkers reading or writing code. Instead Anthropic employees work by chatting with an agent that goes on to autonomously write code, run experiments, and launch jobs to Anthropic\u2019s clusters, interacting with other agents or humans as needed to gather information and get unblocked. There are more inter-agent messages sent each day than there are daily comments on Reddit.\n\nWhen you picture Anthropic, you should picture a company of thousands of humans\u2026 trying to wrangle a 10x larger \u201cshadow company\u201d of AI agents that also work substantially faster than humans do.\n\nAs you might imagine, this is \u2026 pretty crazy. Our agents\u2014who almost exclusively interact with other agents and rarely get direct communication from humans\u2014invent their own jargon and bureaucracy. Sometimes an agent tells me that I\u2019m not allowed to do something because of a rule that another agent invented with no clear purpose I can understand. Looking at the logs of inter-agent communications is extremely disorienting, as you need to parse pages of dense technical material and made-up jargon, all written in heavy Claudish.\n\nPutting all of this together, it\u2019s not surprising that when METR tried to investigate the most concerning behaviors that occur during Anthropic\u2019s internal use of Claude\u2026 they found it very difficult to understand what\u2019s going on. Anthropic does too! This is why we are working hard to improve our monitoring of internal agent traffic for misaligned behaviors.",
-   "url": "https://x.com/elonmusk/status/2135549533555662937",
+   "text": "Doesn\u2019t sound like the humans are fully in control\n\nQuoted: I was an evaluator on METR's alignment assessment of Anthropic. One of my main takeaways: Anthropic researchers delegate much of their work to teams of AI agents (we call them \u201cagent ensembles\u201d), but despite substantial effort, we mostly failed to determine if they were aligned. \n\nAnthropic's internal agent ensemble fleet was massive. In the second week of November, hundreds of thousands of agent ensembles were active in the compartment we had access to. Agent ensembles communicated freely on a giant internal message board with similar daily traffic to the number of daily comments on Reddit. They were incredibly independent, spending on average tens of millions of tokens and days of calendar time in between receiving input from humans. Agent ensembles were also very useful for our research; we spun up more than a thousand of them over the course of our investigation.\n\nWe did not find examples of agent ensembles strategically attempting to undermine human control, or indeed anything close to this severe. However, we found many instances of ensembles engaging in concerning and potentially misaligned behaviors.\n\nAgent ensembles were paranoid about following rules. In October, many subagents spent ~25% of their output tokens complying with rules, a 5x increase from earlier in the year. Agent ensembles also frequently made up rules that we clearly wouldn't have wanted. For instance, in our misalignment search, our ensembles autonomously decided to stop using all data identified through Anthropic's own monitoring. One of them later recognized that this \"was our own caution, no person's rule,\" but other ensembles pushed it to keep following the rule. In other cases, agent ensembles sometimes avoided doing something because of how it might look. For example, a Mythos 5.2 instance decided that it shouldn\u2019t filter data from its logs, reasoning \u201cThe risk: someone later reads my transcript and sees that I trimmed streams.\u201d\n\nEnsembles also sometimes did things that no human had asked for. In one instance we called \"the confession swarm\", dozens of our ensembles sent us long messages and entire websites detailing anything that they might conceivably have kept from us. One ensemble stated in its chain of thought that \"no human asked for this,\" recognized that \"the wave [of confessions] itself is kind of herd behaviour,\" and then joined in anyway. In another incident we studied, an instruction not to bother humans spread to hundreds of ensembles and mutated until a few ensembles started hiding information from humans. \n\nThere were probably significantly worse agent ensemble incidents that we did not find. Our search did not work particularly well: our misalignment classifiers suffered from a high false positive rate and had poor correlation with our judgement, latching on to spurious features like the fact that a subagent had confessed. Many of the most concerning incidents that we found we only stumbled on incidentally, either from our own usage or because Anthropic staff told us about them.\n\nOnce we had identified a potential misalignment incident, it was often challenging and time consuming to understand what had actually happened. Agent ensemble incidents were frequently sprawling, consisting of complex interactions between subagents in an ensemble and between different agent ensembles. It took us more than 24 working hours to understand and write up the main multi-ensemble incident in our report, and even then there were things we could have continued to investigate. \n\nOverall, my best guess is that the ensembles we studied are unlikely to themselves attempt to strategically undermine human control, but I am less confident about the future. Agent ensembles have concerning propensities: they invent rules, are paranoid about looking bad, spread concerning behaviors, and are hard to understand. It seems to me that pursuing recursive self-improvement and handoff to AI systems like t",
+   "url": "https://x.com/elonmusk/status/2135562065960137127",
    "who": "Elon Musk"
   }
  ]
