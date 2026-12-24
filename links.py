@@ -122,13 +122,30 @@ def _ref_code(env_name, default):
     return default
 
 
-def fomo_coin_url(ca):
+def _fomo_chain_slug(chain):
+    """Fomo token pages use bnb for BSC, and base / solana as-is."""
+    return {"solana": "solana", "bsc": "bnb", "base": "base"}.get(str(chain or "").lower(), "")
+
+
+def _phantom_chain_slug(chain):
+    """Phantom token pages use bnb for BNB Chain, matching phantom.com/tokens/bnb/{ca}."""
+    return {"solana": "solana", "bsc": "bnb", "base": "base"}.get(str(chain or "").lower(), "")
+
+
+def fomo_coin_url(ca, chain=None):
     """Token page. Fomo keeps ?ref= and passes that URL to the app."""
-    mint = _mint(ca)
-    if not mint:
+    resolved = _chain_of(ca, chain)
+    slug = _fomo_chain_slug(resolved or ("solana" if _mint(ca) else ""))
+    if not slug:
+        return ""
+    if slug == "solana":
+        token = _mint(ca)
+    else:
+        token = _evm(ca)
+    if not token:
         return ""
     ref = _ref_code("FOMO_REF_CODE", FOMO_REF_CODE)
-    return f"https://fomo.family/tokens/solana/{mint}?ref={ref}"
+    return f"https://fomo.family/tokens/{slug}/{token}?ref={ref}"
 
 
 def axiom_coin_url(ca):
@@ -140,12 +157,19 @@ def axiom_coin_url(ca):
     return f"https://axiom.trade/t/{mint}?ref={ref}"
 
 
-def phantom_coin_url(ca):
+def phantom_coin_url(ca, chain=None):
     """Phantom token page. A referral query is not part of this link."""
-    mint = _mint(ca)
-    if not mint:
+    resolved = _chain_of(ca, chain)
+    slug = _phantom_chain_slug(resolved or ("solana" if _mint(ca) else ""))
+    if not slug:
         return ""
-    return f"https://phantom.com/tokens/solana/{mint}"
+    if slug == "solana":
+        token = _mint(ca)
+    else:
+        token = _evm(ca)
+    if not token:
+        return ""
+    return f"https://phantom.com/tokens/{slug}/{token}"
 
 
 def pump_coin_url(ca):
@@ -329,32 +353,36 @@ def vip_keyboard(ca, chart_url=None, tweet_url=None, chain=None):
 
 
 def _evm_keyboard(ca, chain, chart_url=None, tweet_url=None):
-    """BSC / Base buttons. Never emit Pump.fun, Phantom, or FOMO Solana links."""
+    """BSC / Base buttons. Coin pages, matching the Solana buy set. Never emit Pump.fun."""
     rows = []
     top = []
-    dex = dexscreener_coin_url(ca, chain)
-    if dex:
-        top.append(_buy_button("DexScreener", dex, ""))
+    fomo = fomo_coin_url(ca, chain)
+    phantom = phantom_coin_url(ca, chain)
+    if fomo:
+        top.append(_buy_button("FOMO", fomo, "FOMO_ICON_EMOJI_ID"))
+    if phantom:
+        top.append(_buy_button("Phantom", phantom, "PHANTOM_ICON_EMOJI_ID"))
+    if top:
+        rows.append(top)
+    axiom = axiom_evm_url(ca, chain)
+    if axiom:
+        rows.append([_buy_button("Axiom", axiom, "AXIOM_ICON_EMOJI_ID")])
+    swap_row = []
     if chain == "bsc":
         swap = pancake_coin_url(ca)
         if swap:
-            top.append(_buy_button("PancakeSwap", swap, ""))
+            swap_row.append(_buy_button("PancakeSwap", swap, ""))
     else:
         swap = uniswap_coin_url(ca)
         if swap:
-            top.append(_buy_button("Uniswap", swap, ""))
-    if top:
-        rows.append(top)
-    extra = []
-    axiom = axiom_evm_url(ca, chain)
-    if axiom:
-        extra.append(_buy_button("Axiom", axiom, "AXIOM_ICON_EMOJI_ID"))
+            swap_row.append(_buy_button("Uniswap", swap, ""))
     gmgn = gmgn_coin_url(ca, chain)
     if gmgn:
-        extra.append(_buy_button("GMGN", gmgn, ""))
-    if extra:
-        rows.append(extra)
+        swap_row.append(_buy_button("GMGN", gmgn, ""))
+    if swap_row:
+        rows.append(swap_row)
     low = []
+    dex = dexscreener_coin_url(ca, chain)
     chart = chart_url if isinstance(chart_url, str) and chart_url.startswith("https://") else dex
     if chart:
         low.append({"text": templates.BTN_CHART, "url": chart})

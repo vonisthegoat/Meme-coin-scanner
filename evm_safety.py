@@ -209,7 +209,7 @@ def judge(payload, ca, chain, liq=None, caps=None):
     if locked is not None:
         info["lp"] = f"{locked:.0f}% locked/burned (GoPlus LP)"
     else:
-        info["lp"] = "LP lock not reported"
+        info["lp"] = "lock not reported"
 
     caps = caps or holders.limits()
     # Empty pcts means every reported holder was burn, locked, or a contract.
