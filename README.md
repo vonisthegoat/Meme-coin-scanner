@@ -41,7 +41,7 @@ GitHub: repo → **Settings** → **Secrets and variables** → **Actions**.
 | --- | --- |
 | `DRY_RUN` | `1` prints the alert instead of sending it. |
 | `AXIOM_REF_CODE` | Referral code on the Axiom **coin** button. Default `d2op`, so the button is `https://axiom.trade/t/{mint}?ref=d2op`. |
-| `FOMO_REF_CODE` | Referral code on the Fomo **coin** button. Default `d2op`, so the button is `https://fomo.family/tokens/solana/{mint}?ref=d2op`. |
+| `FOMO_REF_CODE` | Referral code on the Fomo **coin** button. Default `d2op`, so Solana is `https://fomo.family/tokens/solana/{mint}?ref=d2op`, BSC is `https://fomo.family/tokens/bnb/{ca}?ref=d2op`, and Base is `https://fomo.family/tokens/base/{ca}?ref=d2op`. |
 | `AXIOM_REF_LINK` | Caption line only (wins). Default `https://axiom.trade/@d2op`. Not the alert button. |
 | `FOMO_REF_LINK` | Caption line only (wins). Default `https://fomo.family/r/d2op`. Not the alert button. |
 | `PHANTOM_REFERRAL_URL` | Not used on the coin button. Phantom's token page has no referral parameter. |
@@ -242,7 +242,7 @@ Buttons: **FOMO**, **Phantom**, **Axiom**, then **💊 Buy on Pump.fun** on its 
 
 A fake-data render is in `docs/alert-preview.html`. It does not call Telegram.
 
-The card uses six sections: Coin Info, Market Stats, Safety Check, Tweet, Why It Was Created, and Contract. Coin Info shows the chain as `SOL`, `BSC`, or `BASE`. It does not recommend buying. It still includes the hold time in minutes and `Long term: NN% confident` (or `Long term: —` when that figure was not computed). If the origin is not verified, Why It Was Created says `Unknown`. Solana alerts keep the FOMO, Phantom, Axiom, and Pump.fun buttons. BSC alerts use DexScreener, PancakeSwap, Axiom, and GMGN. Base alerts use DexScreener, Uniswap, Axiom, and GMGN. Pump.fun is not shown on `0x` contracts.
+The card uses six sections: Coin Info, Market Stats, Safety Check, Tweet, Why It Was Created, and Contract. Coin Info shows the chain as `SOL`, `BSC`, or `BASE`. It does not recommend buying. It still includes the hold time in minutes and `Long term: NN% confident` (or `Long term: —` when that figure was not computed). If the origin is not verified, Why It Was Created says `Unknown`. Solana alerts keep the FOMO, Phantom, Axiom, and Pump.fun buttons. BSC and Base alerts use the same FOMO, Phantom, and Axiom buy rows, pointed at that coin: Fomo `https://fomo.family/tokens/bnb/{ca}?ref=d2op` or `https://fomo.family/tokens/base/{ca}?ref=d2op`, Phantom `https://phantom.com/tokens/bnb/{ca}` or `https://phantom.com/tokens/base/{ca}`, Axiom with `ref=d2op`. BSC then adds PancakeSwap, Base adds Uniswap, and both keep Chart, GoPlus, and GMGN. Pump.fun is not shown on `0x` contracts.
 
 ## Troubleshooting
 - **Red X on a run:** tap the run, then the **scan** job, and read the last lines.

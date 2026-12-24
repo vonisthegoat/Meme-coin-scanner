@@ -202,25 +202,53 @@ def test_chain_cards_and_buttons():
     bsc_card, _ = alertcard.build_card(bsc_metrics, bsc_info, confidence=50)
     assert "Chain: BSC" in bsc_card
     assert "GoPlus" in bsc_card
+    assert "LP LP" not in bsc_card
     bsc_kb = links.vip_keyboard(BSC, f"https://dexscreener.com/bsc/{BSC}", chain="bsc")
     bsc_blob = str(bsc_kb)
     bsc_labels = [b["text"] for row in bsc_kb["inline_keyboard"] for b in row]
-    assert "DexScreener" in bsc_labels and "PancakeSwap" in bsc_labels
-    assert f"dexscreener.com/bsc/{BSC}" in bsc_blob
+    assert "FOMO" in bsc_labels and "Phantom" in bsc_labels and "Axiom" in bsc_labels
+    assert "PancakeSwap" in bsc_labels and "📊 Chart" in bsc_labels and "🛡️ GoPlus" in bsc_labels
+    assert f"fomo.family/tokens/bnb/{BSC}" in bsc_blob
+    assert "ref=d2op" in bsc_blob
+    assert f"phantom.com/tokens/bnb/{BSC}" in bsc_blob
+    assert f"axiom.trade/t/{BSC}?chain=bnb&ref=d2op" in bsc_blob
     assert f"pancakeswap.finance/swap?outputCurrency={BSC}&chain=bsc" in bsc_blob
+    assert f"dexscreener.com/bsc/{BSC}" in bsc_blob
+    assert f"gopluslabs.io/token-security/56/{BSC}" in bsc_blob
     assert "pump.fun" not in bsc_blob
     assert "phantom.com/tokens/solana" not in bsc_blob
+    assert "fomo.family/tokens/solana" not in bsc_blob
+    assert "phantom.com/tokens/bsc/" not in bsc_blob
+
+    missing_lp = _clean_payload()
+    missing_lp["result"][BSC]["lp_holders"] = []
+    _verdict, _why, missing_info = evm_safety.judge(missing_lp, BSC, "bsc", liq=40_000)
+    missing_card, _ = alertcard.build_card(bsc_metrics, missing_info, confidence=50)
+    assert "LP LP" not in missing_card
+    assert "LP lock not reported" in missing_card
+    doubled, _ = alertcard.build_card(bsc_metrics, dict(missing_info, lp="LP lock not reported"), confidence=50)
+    assert "LP LP" not in doubled
+    assert "LP lock not reported" in doubled
 
     base_metrics = dict(sol_metrics, ca=BASE.lower(), chain="base", name="Base Frog", sym="BASEF")
     base_card, _ = alertcard.build_card(base_metrics, bsc_info, confidence=50)
     assert "Chain: BASE" in base_card
+    assert "LP LP" not in base_card
     base_kb = links.vip_keyboard(BASE, f"https://dexscreener.com/base/{BASE.lower()}", chain="base")
     base_blob = str(base_kb)
     base_labels = [b["text"] for row in base_kb["inline_keyboard"] for b in row]
-    assert "DexScreener" in base_labels and "Uniswap" in base_labels
-    assert f"dexscreener.com/base/{BASE.lower()}" in base_blob
+    assert "FOMO" in base_labels and "Phantom" in base_labels and "Axiom" in base_labels
+    assert "Uniswap" in base_labels and "📊 Chart" in base_labels and "🛡️ GoPlus" in base_labels
+    assert f"fomo.family/tokens/base/{BASE.lower()}" in base_blob
+    assert "ref=d2op" in base_blob
+    assert f"phantom.com/tokens/base/{BASE.lower()}" in base_blob
+    assert f"axiom.trade/t/{BASE.lower()}?chain=base&ref=d2op" in base_blob
     assert f"app.uniswap.org/swap?outputCurrency={BASE.lower()}&chain=base" in base_blob
+    assert f"dexscreener.com/base/{BASE.lower()}" in base_blob
+    assert f"gopluslabs.io/token-security/8453/{BASE.lower()}" in base_blob
     assert "pump.fun" not in base_blob
+    assert "phantom.com/tokens/solana" not in base_blob
+    assert "fomo.family/tokens/solana" not in base_blob
 
 
 def test_evm_prefilter_liq_floor_and_quotes():

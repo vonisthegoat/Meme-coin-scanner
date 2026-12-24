@@ -127,6 +127,9 @@ def safety_rows(info, caps=None):
     b_mark, b_shown = mark_bundle(info.get("bundle"))
     rows.append(f"{b_mark} Bundle {b_shown}")
     l_mark, l_shown = mark_lp(info.get("lp"))
+    # The row already starts with "LP". Drop a second leading LP from the value.
+    if isinstance(l_shown, str) and l_shown.lower().startswith("lp "):
+        l_shown = l_shown[3:].lstrip()
     rows.append(f"{l_mark} LP {l_shown}")
     s_mark, s_shown = mark_score(info.get("score"), info.get("score_known", info.get("score") is not None))
     source = str(info.get("safety_source") or "")
