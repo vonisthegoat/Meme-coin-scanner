@@ -214,7 +214,7 @@ def fetch_current(cas, chains=None):
     grouped = {}
     for ca in cas:
         chain = str(chains.get(ca) or "").lower()
-        if chain not in ("solana", "bsc", "base"):
+        if chain not in ("solana", "bsc", "base", "ink"):
             chain = "bsc" if str(ca).startswith("0x") else "solana"
         grouped.setdefault(chain, []).append(ca)
     for chain, group in grouped.items():
@@ -280,7 +280,7 @@ def scale_peak_mc(current_mc, current_price, peak_price):
 def fetch_peak_mc(pair, call_ts, current_mc, current_price, chain="solana"):
     if not pair:
         return None
-    network = chain if chain in ("solana", "bsc", "base") else "solana"
+    network = chain if chain in ("solana", "bsc", "base", "ink") else "solana"
     url = f"https://api.geckoterminal.com/api/v2/networks/{network}/pools/{pair}/ohlcv/minute"
     d, err = get_json(url, params={"aggregate": 5, "limit": 288, "currency": "usd"},
                       headers=GECKO_HEADERS, tries=2)

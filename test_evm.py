@@ -1,6 +1,7 @@
-"""Offline EVM checks for BSC and Base. No network, no Telegram."""
+"""Offline EVM checks for BSC, Base, and Ink. No network, no Telegram."""
 import alertcard
 import evm_safety
+import ink_safety
 import links
 import narratives
 import scanner
@@ -8,7 +9,9 @@ import scanner
 SOL = "38M2z4UCfZEkUHFzD48vhKQhFhNyRGto8pZbLjNipump"
 BSC = "0x5175eda29877384ac7bedd93f86154c4d59e7777"
 BASE = "0x4200000000000000000000000000000000000006"
+INK = "0x48041f42f403dbb5def3da39f03f444fdf89c3b2"
 MIXED = "0x5175Eda29877384Ac7BedD93F86154c4D59E7777"
+INK_MIXED = "0x48041f42F403dbB5deF3Da39F03f444fdF89C3B2"
 
 
 def _clean_payload(ca=BSC, **over):
@@ -47,16 +50,21 @@ def _clean_payload(ca=BSC, **over):
 def test_extract_evm_and_solana():
     text = (
         f"SOL {SOL} BSC {MIXED} Base https://dexscreener.com/base/{BASE} "
+        f"Ink https://dexscreener.com/ink/{INK_MIXED} "
         f"and pump https://pump.fun/coin/{SOL}"
     )
     found = scanner.extract_cas(text)
     assert SOL in found
     assert MIXED.lower() in found
     assert BASE.lower() in found
+    assert INK_MIXED.lower() in found
     assert MIXED not in found
+    assert INK_MIXED not in found
     assert scanner.extract_cas("") == []
     assert scanner.valid_evm_ca(MIXED)
     assert scanner.normalize_ca(MIXED) == MIXED.lower()
+    assert scanner.normalize_ca(INK_MIXED) == INK
+    assert scanner.valid_for_chain(INK_MIXED, "ink")
 
 
 def test_clean_bsc_and_base_pass():
@@ -258,6 +266,161 @@ def test_chain_cards_and_buttons():
     assert "phantom.com/tokens/solana" not in base_blob
     assert "fomo.family/tokens/solana" not in base_blob
 
+    ink_metrics = dict(sol_metrics, ca=INK, chain="ink", name="Inku the Cat", sym="INKU")
+    ink_info = dict(
+        sol_info, safety_source="geckoterminal", geckoterminal=True, holders_reported=False,
+        creator_known=False, insiders_known=False, top_wallet_known=False, top10_known=False,
+        bundle="holder breakdown not reported", lp="lock not reported",
+    )
+    ink_card, _ = alertcard.build_card(ink_metrics, ink_info, confidence=50)
+    assert "Chain: INK" in ink_card
+    assert "GeckoTerminal pass" in ink_card
+    assert "GoPlus pass" not in ink_card
+    assert "Holder breakdown not reported" in ink_card
+    ink_kb = links.vip_keyboard(INK_MIXED, f"https://dexscreener.com/ink/{INK}", chain="ink")
+    ink_blob = str(ink_kb)
+    ink_labels = [b["text"] for row in ink_kb["inline_keyboard"] for b in row]
+    assert "FOMO" in ink_labels and "Phantom" in ink_labels and "Axiom" in ink_labels
+    assert "Uniswap" in ink_labels and "📊 Chart" in ink_labels and "Explorer" in ink_labels
+    assert f"fomo.family/tokens/ink/{INK}" in ink_blob
+    assert "ref=d2op" in ink_blob
+    assert f"phantom.com/tokens/ink/{INK}" in ink_blob
+    assert f"axiom.trade/t/{INK}?chain=ink&ref=d2op" in ink_blob
+    assert f"app.uniswap.org/swap?outputCurrency={INK}&chain=ink" in ink_blob
+    assert f"dexscreener.com/ink/{INK}" in ink_blob
+    assert f"explorer.inkonchain.com/token/{INK}" in ink_blob
+    assert "pump.fun" not in ink_blob
+    assert "gopluslabs.io" not in ink_blob
+    assert "phantom.com/tokens/solana" not in ink_blob
+    assert "fomo.family/tokens/solana" not in ink_blob
+    # BSC / Base buttons stay on their own paths.
+    assert "PancakeSwap" in bsc_labels and "🛡️ GoPlus" in bsc_labels
+    assert "Uniswap" in base_labels and "🛡️ GoPlus" in base_labels
+
+
+def _ink_payload(**over):
+    attrs = {
+        "address": INK,
+        "name": "Inku the Cat",
+        "symbol": "INKU",
+        "gt_score": 82.4,
+        "gt_score_details": {"pool": 80.0, "transaction": 80.0, "creation": 0.0, "info": 100.0, "holders": 0.0},
+        "holders": {"count": None, "distribution_percentage": None, "last_updated": None},
+        "mint_authority": None,
+        "freeze_authority": None,
+        "is_honeypot": "unknown",
+    }
+    attrs.update(over)
+    return {"data": {"id": f"ink_{INK}", "type": "token", "attributes": attrs}}
+
+
+def test_ink_geckoterminal_safety():
+    verdict, why, info = ink_safety.judge(_ink_payload(), INK, liq=25_000, sells=12)
+    assert verdict == "pass", why
+    assert info["safety_source"] == "geckoterminal"
+    assert info["holders_reported"] is False
+    assert info["gt_score"] == 82.4
+
+    verdict, why, _info = ink_safety.judge(_ink_payload(is_honeypot="yes"), INK, liq=40_000, sells=20)
+    assert verdict == "hard" and "honeypot" in why
+    verdict, why, _info = ink_safety.judge(_ink_payload(is_honeypot=True), INK, liq=40_000, sells=20)
+    assert verdict == "hard" and "honeypot" in why
+
+    verdict, why, _info = ink_safety.judge(_ink_payload(gt_score=39.9), INK, liq=40_000, sells=20)
+    assert verdict == "hard" and "gt_score" in why
+    missing_score = _ink_payload()
+    missing_score["data"]["attributes"].pop("gt_score")
+    verdict, why, _info = ink_safety.judge(missing_score, INK, liq=40_000, sells=20)
+    assert verdict == "hard" and "gt_score" in why
+
+    verdict, why, _info = ink_safety.judge(_ink_payload(), INK, liq=40_000, sells=0)
+    assert verdict == "hard" and "sells" in why
+    verdict, why, _info = ink_safety.judge(_ink_payload(), INK, liq=40_000, sells=9)
+    assert verdict == "hard" and "sells" in why
+
+    verdict, why, _info = ink_safety.judge(_ink_payload(), INK, liq=12_000, sells=20)
+    assert verdict == "hard" and "EVM floor" in why
+
+    concentrated = _ink_payload(holders={
+        "count": 80,
+        "distribution_percentage": {"top_10": "40.4", "11_30": "10.0", "rest": "49.6"},
+    })
+    verdict, why, _info = ink_safety.judge(concentrated, INK, liq=40_000, sells=20)
+    assert verdict == "hard" and "top 10" in why
+
+    whale = _ink_payload(holders={
+        "count": 40,
+        "distribution_percentage": [
+            {"percent": "8.0"}, {"percent": "3.0"}, {"percent": "2.0"},
+        ],
+    })
+    verdict, why, _info = ink_safety.judge(whale, INK, liq=40_000, sells=20)
+    assert verdict == "hard" and "top wallet" in why
+
+    seen = []
+
+    def gecko_ok(url, timeout=12, tries=2, params=None, headers=None):
+        seen.append(url)
+        return _ink_payload(), None
+
+    verdict, why, info = ink_safety.analyze(INK, gecko_ok, liq=25_000, sells=15)
+    assert verdict == "pass", why
+    assert seen and "geckoterminal.com" in seen[0] and "/networks/ink/tokens/" in seen[0]
+    assert "gopluslabs" not in seen[0]
+    assert info["safety_source"] == "geckoterminal"
+
+    def boom(*_a, **_k):
+        raise TimeoutError("slow")
+
+    verdict, why, info = ink_safety.analyze(INK, boom, liq=40_000, sells=20)
+    assert verdict == "hard"
+    assert "GeckoTerminal" in why
+    assert info == {}
+
+    def empty(*_a, **_k):
+        return None, "HTTP 500"
+
+    verdict, why, _info = ink_safety.analyze(INK, empty, liq=40_000, sells=20)
+    assert verdict == "hard"
+    assert "unavailable" in why
+
+    verdict, why, _info = ink_safety.judge({"data": {}}, INK, liq=40_000, sells=20)
+    assert verdict == "hard" and "missing" in why
+
+    # Scanner routes Ink to GeckoTerminal, never GoPlus.
+    calls = []
+
+    def track(url, timeout=12, tries=2, params=None, headers=None):
+        calls.append(url)
+        if "gopluslabs" in url:
+            raise AssertionError("Ink must not call GoPlus")
+        return _ink_payload(), None
+
+    original = scanner.get_json
+    scanner.get_json = track
+    try:
+        verdict, why, info = scanner.safety_analyze({
+            "ca": INK, "chain": "ink", "liq": 25_000, "s1": 14,
+        })
+    finally:
+        scanner.get_json = original
+    assert verdict == "pass", why
+    assert calls and "geckoterminal.com" in calls[0]
+    assert info["safety_source"] == "geckoterminal"
+
+
+def test_ink_reason_gate_and_mc_cap():
+    state = {}
+    narratives.ensure_state(state)
+    high = dict(
+        ca=INK, name="HighInk", sym="HINK", source="fresh", lane="fresh",
+        chain="ink", b1=20, s1=12, b5=8, s5=3, socials={"twitter": True, "telegram": False, "website": True},
+        mc=180_000, liq=40_000, dex="uniswap",
+    )
+    ok, why, _ = narratives.verifiable_reason(high, state)
+    assert ok is False
+    assert "non-catalyst cap" in why
+
 
 def test_evm_prefilter_liq_floor_and_quotes():
     import time
@@ -292,8 +455,25 @@ def test_evm_prefilter_liq_floor_and_quotes():
     thin = dict(pair, liquidity={"usd": 12_000})
     ok, why, _m = scanner.prefilter(BSC, thin, scanner.TWEET_LIMITS)
     assert not ok and "EVM floor" in why
-    assert scanner.DEX_CHAINS == ("solana", "bsc", "base")
-    assert scanner.scan_chains() == ("solana", "bsc", "base")
+    ink_pair = dict(
+        pair, chainId="ink", dexId="uniswap",
+        baseToken={"address": INK_MIXED, "name": "Inku", "symbol": "INKU"},
+        quoteToken={"address": scanner.INK_ETH, "symbol": "ETH"},
+        liquidity={"usd": 25_000},
+    )
+    ok, why, ink_m = scanner.prefilter(INK_MIXED, ink_pair, scanner.TWEET_LIMITS)
+    assert ok, why
+    assert ink_m["ca"] == INK
+    assert ink_m["chain"] == "ink"
+    assert ink_m["chain_label"] == "INK"
+    thin_ink = dict(ink_pair, liquidity={"usd": 12_000})
+    ok, why, _m = scanner.prefilter(INK, thin_ink, scanner.TWEET_LIMITS)
+    assert not ok and "EVM floor" in why
+    assert scanner.DEX_CHAINS == ("solana", "bsc", "base", "ink")
+    assert scanner.scan_chains() == ("solana", "bsc", "base", "ink")
+    assert scanner.gecko_network("ink") == "ink"
+    assert "ink" in scanner.EVM_CHAINS
+    assert "ink" not in scanner.GOPLUS_CHAINS
 
 
 if __name__ == "__main__":
@@ -303,5 +483,7 @@ if __name__ == "__main__":
     test_fail_closed_and_liq_floor()
     test_reason_gate_and_mc_cap_on_evm()
     test_chain_cards_and_buttons()
+    test_ink_geckoterminal_safety()
+    test_ink_reason_gate_and_mc_cap()
     test_evm_prefilter_liq_floor_and_quotes()
     print("evm tests ok")

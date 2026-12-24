@@ -133,7 +133,16 @@ def safety_rows(info, caps=None):
     rows.append(f"{l_mark} LP {l_shown}")
     s_mark, s_shown = mark_score(info.get("score"), info.get("score_known", info.get("score") is not None))
     source = str(info.get("safety_source") or "")
-    if source == "goplus" or info.get("goplus"):
+    if source == "geckoterminal" or info.get("geckoterminal"):
+        if info.get("score_known") and s_mark == "✅":
+            rows.append("✅ GeckoTerminal pass")
+        elif s_mark == "—":
+            rows.append("— GeckoTerminal —")
+        else:
+            rows.append(f"{s_mark} GeckoTerminal {s_shown}")
+        if info.get("holders_reported") is False:
+            rows.append("Holder breakdown not reported")
+    elif source == "goplus" or info.get("goplus"):
         if info.get("score_known") and s_mark == "✅":
             rows.append("✅ GoPlus pass")
         elif s_mark == "—":
@@ -240,7 +249,7 @@ def build_card(m, info, confidence=None, hold_line=None, lane_tag="", entry_reas
     name = esc(m.get("name") or "—")
     sym = esc(str(m.get("sym") or "—").lstrip("$"))
     chain_key = str(m.get("chain") or "solana").lower()
-    chain_label = {"solana": "SOL", "bsc": "BSC", "base": "BASE"}.get(chain_key, chain_key.upper() or "SOL")
+    chain_label = {"solana": "SOL", "bsc": "BSC", "base": "BASE", "ink": "INK"}.get(chain_key, chain_key.upper() or "SOL")
     lines = [HEADER]
     if is_untweeted_best(m):
         lines.append(UNTWEETED_BEST_LABEL)

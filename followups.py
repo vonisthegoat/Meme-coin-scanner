@@ -142,7 +142,7 @@ def mc_bucket(mc):
 def teaser_body(hint=None):
     hint = hint or {}
     chain = str(hint.get("chain") or "Solana")
-    labels = {"solana": "Solana", "bsc": "BSC", "base": "BASE", "robinhood": "Robinhood"}
+    labels = {"solana": "Solana", "bsc": "BSC", "base": "BASE", "ink": "INK", "robinhood": "Robinhood"}
     chain = labels.get(chain.lower(), chain)
     ago = "just now"
     called = hint.get("called_ts")
@@ -320,7 +320,7 @@ def _best_pair(pairs, ca):
 
 def _chain_for_ca(ca, rec=None):
     chain = str((rec or {}).get("chain") or "").lower()
-    if chain in ("solana", "bsc", "base"):
+    if chain in ("solana", "bsc", "base", "ink"):
         return chain
     if isinstance(ca, str) and ca.startswith("0x"):
         return "bsc"
@@ -360,7 +360,7 @@ def fetch_quotes(cas, deadline=None, chains=None):
 def fetch_ohlcv_peak(pair, call_ts, current_mc, current_price, chain="solana"):
     if not pair or not current_price or current_price <= 0 or not current_mc:
         return None
-    network = chain if chain in ("solana", "bsc", "base") else "solana"
+    network = chain if chain in ("solana", "bsc", "base", "ink") else "solana"
     url = f"https://api.geckoterminal.com/api/v2/networks/{network}/pools/{pair}/ohlcv/hour"
     data, err = get_json(url, params={"aggregate": 1, "limit": 72, "currency": "usd"}, headers=GECKO)
     if not isinstance(data, dict):
