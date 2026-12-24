@@ -54,7 +54,7 @@ GitHub: repo → **Settings** → **Secrets and variables** → **Actions**.
 | `DEX_FALLBACK_EMPTY_SCANS` | Empty X scans in a row before that scan. Default 3. |
 | `DEX_FALLBACK_CANDIDATES` | How many coins that scan may check. Default 250. |
 | `DEX_CHAINS` | Comma-separated chains to scan. Default `solana,bsc,base`. |
-| `NON_CATALYST_MAX_MC` | Highest market cap for a coin with no tweet, retweet, or major catalyst. Default `100000`. Tweeted, Elon/Trump, takeover, and verified-narrative coins can still alert up to the existing $1.5M cap. |
+| `NON_CATALYST_MAX_MC` | Highest market cap for a coin with no tweet, retweet, or major catalyst. Default `100000`. Untweeted coins, including community takeovers, must also match the early-runner breakout profile. Tweeted, Elon/Trump, and verified-narrative coins can still alert up to the existing $1.5M cap. |
 | `TWITTERAPI_PAGES` | TwitterAPI.io pages per query. Default 1. |
 | `TWITTERAPI_LOOKBACK_MIN` | `since_time` window in minutes for paid search. Default 40. |
 | `TWITTERAPI_ACCOUNT_EVERY` | Scans between key-account `last_tweets` calls. Default 3. |
@@ -242,7 +242,7 @@ Buttons: **FOMO**, **Phantom**, **Axiom**, then **💊 Buy on Pump.fun** on its 
 
 A fake-data render is in `docs/alert-preview.html`. It does not call Telegram.
 
-The card uses six sections: Coin Info, Market Stats, Safety Check, Tweet, Why It Was Created, and Contract. Coin Info shows the chain as `SOL`, `BSC`, or `BASE`. It does not recommend buying. It still includes the hold time in minutes and `Long term: NN% confident` (or `Long term: —` when that figure was not computed). If the origin is not verified, Why It Was Created says `Unknown`. Solana alerts keep the FOMO, Phantom, Axiom, and Pump.fun buttons. BSC and Base alerts use the same FOMO, Phantom, and Axiom buy rows, pointed at that coin: Fomo `https://fomo.family/tokens/bnb/{ca}?ref=d2op` or `https://fomo.family/tokens/base/{ca}?ref=d2op`, Phantom `https://phantom.com/tokens/bnb/{ca}` or `https://phantom.com/tokens/base/{ca}`, Axiom with `ref=d2op`. BSC then adds PancakeSwap, Base adds Uniswap, and both keep Chart, GoPlus, and GMGN. Pump.fun is not shown on `0x` contracts.
+The card uses six sections: Coin Info, Market Stats, Safety Check, Tweet, Why It Was Created, and Contract. Coin Info shows the chain as `SOL`, `BSC`, or `BASE`. An untweeted runner alert is labeled `🔥 Best Coin of the Hour (Not Tweeted)` at the top and in Coin Info, and the Tweet section says `Not tweeted — best coin of the hour`. Tweeted and catalyst alerts keep the normal tweet display. It does not recommend buying. It still includes the hold time in minutes and `Long term: NN% confident` (or `Long term: —` when that figure was not computed). If the origin is not verified, Why It Was Created says `Unknown`. Solana alerts keep the FOMO, Phantom, Axiom, and Pump.fun buttons. BSC and Base alerts use the same FOMO, Phantom, and Axiom buy rows, pointed at that coin: Fomo `https://fomo.family/tokens/bnb/{ca}?ref=d2op` or `https://fomo.family/tokens/base/{ca}?ref=d2op`, Phantom `https://phantom.com/tokens/bnb/{ca}` or `https://phantom.com/tokens/base/{ca}`, Axiom with `ref=d2op`. BSC then adds PancakeSwap, Base adds Uniswap, and both keep Chart, GoPlus, and GMGN. Pump.fun is not shown on `0x` contracts.
 
 ## Troubleshooting
 - **Red X on a run:** tap the run, then the **scan** job, and read the last lines.

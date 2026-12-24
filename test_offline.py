@@ -444,6 +444,8 @@ def test_alert_text_and_photo_payload():
     assert "BUY WITH ONLY HALF YOUR MONEY" not in text
     assert "Coin Info" in text and "Why It Was Created" in text
     assert "Unknown" in text
+    assert "Best Coin of the Hour" not in text
+    assert "fxtwitter.com" in text
     assert "Bundle" in text
     assert "none detected" not in text
     assert "minutes" in text
@@ -620,8 +622,16 @@ def _pair(**over):
 
 
 def test_early_gates_and_fresh_flags():
-    ok, why, _m = scanner.prefilter(CA, _pair())
+    ok, why, m = scanner.prefilter(CA, _pair())
     assert ok, why
+    assert m["c1"] == 10 and m["c5"] == 2 and m["v1"] == 15_000
+    assert m["h1"] == m["c1"] and m["m5"] == m["c5"] and m["vol1h"] == m["v1"]
+    assert m["b1"] == 40 and m["s1"] == 20 and m["b5"] == 5 and m["s5"] == 2
+    missing = _pair()
+    missing["priceChange"] = {}
+    missing["volume"] = {}
+    _ok, _why, missing_m = scanner.prefilter(CA, missing)
+    assert missing_m["c1"] is None and missing_m["c5"] is None and missing_m["v1"] is None
     ok, why, _m = scanner.prefilter(CA, _pair(txns={"h1": {"buys": 40, "sells": 0}, "m5": {"buys": 1, "sells": 0}}))
     assert not ok and "sells" in why
     ok, why, _m = scanner.prefilter(CA, _pair(txns={"h1": {"buys": 40, "sells": 9}, "m5": {"buys": 1, "sells": 1}}))

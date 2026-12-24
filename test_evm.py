@@ -169,9 +169,17 @@ def test_reason_gate_and_mc_cap_on_evm():
     assert ok is False
     assert "non-catalyst cap" in why
 
-    base_ok = dict(base_high, mc=80_000)
+    base_ok = dict(
+        base_high, ca="0x1111111111111111111111111111111111111111",
+        mc=80_000, liq=25_000, c1=125.0, c5=8.0, v1=50_000,
+        h1=125.0, m5=8.0, vol1h=50_000, b1=180, s1=110, b5=20, s5=10,
+    )
     ok, why, _ = narratives.verifiable_reason(base_ok, state)
     assert ok is True
+
+    base_flat = dict(base_ok, c1=12.0, h1=12.0, v1=18_000, vol1h=18_000)
+    ok, why, _ = narratives.verifiable_reason(base_flat, state)
+    assert ok is False
 
 
 def test_chain_cards_and_buttons():
@@ -271,6 +279,16 @@ def test_evm_prefilter_liq_floor_and_quotes():
     assert ok, why
     assert m["ca"] == BSC
     assert m["chain"] == "bsc"
+    assert m["c1"] == 10
+    assert m["c5"] == 2
+    assert m["v1"] == 15_000
+    assert m["b1"] == 40 and m["s1"] == 20
+    assert m["b5"] == 5 and m["s5"] == 2
+    base_pair = dict(pair, chainId="base", dexId="uniswap",
+                     quoteToken={"address": scanner.BASE_WETH, "symbol": "WETH"})
+    _ok, _why, base_m = scanner.prefilter(BASE, base_pair, scanner.TWEET_LIMITS)
+    assert base_m["c1"] == 10 and base_m["c5"] == 2 and base_m["v1"] == 15_000
+    assert base_m["chain"] == "base"
     thin = dict(pair, liquidity={"usd": 12_000})
     ok, why, _m = scanner.prefilter(BSC, thin, scanner.TWEET_LIMITS)
     assert not ok and "EVM floor" in why

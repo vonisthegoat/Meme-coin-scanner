@@ -1529,6 +1529,16 @@ def num(x, default=0.0):
         return default
 
 
+def present_num(x):
+    """Numeric value, or None when the source field is missing."""
+    if x is None or isinstance(x, bool):
+        return None
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
 def _lim(limits, key, default):
     if not limits or key not in limits or limits[key] is None:
         return default
@@ -1562,9 +1572,11 @@ def prefilter(ca, p, limits=None):
                 socials[kind] = True
     chain = str(p.get("chainId") or "solana").lower()
     ca = normalize_ca(ca)
+    vol_h1 = (p.get("volume") or {}).get("h1")
     m = dict(ca=ca, name=(p.get("baseToken") or {}).get("name", "?"), sym=(p.get("baseToken") or {}).get("symbol", "?"),
              mc=mc, liq=liq, age_min=age_min, m5=m5, h1=h1, b1=b1, s1=s1, b5=b5, s5=s5,
-             vol1h=num((p.get("volume") or {}).get("h1")), pair=p.get("pairAddress"), dex=p.get("dexId"),
+             vol1h=num(vol_h1), pair=p.get("pairAddress"), dex=p.get("dexId"),
+             c1=present_num(pc.get("h1")), c5=present_num(pc.get("m5")), v1=present_num(vol_h1),
              url=p.get("url") or f"https://dexscreener.com/{chain}/{p.get('pairAddress')}",
              quote=(p.get("quoteToken") or {}).get("address"), price=price, image=image,
              socials=socials, chain=chain, pair_created_at=created,
@@ -2613,9 +2625,11 @@ def gate_alert(state, m, info=None, pair=None):
     """Reason + duplicate gate. Existing lane thresholds stay unchanged.
 
     Fresh, tweet, and DexScreener posts all run through narratives.verifiable_reason,
-    which keeps tweet/catalyst coins up to the existing MC caps and blocks
-    non-catalyst coins above NON_CATALYST_MAX_MC (default $100K).
+    which keeps tweet/catalyst coins up to the existing MC caps and requires
+    untweeted coins to match the early-runner breakout profile at or under
+    NON_CATALYST_MAX_MC (default $100K).
     """
+    narratives.note_peak_mc(state, m.get("ca"), m.get("mc") or m.get("peak_mc"))
     narratives.attach_narrative_fields(m, state, pair)
     meta = FRESH_META.get(m.get("ca")) or {}
     if meta.get("sources") and not m.get("sources"):
@@ -2717,6 +2731,10 @@ def run_dex_fallback(state, token, chat_id):
             limits["quotes"] = DEX_QUOTES.get(chain) or DEX_QUOTES["solana"]
             ok, why, m = prefilter(ca, p, limits)
             m["source"] = "dexscreener"
+            try:
+                narratives.note_peak_mc(state, key, m.get("mc"))
+            except Exception:
+                pass
             if ok:
                 survivors.append(m)
             else:
@@ -2851,6 +2869,10 @@ def main():
                 m["lane"] = "tweet"
             try:
                 narratives.track_coin(state, ca, m)
+            except Exception:
+                pass
+            try:
+                narratives.note_peak_mc(state, ca, m.get("mc"))
             except Exception:
                 pass
             if cat and ca in (state.get("alerted") or {}):

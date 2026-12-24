@@ -181,6 +181,28 @@ def compact_safety(info, caps=None):
     ]
 
 
+UNTWEETED_BEST_LABEL = "🔥 Best Coin of the Hour (Not Tweeted)"
+UNTWEETED_TWEET_LINE = "Not tweeted — best coin of the hour"
+
+
+def has_verified_tweet(m):
+    """True when the card should keep the normal tweet / catalyst display."""
+    m = m or {}
+    url = m.get("tweet_url") if isinstance(m.get("tweet_url"), str) else ""
+    if url.startswith("https://"):
+        return True
+    if m.get("narrative_verified"):
+        return True
+    if m.get("catalyst_id") or str(m.get("lane") or "") == "elon_trump":
+        return True
+    return False
+
+
+def is_untweeted_best(m):
+    """Untweeted runner alerts must be labeled so the channel knows they were not tweeted."""
+    return not has_verified_tweet(m)
+
+
 def tweet_lines(m):
     url = m.get("tweet_url") if isinstance(m.get("tweet_url"), str) else ""
     handle = str(m.get("tweet_handle") or "").lstrip("@")
@@ -190,6 +212,9 @@ def tweet_lines(m):
         snippet = snippet[:79] + "…"
     preview = fxtwitter(url, handle) if url.startswith("https://") else ""
     lines = ["𝕏 <b>Tweet</b>"]
+    if is_untweeted_best(m):
+        lines.append(UNTWEETED_TWEET_LINE)
+        return lines, preview
     if snippet:
         lines.append(esc(snippet))
     if url.startswith("https://"):
@@ -216,12 +241,18 @@ def build_card(m, info, confidence=None, hold_line=None, lane_tag="", entry_reas
     sym = esc(str(m.get("sym") or "—").lstrip("$"))
     chain_key = str(m.get("chain") or "solana").lower()
     chain_label = {"solana": "SOL", "bsc": "BSC", "base": "BASE"}.get(chain_key, chain_key.upper() or "SOL")
-    lines = [
-        HEADER,
+    lines = [HEADER]
+    if is_untweeted_best(m):
+        lines.append(UNTWEETED_BEST_LABEL)
+    lines += [
         "🪙 <b>Coin Info</b>",
         f"<b>{name}</b> · <b>${sym}</b>",
         f"Chain: {esc(chain_label)}",
         f"Age: {age_text(m.get('age_min'))}",
+    ]
+    if is_untweeted_best(m):
+        lines.append(UNTWEETED_BEST_LABEL)
+    lines += [
         "",
         "📊 <b>Market Stats</b>",
         f"MC {money(m.get('mc'))} | Liq {money(m.get('liq'))}",
