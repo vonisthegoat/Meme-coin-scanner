@@ -27,6 +27,20 @@ def _pair(sym="NBAND", name="Neural Band", created=None, socials=None, ca=CA):
     }
 
 
+def _runner(**over):
+    """Untweeted coin that matches the proven early-runner breakout profile."""
+    row = dict(
+        ca=CA, name="善绵绵", sym="SMM", source="fresh", lane="fresh",
+        mc=74_000, liq=25_000, c1=125.0, c5=8.0, v1=47_000,
+        h1=125.0, m5=8.0, vol1h=47_000,
+        b1=180, s1=110, b5=20, s5=10,
+        socials={"twitter": True, "telegram": False, "website": True},
+        dex="pumpswap",
+    )
+    row.update(over)
+    return row
+
+
 def _narrative(**over):
     rec = {
         "topic": "neuralband",
@@ -112,8 +126,7 @@ def test_must_have_a_reason_gate():
     ok, why, _ = narratives.verifiable_reason(tweeted, state)
     assert ok is True
 
-    social = dict(junk, socials={"twitter": True, "telegram": False, "website": True},
-                  dex="pumpswap", liq=60_000)
+    social = _runner(ca=CA, name="RandomPump", sym="RND")
     ok, why, _ = narratives.verifiable_reason(social, state)
     assert ok is True
 
@@ -122,7 +135,7 @@ def test_must_have_a_reason_gate():
     assert ok is False
     assert "risky pump.fun" in why
 
-    takeover = dict(junk, takeover=True, sources=["dex_takeovers"], dex="pumpswap", liq=60_000)
+    takeover = _runner(takeover=True, sources=["dex_takeovers"], socials={})
     ok, why, _ = narratives.verifiable_reason(takeover, state)
     assert ok is True
 
@@ -190,6 +203,14 @@ def test_non_catalyst_mc_cap():
 
     takeover = dict(high, takeover=True, sources=["dex_takeovers"])
     ok, why, _ = narratives.verifiable_reason(takeover, state)
+    assert ok is False
+    assert "non-catalyst cap" in why
+
+    tweeted_takeover = dict(
+        takeover, tweet_url="https://x.com/i/web/status/9",
+        tweet_views=8000, tweet_handle="caller",
+    )
+    ok, why, _ = narratives.verifiable_reason(tweeted_takeover, state)
     assert ok is True
 
     verified = dict(high, narrative_verified=True, why_created="Created after @maker posted.")
@@ -207,7 +228,10 @@ def test_non_catalyst_mc_cap():
     assert ok is True
     assert matched and matched.get("verified")
 
-    low = dict(high, mc=80_000, name="EarlyFrog", sym="FROG")
+    low = _runner(
+        ca="LowFrog111111111111111111111111111111111pump",
+        mc=80_000, name="EarlyFrog", sym="FROG", v1=50_000, vol1h=50_000, liq=25_000,
+    )
     ok, why, _ = narratives.verifiable_reason(low, state)
     assert ok is True
     assert "organic buying" in why
@@ -281,7 +305,8 @@ def test_risky_pumpfun_needs_tweet():
     ok, why, _ = narratives.verifiable_reason(verified, state)
     assert ok is True
 
-    graduated = dict(thin, liq=60_000, mc=80_000)
+    graduated = _runner(ca=index_ca, name="Index", sym="INDEX", liq=60_000, mc=80_000,
+                        v1=55_000, vol1h=55_000)
     ok, why, _ = narratives.verifiable_reason(graduated, state)
     assert ok is True
     assert narratives.risky_pumpfun(graduated) is False
@@ -384,6 +409,152 @@ def test_six_section_card_unknown_and_length():
     text2, _ = alertcard.build_card(verified, info, confidence=40)
     assert "Created after @maker posted about Neural Band." in text2
     assert "Unknown" not in text2.split("Why It Was Created", 1)[-1][:80]
+    assert "Best Coin of the Hour" not in text
+    assert "Not tweeted — best coin of the hour" not in text
+    assert "@devtrades" in text
+
+
+def test_untweeted_runner_profile_passes_and_blocks():
+    """Untweeted coins pass only on the proven early-runner breakout profile."""
+    state = {}
+    narratives.ensure_state(state)
+
+    shan = _runner()
+    ok, why = narratives.untweeted_runner_profile(shan, state)
+    assert ok, why
+    ok, why, _ = narratives.verifiable_reason(shan, state)
+    assert ok is True
+    assert shan.get("untweeted_best") is True
+
+    qavvi = _runner(
+        name="Qavvi", sym="QAVVI", mc=64_000, c1=181.0, h1=181.0,
+        v1=129_000, vol1h=129_000, liq=22_000, c5=6.0, m5=6.0,
+        b1=200, s1=120, b5=18, s5=9,
+    )
+    ok, why, _ = narratives.verifiable_reason(qavvi, state)
+    assert ok is True, why
+
+    wifmas = _runner(
+        name="Wifmas", sym="WIFMAS", mc=68_000, c1=95.0, h1=95.0,
+        v1=508_000, vol1h=508_000, liq=24_000, c5=4.0, m5=4.0,
+        b1=260, s1=140, b5=22, s5=11,
+    )
+    ok, why, _ = narratives.verifiable_reason(wifmas, state)
+    assert ok is True, why
+
+    wuwei_vol = _runner(
+        ca="0x60175e49155720c9bb229fdf366bd73fadca7777",
+        name="无为", sym="WUWEI", mc=74_000, c1=57.0, h1=57.0,
+        v1=24_000, vol1h=24_000, liq=22_000, c5=3.0, m5=3.0,
+        b1=90, s1=70, b5=8, s5=6,
+    )
+    ok, why, _ = narratives.verifiable_reason(wuwei_vol, state)
+    assert ok is False
+    assert "volume" in why
+
+    bounce_state = {}
+    narratives.ensure_state(bounce_state)
+    narratives.note_peak_mc(bounce_state, wuwei_vol["ca"], 276_000)
+    bounce = _runner(
+        ca=wuwei_vol["ca"], name="无为", sym="WUWEI", mc=74_000,
+        peak_mc=276_000, c1=80.0, h1=80.0, v1=50_000, vol1h=50_000,
+    )
+    ok, why, _ = narratives.verifiable_reason(bounce, bounce_state)
+    assert ok is False
+    assert "dead-cat" in why
+
+    flat = _runner(c1=12.0, h1=12.0, v1=18_000, vol1h=18_000, name="FlatSocial", sym="FLAT")
+    ok, why, _ = narratives.verifiable_reason(flat, state)
+    assert ok is False
+
+    slow = _runner(c1=22.0, h1=22.0, name="SlowSocial", sym="SLOW")
+    ok, why, _ = narratives.verifiable_reason(slow, state)
+    assert ok is False
+    assert "1h change" in why
+
+    takeover = _runner(
+        takeover=True, sources=["dex_takeovers"], socials={},
+        c1=18.0, h1=18.0, v1=21_000, vol1h=21_000, name="WeakTakeover", sym="WTO",
+    )
+    ok, why, _ = narratives.verifiable_reason(takeover, state)
+    assert ok is False
+
+    missing = dict(
+        ca=CA, name="NoFields", sym="NF", source="fresh", lane="fresh",
+        socials={"twitter": True, "telegram": False, "website": True},
+        b1=180, s1=110, b5=20, s5=10, dex="pumpswap", liq=25_000, mc=74_000,
+    )
+    ok, why, _ = narratives.verifiable_reason(missing, state)
+    assert ok is False
+    assert "missing" in why
+
+    high = _runner(mc=228_700, name="Declaude", sym="DECLAUDE")
+    ok, why, _ = narratives.verifiable_reason(high, state)
+    assert ok is False
+    assert "non-catalyst cap" in why
+
+    tweeted = dict(high, source="x", lane="tweet", tweet_url="https://x.com/i/web/status/9",
+                   tweet_views=8000, tweet_handle="caller")
+    ok, why, _ = narratives.verifiable_reason(tweeted, state)
+    assert ok is True
+
+    big_account = dict(high, tweet_url="https://x.com/whale/status/3", big_fresh=True)
+    ok, why, _ = narratives.verifiable_reason(big_account, state)
+    assert ok is True
+
+    elon = dict(high, lane="elon_trump", tweet_url="https://x.com/elonmusk/status/1",
+                tweet_handle="elonmusk", name="Doge")
+    ok, why, _ = narratives.verifiable_reason(elon, state)
+    assert ok is True
+
+    trump = dict(high, lane="elon_trump", tweet_url="https://x.com/realDonaldTrump/status/2",
+                 tweet_handle="realdonaldtrump", name="MAGA")
+    ok, why, _ = narratives.verifiable_reason(trump, state)
+    assert ok is True
+
+    verified = dict(high, narrative_verified=True, why_created="Created after @maker posted.")
+    ok, why, _ = narratives.verifiable_reason(verified, state)
+    assert ok is True
+
+
+def test_untweeted_runner_telegram_label():
+    """Untweeted runner alerts must say they are not tweeted coins."""
+    metrics = _runner(
+        chain="solana", age_min=18, why_created="Unknown",
+        untweeted_best=True, best_coin_of_hour=True,
+    )
+    info = dict(
+        holders=420, creator_pct=1.1, creator_known=True, insiders=2.0, insiders_known=True,
+        top_wallet=2.8, top_wallet_known=True, top10=14.0, top10_known=True,
+        bundle="top 19 holders checked, no same-balance or distributed bundle",
+        lp="100% locked/burned (pumpswap)", score=7, score_known=True, dev_sold=False,
+    )
+    text, preview = alertcard.build_card(metrics, info, confidence=48)
+    assert "🔥 Best Coin of the Hour (Not Tweeted)" in text
+    assert "Not tweeted — best coin of the hour" in text
+    assert "Coin Info" in text
+    coin_info = text.split("Coin Info", 1)[-1].split("Market Stats", 1)[0]
+    assert "Best Coin of the Hour (Not Tweeted)" in coin_info
+    tweet_section = text.split("Tweet", 1)[-1].split("Why It Was Created", 1)[0]
+    assert "Not tweeted — best coin of the hour" in tweet_section
+    assert preview == ""
+
+    tweeted = dict(
+        metrics, tweet_url="https://x.com/i/web/status/99", tweet_handle="devtrades",
+        tweet_views=5400, tweet_text="hello radar",
+    )
+    tweeted.pop("untweeted_best", None)
+    tweeted.pop("best_coin_of_hour", None)
+    tweet_card, tweet_preview = alertcard.build_card(tweeted, info, confidence=48)
+    assert "Best Coin of the Hour" not in tweet_card
+    assert "Not tweeted — best coin of the hour" not in tweet_card
+    assert "@devtrades" in tweet_card
+    assert tweet_preview.startswith("https://fxtwitter.com/")
+
+    catalyst = dict(metrics, lane="elon_trump", catalyst_id="elon-1", name="Doge")
+    catalyst_card, _ = alertcard.build_card(catalyst, info, confidence=40)
+    assert "Best Coin of the Hour" not in catalyst_card
+    assert "Not tweeted — best coin of the hour" not in catalyst_card
 
 
 def test_offline_narrative_run_without_network():
@@ -440,4 +611,6 @@ if __name__ == "__main__":
     test_dex_defaults_and_overrides()
     test_six_section_card_unknown_and_length()
     test_offline_narrative_run_without_network()
+    test_untweeted_runner_profile_passes_and_blocks()
+    test_untweeted_runner_telegram_label()
     print("narrative tests ok")

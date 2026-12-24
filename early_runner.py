@@ -163,6 +163,9 @@ def _age_minutes(pair, now_ms):
 
 def _metrics(pair, now_ms):
     b5, s5 = phantom_signal._window(pair, "m5")
+    h1 = phantom_signal._change(pair, "h1")
+    m5 = phantom_signal._change(pair, "m5")
+    vol1h = phantom_signal.num((pair.get("volume") or {}).get("h1"))
     return {
         "ca": phantom_signal._sol_mint(pair) or pair.get("mint"),
         "name": (pair.get("baseToken") or {}).get("name") or pair.get("name") or "?",
@@ -170,7 +173,10 @@ def _metrics(pair, now_ms):
         "chain": "solana",
         "mc": phantom_signal.num(pair.get("marketCap") or pair.get("usd_market_cap") or pair.get("fdv")),
         "liq": phantom_signal.num((pair.get("liquidity") or {}).get("usd") or pair.get("canonical_pool_liquidity_usd")),
-        "h1": phantom_signal._change(pair, "h1"),
+        "h1": h1,
+        "m5": m5,
+        "c1": h1,
+        "c5": m5,
         "age_min": _age_minutes(pair, now_ms),
         "b5": b5,
         "s5": s5,
@@ -178,7 +184,8 @@ def _metrics(pair, now_ms):
         "socials": phantom_signal.social_flags(pair),
         "b1": phantom_signal._window(pair, "h1")[0],
         "s1": phantom_signal._window(pair, "h1")[1],
-        "vol1h": phantom_signal.num((pair.get("volume") or {}).get("h1")),
+        "vol1h": vol1h,
+        "v1": vol1h,
         "image": str(((pair.get("info") or {}).get("imageUrl")) or pair.get("image_uri") or ""),
         "url": pair.get("url") or "",
         "lane": "early",

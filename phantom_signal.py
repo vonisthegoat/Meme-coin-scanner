@@ -591,6 +591,9 @@ def _metrics_from_pair(pair, row, info):
     created = pair.get("pairCreatedAt")
     age = (time.time() * 1000 - created) / 60000 if created else None
     image = str(((pair.get("info") or {}).get("imageUrl")) or "")
+    h1 = _change(pair, "h1")
+    m5 = _change(pair, "m5")
+    vol1h = num((pair.get("volume") or {}).get("h1"))
     return {
         "ca": row["ca"],
         "name": (pair.get("baseToken") or {}).get("name") or "?",
@@ -598,9 +601,14 @@ def _metrics_from_pair(pair, row, info):
         "chain": "solana",
         "mc": num(pair.get("marketCap") or pair.get("fdv")),
         "liq": num((pair.get("liquidity") or {}).get("usd")),
-        "h1": _change(pair, "h1"),
+        "h1": h1,
+        "m5": m5,
+        "c1": h1,
+        "c5": m5,
         "age_min": age,
         "b1": b1, "s1": s1, "b5": b5, "s5": s5,
+        "vol1h": vol1h,
+        "v1": vol1h,
         "image": image if image.startswith("https://") else "",
         "url": pair.get("url") or "",
         "lane": "phantom",

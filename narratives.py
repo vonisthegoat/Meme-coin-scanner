@@ -33,6 +33,19 @@ SEARCH_TERMS_PER_SCAN = 6
 EARLY_MC_AIM = 100_000
 # Coins without a tweet, retweet, or major catalyst may alert only at or under this MC.
 NON_CATALYST_MAX_MC = float(os.environ.get("NON_CATALYST_MAX_MC", "100000"))
+# Untweeted coins must match this early-runner breakout profile.
+UNTWEETED_MIN_C1 = 50.0
+UNTWEETED_MIN_C5 = 0.0
+UNTWEETED_MIN_V1 = 40_000.0
+UNTWEETED_MIN_V1_MC_RATIO = 0.6
+UNTWEETED_MIN_TRADES_H1 = 150.0
+UNTWEETED_MIN_BUY_SELL = 1.25
+UNTWEETED_MIN_LIQ = 20_000.0
+UNTWEETED_MIN_LIQ_MC_RATIO = 0.15
+DEAD_CAT_PEAK_MC = 150_000.0
+DEAD_CAT_DRAWDOWN = 0.5
+PEAK_MC_KEEP_SEC = 48 * 3600
+MAX_PEAK_MC = 2_000
 PUMP_CURVE_DEXES = {"pumpfun", "pump-fun", "pump_fun"}
 PUMP_GRADUATED_DEXES = {"pumpswap", "pump-fun-amm", "pump_fun_amm"}
 RISKY_PUMP_MAX_LIQ = float(os.environ.get("RISKY_PUMP_MAX_LIQ", "20000"))
@@ -95,6 +108,8 @@ def ensure_state(state):
         state["narratives"] = {}
     if not isinstance(state.get("tracked"), dict):
         state["tracked"] = {}
+    if not isinstance(state.get("peak_mc"), dict):
+        state["peak_mc"] = {}
     if not isinstance(state.get("scan_health"), dict):
         state["scan_health"] = {
             "last_scan_at": None,
@@ -645,19 +660,206 @@ def _non_catalyst_mc_block(metrics, pair, matched):
     return None
 
 
+def _runner_field(metrics, pair, keys, pair_value=None):
+    """Prefer explicit runner keys, then older aliases, then the pair. None means missing."""
+    metrics = metrics if isinstance(metrics, dict) else {}
+    for key in keys:
+        if key in metrics:
+            return _num(metrics.get(key))
+    return pair_value
+
+
+def _peak_entry_mc(entry):
+    if isinstance(entry, dict):
+        return _num(entry.get("mc"))
+    return _num(entry)
+
+
+def _prune_peak_mc(state, now):
+    book = state.get("peak_mc") or {}
+    drop = []
+    for ca, entry in book.items():
+        ts = _num(entry.get("ts") if isinstance(entry, dict) else None, 0) or 0
+        if ts and now - ts > PEAK_MC_KEEP_SEC:
+            drop.append(ca)
+        elif _peak_entry_mc(entry) is None:
+            drop.append(ca)
+    for ca in drop:
+        book.pop(ca, None)
+    if len(book) > MAX_PEAK_MC:
+        oldest = sorted(
+            book.items(),
+            key=lambda item: _num((item[1] or {}).get("ts") if isinstance(item[1], dict) else 0, 0) or 0,
+        )
+        for ca, _entry in oldest[: len(book) - MAX_PEAK_MC]:
+            book.pop(ca, None)
+
+
+def note_peak_mc(state, ca, mc, now=None):
+    """Remember the highest market cap seen for a coin so dead-cat bounces can be blocked."""
+    if not isinstance(state, dict):
+        return None
+    ensure_state(state)
+    mc = _num(mc)
+    if not ca or mc is None:
+        return _peak_entry_mc((state.get("peak_mc") or {}).get(ca))
+    now = now if now is not None else _now()
+    book = state["peak_mc"]
+    prev = _peak_entry_mc(book.get(ca))
+    peak = mc if prev is None else max(prev, mc)
+    book[ca] = {"mc": peak, "ts": now}
+    rec = (state.get("tracked") or {}).get(ca)
+    if isinstance(rec, dict):
+        rec_peak = _num(rec.get("peak_mc"))
+        rec["peak_mc"] = peak if rec_peak is None else max(rec_peak, peak)
+    _prune_peak_mc(state, now)
+    return peak
+
+
+def _peak_mc_for(metrics, state, pair, ca, current_mc):
+    peaks = []
+    for key in ("peak_mc", "mc_high", "high_mc"):
+        val = _num((metrics or {}).get(key))
+        if val is not None:
+            peaks.append(val)
+    if isinstance(pair, dict):
+        for key in ("peak_mc", "mc_high", "high_mc"):
+            val = _num(pair.get(key))
+            if val is not None:
+                peaks.append(val)
+    if isinstance(state, dict) and ca:
+        stored = _peak_entry_mc((state.get("peak_mc") or {}).get(ca))
+        if stored is not None:
+            peaks.append(stored)
+        rec = (state.get("tracked") or {}).get(ca)
+        if isinstance(rec, dict):
+            val = _num(rec.get("peak_mc"))
+            if val is not None:
+                peaks.append(val)
+            for row in rec.get("history") or []:
+                if isinstance(row, dict):
+                    val = _num(row.get("mc"))
+                    if val is not None:
+                        peaks.append(val)
+        stats_open = ((state.get("alert_stats") or {}).get("open") or {})
+        stats_rec = stats_open.get(ca) if isinstance(stats_open, dict) else None
+        if isinstance(stats_rec, dict):
+            val = _num(stats_rec.get("peak_mc"))
+            if val is not None:
+                peaks.append(val)
+    if current_mc is not None:
+        peaks.append(current_mc)
+    return max(peaks) if peaks else None
+
+
+def untweeted_runner_profile(metrics, state=None, pair=None):
+    """Strict breakout gate for coins with no tweet, retweet, or major catalyst.
+
+    Returns (ok, why). Missing momentum, volume, trade, liquidity, or MC fields
+    fail closed. Tweeted and catalyst coins must not be sent through this gate.
+    """
+    metrics = metrics if isinstance(metrics, dict) else {}
+    pair = pair if isinstance(pair, dict) else {}
+    state = state if isinstance(state, dict) else {}
+    ca = _coin_ca(metrics, pair)
+    pc = pair.get("priceChange") if isinstance(pair.get("priceChange"), dict) else {}
+    vol = pair.get("volume") if isinstance(pair.get("volume"), dict) else {}
+    tx = pair.get("txns") if isinstance(pair.get("txns"), dict) else {}
+    tx_h1 = tx.get("h1") if isinstance(tx.get("h1"), dict) else {}
+    tx_m5 = tx.get("m5") if isinstance(tx.get("m5"), dict) else {}
+
+    c1 = _runner_field(metrics, pair, ("c1", "h1"), _num(pc.get("h1")))
+    c5 = _runner_field(metrics, pair, ("c5", "m5"), _num(pc.get("m5")))
+    v1 = _runner_field(metrics, pair, ("v1", "vol1h"), _num(vol.get("h1")))
+    mc = _runner_field(
+        metrics, pair, ("mc",),
+        _num(pair.get("marketCap") or pair.get("fdv")),
+    )
+    liq = _runner_field(metrics, pair, ("liq", "liquidity"), _coin_liq({}, pair))
+    b1 = _runner_field(metrics, pair, ("b1",), _num(tx_h1.get("buys")))
+    s1 = _runner_field(metrics, pair, ("s1",), _num(tx_h1.get("sells")))
+    b5 = _runner_field(metrics, pair, ("b5",), _num(tx_m5.get("buys")))
+    s5 = _runner_field(metrics, pair, ("s5",), _num(tx_m5.get("sells")))
+
+    missing = [
+        name for name, value in (
+            ("c1", c1), ("c5", c5), ("v1", v1), ("mc", mc), ("liq", liq),
+            ("b1", b1), ("s1", s1), ("b5", b5), ("s5", s5),
+        )
+        if value is None
+    ]
+    if missing:
+        return False, "untweeted runner missing " + ", ".join(missing)
+
+    if isinstance(state, dict) and ca:
+        note_peak_mc(state, ca, mc)
+    peak = _peak_mc_for(metrics, state, pair, ca, mc)
+    if peak is not None and peak >= DEAD_CAT_PEAK_MC and mc <= peak * DEAD_CAT_DRAWDOWN:
+        return False, (
+            f"dead-cat bounce: mc ${mc:,.0f} is down 50%+ from peak ${peak:,.0f}"
+        )
+
+    if mc > NON_CATALYST_MAX_MC:
+        return False, f"mc ${mc:,.0f} above non-catalyst cap ${NON_CATALYST_MAX_MC:,.0f} (needs tweet/catalyst)"
+    if c1 < UNTWEETED_MIN_C1:
+        return False, f"untweeted 1h change {c1:+.0f}% < +{UNTWEETED_MIN_C1:.0f}%"
+    if c5 < UNTWEETED_MIN_C5:
+        return False, f"untweeted 5m change {c5:+.0f}% is red"
+    if b5 < s5:
+        return False, f"untweeted 5m buys {b5:.0f} < sells {s5:.0f}"
+    if v1 < UNTWEETED_MIN_V1:
+        return False, f"untweeted 1h volume ${v1:,.0f} < ${UNTWEETED_MIN_V1:,.0f}"
+    if v1 < UNTWEETED_MIN_V1_MC_RATIO * mc:
+        return False, (
+            f"untweeted 1h volume ${v1:,.0f} < {UNTWEETED_MIN_V1_MC_RATIO:.1f}x MC ${mc:,.0f}"
+        )
+    trades = b1 + s1
+    if trades < UNTWEETED_MIN_TRADES_H1:
+        return False, f"untweeted 1h trades {trades:.0f} < {UNTWEETED_MIN_TRADES_H1:.0f}"
+    if b1 < UNTWEETED_MIN_BUY_SELL * max(s1, 1):
+        return False, (
+            f"untweeted 1h buys/sells {b1 / max(s1, 1):.2f} < {UNTWEETED_MIN_BUY_SELL:.2f}"
+        )
+    if liq < UNTWEETED_MIN_LIQ:
+        return False, f"untweeted liquidity ${liq:,.0f} < ${UNTWEETED_MIN_LIQ:,.0f}"
+    if liq < UNTWEETED_MIN_LIQ_MC_RATIO * mc:
+        return False, (
+            f"untweeted liquidity ${liq:,.0f} < {UNTWEETED_MIN_LIQ_MC_RATIO:.0%} of MC ${mc:,.0f}"
+        )
+    return True, "untweeted early-runner breakout"
+
+
+def _require_untweeted_runner(metrics, state, pair, matched, pass_why):
+    """Apply the MC cap and runner profile to a non-tweeted path."""
+    blocked = _non_catalyst_mc_block(metrics, pair, matched)
+    if blocked:
+        return blocked
+    ok, why = untweeted_runner_profile(metrics, state, pair)
+    if not ok:
+        return False, why, matched
+    if isinstance(metrics, dict):
+        metrics["untweeted_best"] = True
+        metrics["best_coin_of_hour"] = True
+    return True, pass_why, matched
+
+
 def verifiable_reason(metrics, state=None, pair=None, info=None):
     """Any verifiable reason Devon listed. Zero-evidence junk and impersonators fail.
 
-    Strong catalysts (verified narrative, real tweet/retweet, Elon/Trump, takeover)
-    stay valid up to the scanner's existing $1.5M cap. Socials, burst, and lane
-    organic buying only count at or under NON_CATALYST_MAX_MC (default $100K).
-    Risky pump.fun coins need a verified tweet, verified narrative, or Elon/Trump
-    catalyst; socials, burst, takeover, and lane organic buying are not enough.
+    Strong catalysts (verified narrative, real tweet/retweet, Elon/Trump)
+    stay valid up to the scanner's existing $1.5M cap. Untweeted coins,
+    including socials, takeover, burst, and lane organic buying, must match
+    the early-runner breakout profile and stay at or under NON_CATALYST_MAX_MC
+    (default $100K). Risky pump.fun coins need a verified tweet, verified
+    narrative, or Elon/Trump catalyst; socials, burst, takeover, and lane
+    organic buying are not enough.
     """
     metrics = metrics or {}
     state = state if isinstance(state, dict) else {}
     ensure_state(state)
     pair = pair or {}
+    ca = _coin_ca(metrics, pair)
+    note_peak_mc(state, ca, _reason_mc(metrics, pair))
     sym = metrics.get("sym") or ((pair.get("baseToken") or {}).get("symbol") if pair else "")
     name = metrics.get("name") or ((pair.get("baseToken") or {}).get("name") if pair else "")
     matched = match_pair_to_narratives(pair or {
@@ -685,32 +887,30 @@ def verifiable_reason(metrics, state=None, pair=None, info=None):
     if risky_pumpfun(metrics, pair):
         return False, "no verifiable reason: risky pump.fun coin without a tweet/catalyst", matched
     if takeover_reason(metrics):
-        return True, "community takeover", matched
+        return _require_untweeted_runner(
+            metrics, state, pair, matched, "community takeover",
+        )
     if has_socials(metrics, pair) and organic_buying(metrics):
-        blocked = _non_catalyst_mc_block(metrics, pair, matched)
-        if blocked:
-            return blocked
-        return True, "DexScreener socials with organic buying", matched
+        return _require_untweeted_runner(
+            metrics, state, pair, matched, "DexScreener socials with organic buying",
+        )
     if burst_reason(metrics, info):
-        blocked = _non_catalyst_mc_block(metrics, pair, matched)
-        if blocked:
-            return blocked
-        return True, "verified early trade burst with clean holders", matched
+        return _require_untweeted_runner(
+            metrics, state, pair, matched, "verified early trade burst with clean holders",
+        )
     # Existing early/phantom lanes already measured organic buying. Keep those
     # posts when the lane itself passed, so alerts do not dry up. Tweet lane
     # still needs a real tweet; organic buying alone is not enough.
     lane = str(metrics.get("lane") or metrics.get("source") or "")
     if lane in ("early", "phantom") and organic_buying(metrics):
         if lane == "early" and (has_socials(metrics, pair) or metrics.get("burst") is True):
-            blocked = _non_catalyst_mc_block(metrics, pair, matched)
-            if blocked:
-                return blocked
-            return True, "early lane organic buying", matched
+            return _require_untweeted_runner(
+                metrics, state, pair, matched, "early lane organic buying",
+            )
         if lane == "phantom":
-            blocked = _non_catalyst_mc_block(metrics, pair, matched)
-            if blocked:
-                return blocked
-            return True, "phantom lane organic buying", matched
+            return _require_untweeted_runner(
+                metrics, state, pair, matched, "phantom lane organic buying",
+            )
     if lane == "tweet" and tweet_reason_ok(metrics):
         return True, "tweet lane", matched
     return False, "no verifiable reason", matched
@@ -794,6 +994,9 @@ def track_coin(state, ca, snapshot, now=None):
         rec["sym"] = snapshot.get("sym")
     if (snapshot or {}).get("name"):
         rec["name"] = snapshot.get("name")
+    note_peak_mc(state, ca, point.get("mc"), now=now)
+    if (snapshot or {}).get("peak_mc") is not None:
+        note_peak_mc(state, ca, (snapshot or {}).get("peak_mc"), now=now)
     _prune_tracked(state, now)
     return rec
 

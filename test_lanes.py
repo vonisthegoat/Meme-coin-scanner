@@ -11,6 +11,7 @@ import alertcard
 import decisionlog
 import early_runner
 import holders
+import narratives
 import phantom_signal
 import settings
 import statsbook
@@ -266,6 +267,27 @@ def test_decision_log_and_elon_tag():
     assert payload["alert_performance"]["tweet"]["open"] == 1
 
 
+def test_lane_metrics_feed_untweeted_runner_gate():
+    pair = _pair(
+        marketCap=74_000, liquidity={"usd": 25_000},
+        priceChange={"m5": 8, "m15": 12, "h1": 125, "h6": 140},
+        volume={"m5": 8_000, "h1": 47_000, "h6": 90_000},
+        txns={"m5": {"buys": 20, "sells": 10}, "h1": {"buys": 180, "sells": 110},
+              "h6": {"buys": 400, "sells": 220}},
+    )
+    early = early_runner._metrics(pair, int(time.time() * 1000))
+    assert early["c1"] == 125 and early["c5"] == 8 and early["v1"] == 47_000
+    assert early["b1"] == 180 and early["s1"] == 110 and early["b5"] == 20 and early["s5"] == 10
+    phantom = phantom_signal._metrics_from_pair(pair, {"ca": CA, "sym": "RAD"}, {})
+    assert phantom["c1"] == 125 and phantom["c5"] == 8 and phantom["v1"] == 47_000
+    assert phantom["mc"] == 74_000 and phantom["liq"] == 25_000
+    ok, why = narratives.untweeted_runner_profile(phantom, {})
+    assert ok, why
+    weak = dict(phantom, c1=12, h1=12, v1=18_000, vol1h=18_000, lane="phantom", source="phantom")
+    ok, why, _ = narratives.verifiable_reason(weak, {})
+    assert ok is False
+
+
 def test_curve_burst_and_enrich():
     import struct, base64
     import curve
@@ -335,6 +357,7 @@ if __name__ == "__main__":
     test_rank_is_not_volume_or_first_row()
     test_no_qualified_and_paper_exits()
     test_early_lane_and_card()
+    test_lane_metrics_feed_untweeted_runner_gate()
     test_curve_burst_and_enrich()
     test_decision_log_and_elon_tag()
     print("lane tests ok")
