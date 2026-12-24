@@ -40,6 +40,7 @@ import alertcard
 import decisionlog
 import evm_safety
 import followups
+import ink_safety
 import holders
 import links
 import narratives
@@ -122,10 +123,11 @@ CATALYST_MAX_AGE_MIN = 30
 DEX_FALLBACK_ENABLED = True
 DEX_FALLBACK_EMPTY_SCANS = 3
 DEX_FALLBACK_CANDIDATES = 250
-# Default scan set. Override with DEX_CHAINS=solana,bsc,base (comma-separated).
+# Default scan set. Override with DEX_CHAINS=solana,bsc,base,ink (comma-separated).
 # Robinhood stays out: RugCheck does not cover it, and GoPlus is wired for BSC/Base.
-DEX_CHAINS = ("solana", "bsc", "base")
-EVM_CHAINS = ("bsc", "base")
+DEX_CHAINS = ("solana", "bsc", "base", "ink")
+EVM_CHAINS = ("bsc", "base", "ink")
+GOPLUS_CHAINS = ("bsc", "base")
 EVM_LIQ_MIN = 20_000
 # Patterns, not buy-now calls. Swap these when you want a new example set.
 EXAMPLE_COINS = (
@@ -146,6 +148,10 @@ BASE_WETH = "0x4200000000000000000000000000000000000006"
 BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
 BASE_USDBC = "0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca"
 BASE_USDT = "0xfde4c96c8593536e31f229ea8f37b2ada2699bb2"
+INK_ETH = "0x0000000000000000000000000000000000000000"
+INK_WETH = "0x4200000000000000000000000000000000000006"
+INK_USDC = "0x2d270e6886d130d724215a266106e6832161eaed"
+INK_USDT0 = "0x0200c29006150606b650577bbe7b6248f58470c1"
 # Broad-scan gates. Market cap stays at 1.5M. Liquidity must be at least 10% of
 # market cap, and 1h volume at least $10K. Rug-check ceilings match the early scan.
 DEX_MC_MIN = 20_000
@@ -175,8 +181,9 @@ DEX_QUOTES = {
     "robinhood": (ANT_MINT, USDG_MINT),
     "bsc": (WBNB_MINT, BSC_USDT, BSC_USDC, BSC_BUSD),
     "base": (BASE_WETH, BASE_USDC, BASE_USDBC, BASE_USDT),
+    "ink": (INK_ETH, INK_WETH, INK_USDC, INK_USDT0),
 }
-CHAIN_LABELS = {"solana": "SOL", "bsc": "BSC", "base": "BASE"}
+CHAIN_LABELS = {"solana": "SOL", "bsc": "BSC", "base": "BASE", "ink": "INK"}
 UA = {"User-Agent": "Mozilla/5.0 (compatible; meme-scanner/1.0)", "Accept": "application/json"}
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE_PATH = os.environ.get("STATE_PATH") or os.path.join(HERE, "state.json")
@@ -352,7 +359,8 @@ _CA_RE = re.compile(r"(?<![1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{32,44}(?![1-
 _EVM_RE = re.compile(r"(?<![a-fA-F0-9])0x[a-fA-F0-9]{40}(?![a-fA-F0-9])")
 _PUMP_RE = re.compile(r"pump\.fun/(?:coin/)?([1-9A-HJ-NP-Za-km-z]{32,44})", re.I)
 _X_QUERY = ('("pump.fun" OR "dexscreener.com/solana" OR "dexscreener.com/bsc" OR "dexscreener.com/base" '
-            'OR "CA:" OR "CA :" OR "contract:" OR "solscan.io/token" OR "bscscan.com/token" OR "basescan.org/token" '
+            'OR "dexscreener.com/ink" OR "CA:" OR "CA :" OR "contract:" OR "solscan.io/token" OR "bscscan.com/token" '
+            'OR "basescan.org/token" OR "explorer.inkonchain.com/token" '
             'OR "photon-sol.tinyastro.io" OR "axiom.trade" OR "gmgn.ai/sol" OR "gmgn.ai/bsc" OR "gmgn.ai/base" '
             'OR "bullx.io" OR "birdeye.so" OR "pumpfun" OR "pancakeswap") -is:retweet')
 
@@ -985,7 +993,7 @@ def ca_key(s):
 def scan_chains():
     """Chains this run will scan. Env DEX_CHAINS overrides the default tuple."""
     raw = os.environ.get("DEX_CHAINS", "").strip()
-    allowed = ("solana", "bsc", "base")
+    allowed = ("solana", "bsc", "base", "ink")
     if raw:
         parsed = tuple(part.strip().lower() for part in raw.split(",") if part.strip())
         chosen = tuple(chain for chain in parsed if chain in allowed)
@@ -1008,7 +1016,7 @@ def quotes_for_chain(chain):
 
 def gecko_network(chain):
     key = str(chain or "solana").lower()
-    return key if key in ("solana", "bsc", "base") else "solana"
+    return key if key in ("solana", "bsc", "base", "ink") else "solana"
 
 
 GECKO_HEADERS = {"Accept": "application/json;version=20230302"}
@@ -1351,7 +1359,7 @@ def pull_candidates(state):
         log("gecko new pools error:", type(e).__name__)
         sources["gecko_new_pools"] = []
 
-    # BSC / Base: one trending page and one new-pool page each, so the 5-minute budget still holds.
+    # BSC / Base / Ink: one trending page and one new-pool page each, so the 5-minute budget still holds.
     for chain in scan_chains():
         if chain not in EVM_CHAINS:
             continue
@@ -1424,6 +1432,7 @@ def pull_candidates(state):
         "repump", "narrative", "x_hook",
         "gecko_pumpswap", "gecko_new_pools", "gecko_trending_5m",
         "gecko_trending_bsc", "gecko_new_bsc", "gecko_trending_base", "gecko_new_base",
+        "gecko_trending_ink", "gecko_new_ink",
         "dex_takeovers", "dex_boosts", "pumpdata", "dex_profiles", "tracked",
     ]
     out, seen = [], set()
@@ -1476,7 +1485,7 @@ def _quote_ok(chain, quote):
 def fetch_pairs(cas):
     """Best (highest liquidity) pair per mint via DexScreener batch endpoint (30 per call)."""
     best = {}
-    grouped = {"solana": [], "bsc": [], "base": []}
+    grouped = {"solana": [], "bsc": [], "base": [], "ink": []}
     for ca in cas or []:
         key = normalize_ca(ca)
         meta_chain = str((FRESH_META.get(key) or {}).get("chain") or "").lower()
@@ -1980,11 +1989,15 @@ def rug_analyze(ca, limits=None, age_min=None):
 
 
 def safety_analyze(m, limits=None):
-    """Solana stays on RugCheck. BSC and Base use GoPlus and fail closed."""
+    """Solana stays on RugCheck. BSC and Base use GoPlus. Ink uses GeckoTerminal. All fail closed."""
     m = m or {}
     chain = str(m.get("chain") or "solana").lower()
     ca = normalize_ca(m.get("ca"))
-    if chain in EVM_CHAINS:
+    if chain == "ink":
+        return ink_safety.analyze(
+            ca, get_json, liq=m.get("liq"), sells=m.get("s1"), timeout=HTTP_TIMEOUT,
+        )
+    if chain in GOPLUS_CHAINS:
         return evm_safety.analyze(ca, chain, get_json, liq=m.get("liq"), timeout=HTTP_TIMEOUT)
     if chain != "solana":
         return "hard", f"no safety checker for {chain}", {}
@@ -2480,7 +2493,7 @@ def valid_for_chain(ca, chain):
     chain = str(chain or "").lower()
     if chain == "solana":
         return valid_ca(ca)
-    if chain in ("robinhood", "bsc", "base"):
+    if chain in ("robinhood", "bsc", "base", "ink"):
         return valid_evm_ca(ca)
     return False
 

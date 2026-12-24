@@ -49,11 +49,11 @@ def _evm(ca):
 
 def _chain_of(ca, chain=None, chart_url=None):
     raw = str(chain or "").strip().lower()
-    if raw in ("solana", "bsc", "base"):
+    if raw in ("solana", "bsc", "base", "ink"):
         return raw
     if isinstance(chart_url, str):
         low = chart_url.lower()
-        for name in ("bsc", "base", "solana"):
+        for name in ("bsc", "base", "ink", "solana"):
             if f"dexscreener.com/{name}/" in low:
                 return name
     if _evm(ca):
@@ -69,7 +69,7 @@ def dexscreener_coin_url(ca, chain):
         mint = _mint(ca)
         return f"https://dexscreener.com/solana/{mint}" if mint else ""
     addr = _evm(ca)
-    if chain in ("bsc", "base") and addr:
+    if chain in ("bsc", "base", "ink") and addr:
         return f"https://dexscreener.com/{chain}/{addr}"
     return ""
 
@@ -81,11 +81,19 @@ def pancake_coin_url(ca):
     return f"https://pancakeswap.finance/swap?outputCurrency={addr}&chain=bsc"
 
 
-def uniswap_coin_url(ca):
+def uniswap_coin_url(ca, chain="base"):
+    addr = _evm(ca)
+    chain = str(chain or "base").lower()
+    if not addr or chain not in ("base", "ink"):
+        return ""
+    return f"https://app.uniswap.org/swap?outputCurrency={addr}&chain={chain}"
+
+
+def ink_explorer_url(ca):
     addr = _evm(ca)
     if not addr:
         return ""
-    return f"https://app.uniswap.org/swap?outputCurrency={addr}&chain=base"
+    return f"https://explorer.inkonchain.com/token/{addr}"
 
 
 def gmgn_coin_url(ca, chain):
@@ -100,10 +108,10 @@ def axiom_evm_url(ca, chain):
     """Axiom token page for BSC/Base. Solana keeps axiom_coin_url."""
     addr = _evm(ca)
     chain = str(chain or "").lower()
-    if not addr or chain not in ("bsc", "base"):
+    if not addr or chain not in ("bsc", "base", "ink"):
         return ""
     ref = _ref_code("AXIOM_REF_CODE", AXIOM_REF_CODE)
-    axiom_chain = "bnb" if chain == "bsc" else "base"
+    axiom_chain = {"bsc": "bnb", "base": "base", "ink": "ink"}[chain]
     return f"https://axiom.trade/t/{addr}?chain={axiom_chain}&ref={ref}"
 
 
@@ -124,12 +132,12 @@ def _ref_code(env_name, default):
 
 def _fomo_chain_slug(chain):
     """Fomo token pages use bnb for BSC, and base / solana as-is."""
-    return {"solana": "solana", "bsc": "bnb", "base": "base"}.get(str(chain or "").lower(), "")
+    return {"solana": "solana", "bsc": "bnb", "base": "base", "ink": "ink"}.get(str(chain or "").lower(), "")
 
 
 def _phantom_chain_slug(chain):
     """Phantom token pages use bnb for BNB Chain, matching phantom.com/tokens/bnb/{ca}."""
-    return {"solana": "solana", "bsc": "bnb", "base": "base"}.get(str(chain or "").lower(), "")
+    return {"solana": "solana", "bsc": "bnb", "base": "base", "ink": "ink"}.get(str(chain or "").lower(), "")
 
 
 def fomo_coin_url(ca, chain=None):
@@ -290,7 +298,7 @@ def _buy_button(text, url, icon_env):
 def trade_keyboard(ca, chart_url=None, tweet_url=None, include_share=False, chain=None):
     """Coin links, not profile pages. Share only when asked."""
     resolved = _chain_of(ca, chain, chart_url)
-    if resolved in ("bsc", "base"):
+    if resolved in ("bsc", "base", "ink"):
         markup = _evm_keyboard(ca, resolved, chart_url, tweet_url)
         if include_share:
             markup["inline_keyboard"].append([share_button()])
@@ -321,7 +329,7 @@ def trade_keyboard(ca, chart_url=None, tweet_url=None, include_share=False, chai
 def vip_keyboard(ca, chart_url=None, tweet_url=None, chain=None):
     """Radar buttons. Each trade button opens this coin, not a profile page."""
     resolved = _chain_of(ca, chain, chart_url)
-    if resolved in ("bsc", "base"):
+    if resolved in ("bsc", "base", "ink"):
         return _evm_keyboard(ca, resolved, chart_url, tweet_url)
     rows = []
     top = []
@@ -353,7 +361,7 @@ def vip_keyboard(ca, chart_url=None, tweet_url=None, chain=None):
 
 
 def _evm_keyboard(ca, chain, chart_url=None, tweet_url=None):
-    """BSC / Base buttons. Coin pages, matching the Solana buy set. Never emit Pump.fun."""
+    """BSC / Base / Ink buttons. Coin pages, matching the Solana buy set. Never emit Pump.fun."""
     rows = []
     top = []
     fomo = fomo_coin_url(ca, chain)
@@ -372,13 +380,18 @@ def _evm_keyboard(ca, chain, chart_url=None, tweet_url=None):
         swap = pancake_coin_url(ca)
         if swap:
             swap_row.append(_buy_button("PancakeSwap", swap, ""))
+    elif chain == "ink":
+        swap = uniswap_coin_url(ca, "ink")
+        if swap:
+            swap_row.append(_buy_button("Uniswap", swap, ""))
     else:
         swap = uniswap_coin_url(ca)
         if swap:
             swap_row.append(_buy_button("Uniswap", swap, ""))
-    gmgn = gmgn_coin_url(ca, chain)
-    if gmgn:
-        swap_row.append(_buy_button("GMGN", gmgn, ""))
+    if chain != "ink":
+        gmgn = gmgn_coin_url(ca, chain)
+        if gmgn:
+            swap_row.append(_buy_button("GMGN", gmgn, ""))
     if swap_row:
         rows.append(swap_row)
     low = []
@@ -386,9 +399,14 @@ def _evm_keyboard(ca, chain, chart_url=None, tweet_url=None):
     chart = chart_url if isinstance(chart_url, str) and chart_url.startswith("https://") else dex
     if chart:
         low.append({"text": templates.BTN_CHART, "url": chart})
-    safety = goplus_coin_url(ca, chain)
-    if safety:
-        low.append({"text": "🛡️ GoPlus", "url": safety})
+    if chain == "ink":
+        explorer = ink_explorer_url(ca)
+        if explorer:
+            low.append({"text": "Explorer", "url": explorer})
+    else:
+        safety = goplus_coin_url(ca, chain)
+        if safety:
+            low.append({"text": "🛡️ GoPlus", "url": safety})
     if low:
         rows.append(low)
     if isinstance(tweet_url, str) and tweet_url.startswith("https://"):

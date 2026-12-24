@@ -514,7 +514,7 @@ def test_early_score_and_streak_defaults():
     assert scanner.DEX_LIQ_MIN_PCT_OF_MC == 0.10
     assert scanner.DEX_VOL_MIN == 10_000
     assert scanner.LIQ_MIN_PCT_OF_MC == 0.15
-    assert scanner.DEX_CHAINS == ("solana", "bsc", "base")
+    assert scanner.DEX_CHAINS == ("solana", "bsc", "base", "ink")
     assert "a" not in scanner._DEX_QUERIES and "robinhood" not in scanner._DEX_QUERIES
     assert "sell at least half at +30%" in templates.TAKE_PROFIT
     assert len(scanner.EXAMPLE_COINS) == 4

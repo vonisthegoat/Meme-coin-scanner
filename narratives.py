@@ -1196,7 +1196,7 @@ def run(state, scanner=None, now=None, fetch_json=None, x_search=None, gecko_poo
                 if not isinstance(pair, dict):
                     continue
                 chain = str(pair.get("chainId") or "").lower()
-                if chain not in ("solana", "bsc", "base"):
+                if chain not in ("solana", "bsc", "base", "ink"):
                     continue
                 ca = ((pair.get("baseToken") or {}).get("address"))
                 if not ca:
