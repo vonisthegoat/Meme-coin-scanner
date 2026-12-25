@@ -91,7 +91,9 @@ class FakeResp:
 
 def _reset():
     tapi.reset_run()
+    tapi.PAID_SCANNER_PAUSED = True
     os.environ.pop("TWITTERAPI_IO_KEY", None)
+    os.environ.pop("TWITTERAPI_ENABLED", None)
     os.environ.pop("X_BEARER_TOKEN", None)
     os.environ.pop("X_API_KEY", None)
     os.environ.pop("X_API_SECRET", None)
@@ -100,6 +102,11 @@ def _reset():
     scanner.X_HITS.clear()
     scanner.X_META.clear()
     scanner.X_CATALYSTS.clear()
+
+
+def _enable_paid_key():
+    os.environ["TWITTERAPI_IO_KEY"] = KEY
+    os.environ["TWITTERAPI_ENABLED"] = "true"
 
 
 def test_parse_advanced_search_and_last_tweets():
@@ -135,7 +142,7 @@ def test_parse_advanced_search_and_last_tweets():
 
 def test_search_sends_latest_and_api_key_header():
     _reset()
-    os.environ["TWITTERAPI_IO_KEY"] = KEY
+    _enable_paid_key()
     seen = []
 
     def getter(url, params=None, headers=None, timeout=None):
@@ -176,7 +183,7 @@ def test_missing_key_falls_back_without_calling_network():
 
 def _fallback_status(status, text):
     _reset()
-    os.environ["TWITTERAPI_IO_KEY"] = KEY
+    _enable_paid_key()
     logs = []
 
     def getter(url, params=None, headers=None, timeout=None):
@@ -211,7 +218,7 @@ def test_fallback_on_401_and_403():
 
 def test_fallback_on_network_error():
     _reset()
-    os.environ["TWITTERAPI_IO_KEY"] = KEY
+    _enable_paid_key()
     logs = []
     orig_sleep = tapi.time.sleep
     tapi.time.sleep = lambda _s: None
@@ -232,7 +239,7 @@ def test_fallback_on_network_error():
 
 def test_x_hook_uses_paid_tweets_then_falls_back_to_official_x():
     _reset()
-    os.environ["TWITTERAPI_IO_KEY"] = KEY
+    _enable_paid_key()
     os.environ["TWITTERAPI_ACCOUNT_EVERY"] = "48"
 
     def getter(url, params=None, headers=None, timeout=None):
@@ -290,7 +297,7 @@ def test_x_hook_uses_paid_tweets_then_falls_back_to_official_x():
 
 def test_narrative_search_falls_back_when_paid_api_fails():
     _reset()
-    os.environ["TWITTERAPI_IO_KEY"] = KEY
+    _enable_paid_key()
     orig_get = tapi.SESSION.get
     tapi.SESSION.get = lambda *a, **k: FakeResp(429, {"message": "slow down"}, text="Too Many Requests")
     try:
@@ -304,7 +311,7 @@ def test_narrative_search_falls_back_when_paid_api_fails():
 
 def test_watcher_elon_falls_back_to_fxtwitter_on_paid_failure():
     _reset()
-    os.environ["TWITTERAPI_IO_KEY"] = KEY
+    _enable_paid_key()
     watch_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "watcher")
     if watch_dir not in sys.path:
         sys.path.insert(0, watch_dir)
@@ -359,11 +366,11 @@ def test_credit_defaults_and_workflow_secret():
     assert tapi.key_accounts() == ["elonmusk"]
     scan = open(".github/workflows/scan.yml").read()
     watch = open(".github/workflows/watcher.yml").read()
-    gated = "TWITTERAPI_IO_KEY: ${{ vars.TWITTERAPI_ENABLED != 'false' && secrets.TWITTERAPI_IO_KEY || '' }}"
+    gated = "TWITTERAPI_IO_KEY: ${{ vars.TWITTERAPI_ENABLED == 'true' && secrets.TWITTERAPI_IO_KEY || '' }}"
     assert gated in scan
     assert gated in watch
-    assert "vars.TWITTERAPI_ENABLED != 'false'" in scan
-    assert "vars.TWITTERAPI_ENABLED != 'false'" in watch
+    assert "vars.TWITTERAPI_ENABLED == 'true'" in scan
+    assert "vars.TWITTERAPI_ENABLED == 'true'" in watch
     assert "secrets.TWITTERAPI_IO_KEY" in scan
     assert "secrets.TWITTERAPI_IO_KEY" in watch
     assert "cron:" in scan
@@ -383,6 +390,16 @@ def test_redact_never_keeps_the_key():
     _reset()
 
 
+def test_paid_scanner_paused_ignores_env_key():
+    _reset()
+    os.environ["TWITTERAPI_IO_KEY"] = KEY
+    os.environ.pop("TWITTERAPI_ENABLED", None)
+    assert tapi.PAID_SCANNER_PAUSED is True
+    assert tapi.key_configured() is False
+    assert tapi.api_key() == ""
+    _reset()
+
+
 if __name__ == "__main__":
     test_parse_advanced_search_and_last_tweets()
     test_search_sends_latest_and_api_key_header()
@@ -397,4 +414,5 @@ if __name__ == "__main__":
     test_watcher_parses_paid_elon_tweets()
     test_credit_defaults_and_workflow_secret()
     test_redact_never_keeps_the_key()
+    test_paid_scanner_paused_ignores_env_key()
     print("twitterapi tests ok")
