@@ -33,8 +33,15 @@ SESSION.headers.update({
 _UNAVAILABLE = ""
 _WARNED = set()
 
+# Repo-level pause. A running GitHub Actions loop keeps TWITTERAPI_IO_KEY in
+# its process env after checkout, so the next git pull of this file must stop
+# paid calls even when the workflow already loaded the secret.
+PAID_SCANNER_PAUSED = True
+
 
 def api_key():
+    if PAID_SCANNER_PAUSED and os.environ.get("TWITTERAPI_ENABLED", "").strip().lower() != "true":
+        return ""
     return os.environ.get("TWITTERAPI_IO_KEY", "").strip()
 
 
@@ -102,7 +109,9 @@ def key_accounts():
 def redact(text):
     """Strip the API key and obvious header values from log text."""
     blob = str(text or "")
-    key = api_key()
+    # Always strip the raw env key. The pause switch hides it from callers, but
+    # a running job can still have TWITTERAPI_IO_KEY loaded in the environment.
+    key = os.environ.get("TWITTERAPI_IO_KEY", "").strip()
     if key:
         blob = blob.replace(key, "***")
     blob = re.sub(r"(?i)(x-api-key\s*[:=]\s*)\S+", r"\1***", blob)
