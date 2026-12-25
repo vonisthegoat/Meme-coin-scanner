@@ -41,7 +41,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID }}
-          TWITTERAPI_IO_KEY: ${{ vars.TWITTERAPI_ENABLED != 'false' && secrets.TWITTERAPI_IO_KEY || '' }}
+          TWITTERAPI_IO_KEY: ${{ vars.TWITTERAPI_ENABLED == 'true' && secrets.TWITTERAPI_IO_KEY || '' }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
           X_API_KEY: ${{ secrets.X_API_KEY }}
           X_API_SECRET: ${{ secrets.X_API_SECRET }}
