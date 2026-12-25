@@ -359,11 +359,11 @@ def test_credit_defaults_and_workflow_secret():
     assert tapi.key_accounts() == ["elonmusk"]
     scan = open(".github/workflows/scan.yml").read()
     watch = open(".github/workflows/watcher.yml").read()
-    gated = "TWITTERAPI_IO_KEY: ${{ vars.TWITTERAPI_ENABLED == 'true' && secrets.TWITTERAPI_IO_KEY || '' }}"
+    gated = "TWITTERAPI_IO_KEY: ${{ vars.TWITTERAPI_ENABLED != 'false' && secrets.TWITTERAPI_IO_KEY || '' }}"
     assert gated in scan
     assert gated in watch
-    assert "vars.TWITTERAPI_ENABLED == 'true'" in scan
-    assert "vars.TWITTERAPI_ENABLED == 'true'" in watch
+    assert "vars.TWITTERAPI_ENABLED != 'false'" in scan
+    assert "vars.TWITTERAPI_ENABLED != 'false'" in watch
     assert "secrets.TWITTERAPI_IO_KEY" in scan
     assert "secrets.TWITTERAPI_IO_KEY" in watch
     assert "cron:" in scan
