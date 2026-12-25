@@ -36,7 +36,7 @@ _WARNED = set()
 # Repo-level pause. A running GitHub Actions loop keeps TWITTERAPI_IO_KEY in
 # its process env after checkout, so the next git pull of this file must stop
 # paid calls even when the workflow already loaded the secret.
-PAID_SCANNER_PAUSED = True
+PAID_SCANNER_PAUSED = False
 
 
 def api_key():

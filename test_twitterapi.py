@@ -91,7 +91,7 @@ class FakeResp:
 
 def _reset():
     tapi.reset_run()
-    tapi.PAID_SCANNER_PAUSED = True
+    tapi.PAID_SCANNER_PAUSED = False
     os.environ.pop("TWITTERAPI_IO_KEY", None)
     os.environ.pop("TWITTERAPI_ENABLED", None)
     os.environ.pop("X_BEARER_TOKEN", None)
@@ -106,7 +106,6 @@ def _reset():
 
 def _enable_paid_key():
     os.environ["TWITTERAPI_IO_KEY"] = KEY
-    os.environ["TWITTERAPI_ENABLED"] = "true"
 
 
 def test_parse_advanced_search_and_last_tweets():
@@ -366,11 +365,13 @@ def test_credit_defaults_and_workflow_secret():
     assert tapi.key_accounts() == ["elonmusk"]
     scan = open(".github/workflows/scan.yml").read()
     watch = open(".github/workflows/watcher.yml").read()
-    gated = "TWITTERAPI_IO_KEY: ${{ vars.TWITTERAPI_ENABLED == 'true' && secrets.TWITTERAPI_IO_KEY || '' }}"
+    gated = "TWITTERAPI_IO_KEY: ${{ vars.TWITTERAPI_ENABLED != 'false' && secrets.TWITTERAPI_IO_KEY || '' }}"
     assert gated in scan
     assert gated in watch
-    assert "vars.TWITTERAPI_ENABLED == 'true'" in scan
-    assert "vars.TWITTERAPI_ENABLED == 'true'" in watch
+    assert "vars.TWITTERAPI_ENABLED != 'false'" in scan
+    assert "vars.TWITTERAPI_ENABLED != 'false'" in watch
+    assert "TWITTERAPI_ENABLED: ${{ vars.TWITTERAPI_ENABLED }}" in scan
+    assert "TWITTERAPI_ENABLED: ${{ vars.TWITTERAPI_ENABLED }}" in watch
     assert "secrets.TWITTERAPI_IO_KEY" in scan
     assert "secrets.TWITTERAPI_IO_KEY" in watch
     assert "cron:" in scan
@@ -390,13 +391,13 @@ def test_redact_never_keeps_the_key():
     _reset()
 
 
-def test_paid_scanner_paused_ignores_env_key():
+def test_paid_scanner_on_uses_env_key():
     _reset()
     os.environ["TWITTERAPI_IO_KEY"] = KEY
     os.environ.pop("TWITTERAPI_ENABLED", None)
-    assert tapi.PAID_SCANNER_PAUSED is True
-    assert tapi.key_configured() is False
-    assert tapi.api_key() == ""
+    assert tapi.PAID_SCANNER_PAUSED is False
+    assert tapi.key_configured() is True
+    assert tapi.api_key() == KEY
     _reset()
 
 
@@ -414,5 +415,5 @@ if __name__ == "__main__":
     test_watcher_parses_paid_elon_tweets()
     test_credit_defaults_and_workflow_secret()
     test_redact_never_keeps_the_key()
-    test_paid_scanner_paused_ignores_env_key()
+    test_paid_scanner_on_uses_env_key()
     print("twitterapi tests ok")
