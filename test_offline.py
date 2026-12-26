@@ -16,12 +16,12 @@ CA2 = "63SErNtBMa4oM2P2QFFu62YTzuNQCtxwBufH5rLHpump"
 
 
 def test_thresholds_unchanged():
-    assert scanner.MC_MIN == 20_000
+    assert scanner.MC_MIN == 8_000
     assert scanner.MC_MAX == 400_000
     assert scanner.DEX_MC_MAX == 1_500_000
     assert scanner.LIQ_MIN == 20_000
     assert scanner.LIQ_MIN_PCT_OF_MC == 0.15
-    assert scanner.AGE_MIN_MINUTES == 5
+    assert scanner.AGE_MIN_MINUTES == 3
     assert scanner.AGE_MAX_MINUTES == 24 * 60
     assert scanner.MIN_SELLS_H1 == 10
     assert scanner.H1_CHANGE_MIN == 0.0

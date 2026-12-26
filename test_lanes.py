@@ -196,9 +196,9 @@ def test_no_qualified_and_paper_exits():
 
 def test_early_lane_and_card():
     cfg = settings.section("early")
-    assert cfg["mc_min"] == 8000 and cfg["mc_max"] == 120000
+    assert cfg["mc_min"] == 5000 and cfg["mc_max"] == 120000
     assert cfg["mc_rise_checks"] == 1
-    assert cfg["age_min_minutes"] == 3
+    assert cfg["age_min_minutes"] == 2
     now = 10_000
     state = {}
     early_runner.remember(state, CA, 10_000, 20, 30, now)
