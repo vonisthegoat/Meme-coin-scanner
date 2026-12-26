@@ -5,6 +5,7 @@ import tempfile
 import time
 
 import links
+import narratives
 import scanner
 import followups
 import templates
@@ -19,7 +20,11 @@ def test_thresholds_unchanged():
     assert scanner.MC_MIN == 8_000
     assert scanner.MC_MAX == 400_000
     assert scanner.DEX_MC_MAX == 1_500_000
-    assert scanner.LIQ_MIN == 20_000
+    assert scanner.LIQ_MIN == 10_000
+    assert scanner.DEX_LIQ_MIN == 10_000
+    assert narratives.UNTWEETED_MIN_LIQ == 10_000
+    assert narratives.RISKY_PUMP_MAX_LIQ == 20_000
+    assert narratives.NON_CATALYST_MAX_MC == 100_000
     assert scanner.LIQ_MIN_PCT_OF_MC == 0.15
     assert scanner.AGE_MIN_MINUTES == 3
     assert scanner.AGE_MAX_MINUTES == 24 * 60

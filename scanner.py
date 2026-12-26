@@ -52,7 +52,7 @@ import twitterapi_client
 # ============================ THRESHOLDS (edit these) ============================
 MC_MIN = 8_000               # market cap range, USD (lowered from 20K so early $8K-$20K coins are checked)
 MC_MAX = 400_000             # early VIP calls only. The broad DexScreener fallback keeps 1.5M.
-LIQ_MIN = 20_000             # liquidity floor, USD
+LIQ_MIN = 10_000  # liquidity floor, USD (lowered from 20K so clean free-mode coins are checked; safety checks unchanged)
 LIQ_MIN_PCT_OF_MC = 0.15     # liquidity must also be >= this share of market cap
 AGE_MIN_MINUTES = 3          # pair must be at least this old (lowered from 5)
 AGE_MAX_MINUTES = 24 * 60    # early VIP calls only. 0 on the broad fallback means no maximum.
@@ -156,7 +156,7 @@ INK_USDT0 = "0x0200c29006150606b650577bbe7b6248f58470c1"
 # market cap, and 1h volume at least $10K. Rug-check ceilings match the early scan.
 DEX_MC_MIN = 8_000
 DEX_MC_MAX = 1_500_000
-DEX_LIQ_MIN = 20_000
+DEX_LIQ_MIN = 10_000  # lowered from 20K with the main lane; safety checks unchanged
 DEX_LIQ_MIN_PCT_OF_MC = 0.10
 DEX_AGE_MIN_MINUTES = 3
 DEX_AGE_MAX_MINUTES = 0          # 0 = no maximum. The 24h cap is for early VIP calls only.
