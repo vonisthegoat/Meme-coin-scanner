@@ -50,11 +50,11 @@ import trial
 import twitterapi_client
 
 # ============================ THRESHOLDS (edit these) ============================
-MC_MIN = 20_000              # market cap range, USD
+MC_MIN = 8_000               # market cap range, USD (lowered from 20K so early $8K-$20K coins are checked)
 MC_MAX = 400_000             # early VIP calls only. The broad DexScreener fallback keeps 1.5M.
 LIQ_MIN = 20_000             # liquidity floor, USD
 LIQ_MIN_PCT_OF_MC = 0.15     # liquidity must also be >= this share of market cap
-AGE_MIN_MINUTES = 5          # pair must be at least this old
+AGE_MIN_MINUTES = 3          # pair must be at least this old (lowered from 5)
 AGE_MAX_MINUTES = 24 * 60    # early VIP calls only. 0 on the broad fallback means no maximum.
 H1_CHANGE_MIN = 0.0          # 1h price change must be above this (%)
 BUY_SELL_RATIO_MIN = 1.1     # 1h buys / sells (count)
@@ -154,11 +154,11 @@ INK_USDC = "0x2d270e6886d130d724215a266106e6832161eaed"
 INK_USDT0 = "0x0200c29006150606b650577bbe7b6248f58470c1"
 # Broad-scan gates. Market cap stays at 1.5M. Liquidity must be at least 10% of
 # market cap, and 1h volume at least $10K. Rug-check ceilings match the early scan.
-DEX_MC_MIN = 20_000
+DEX_MC_MIN = 8_000
 DEX_MC_MAX = 1_500_000
 DEX_LIQ_MIN = 20_000
 DEX_LIQ_MIN_PCT_OF_MC = 0.10
-DEX_AGE_MIN_MINUTES = 5
+DEX_AGE_MIN_MINUTES = 3
 DEX_AGE_MAX_MINUTES = 0          # 0 = no maximum. The 24h cap is for early VIP calls only.
 DEX_VOL_MIN = 10_000             # 1h volume, USD, on the broad fallback. Early calls use 0.5x liquidity.
 DEX_HOLDERS_MIN = 0              # RugCheck holder count. 0 = no extra floor (X scan has none).
@@ -189,6 +189,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STATE_PATH = os.environ.get("STATE_PATH") or os.path.join(HERE, "state.json")
 DRY_RUN = os.environ.get("DRY_RUN", "") == "1"
 X_HITS = {}          # mint -> source post url found on X this run
+PAID_X = set()       # mints named by the paid TwitterAPI.io search this run
+PAID_X_GROUPS = {}   # mint -> set of tweet ids that named it (paid search only)
+PAID_LIQ_MIN = 10_000  # paid-Twitter coins still need this much liquidity so Devon can sell
 X_META = {}          # mint -> handle, counts, and a short snippet from that post
 X_CATALYSTS = []     # fresh Elon/Trump/big-account posts seen this run
 X_REPUMP = set()     # already-alerted mints this run may post again, once per catalyst
@@ -649,12 +652,61 @@ def catalyst_for(ca, sym="", name=""):
     return best
 
 
+def paid_copycat_map(pairs):
+    """Paid-Twitter mints that are copycats: mint -> symbol of the main coin from the same tweet.
+
+    When several paid-Twitter mints were named by the same tweet, only the main one stays:
+    the mint with the highest 1h volume, then liquidity. Judged on every paid mint with pair
+    data, so a copycat is not promoted just because the main coin failed another check.
+    """
+    paid = [ca for ca in PAID_X if isinstance((pairs or {}).get(ca), dict)]
+    if len(paid) < 2:
+        return {}
+    parent = {ca: ca for ca in paid}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    by_tweet = {}
+    for ca in paid:
+        for tid in PAID_X_GROUPS.get(ca) or ():
+            other = by_tweet.setdefault(tid, ca)
+            parent[find(ca)] = find(other)
+    groups = {}
+    for ca in paid:
+        groups.setdefault(find(ca), []).append(ca)
+
+    def strength(ca):
+        p = pairs.get(ca) or {}
+        vol = num((p.get("volume") or {}).get("h1"))
+        liq = num((p.get("liquidity") or {}).get("usd"))
+        return (vol, liq)
+
+    out = {}
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        best = max(members, key=strength)
+        best_sym = ((pairs.get(best) or {}).get("baseToken") or {}).get("symbol") or best[:6]
+        for ca in members:
+            if ca != best:
+                out[ca] = best_sym
+    return out
+
+
 def tweet_limits_for(ca, sym="", name=""):
     """Tweet-lane gates. A fresh catalyst drops only the hasn't-run caps and requires 5m buys >= sells."""
     cat = catalyst_for(ca, sym, name)
-    if ca not in X_HITS and ca not in X_REPUMP:
+    if ca not in X_HITS and ca not in X_REPUMP and ca not in PAID_X:
         return None, cat
     limits = dict(TWEET_LIMITS)
+    if ca in PAID_X:
+        # Paid TwitterAPI.io match: skip the age / MC-band / buy-speed / volume windows.
+        # Keep a $10K liquidity floor and the "hasn't run yet" caps (unless a fresh catalyst).
+        limits.update(paid=True, liq_min=PAID_LIQ_MIN, liq_pct=0, vol_liq_ratio=0)
     if cat:
         limits["h1_max"] = None
         limits["h6_max"] = None
@@ -683,8 +735,13 @@ def attach_repumps(state):
     return found
 
 
-def mints_from_tweets(tweets, users=None):
-    """Fill X_HITS with posts that clear the traction gate. Returns mints in first-seen order."""
+def mints_from_tweets(tweets, users=None, paid=False):
+    """Fill X_HITS with posts that clear the traction gate. Returns mints in first-seen order.
+
+    paid=True marks the mints as found by the paid TwitterAPI.io search and remembers
+    which tweet named each mint, so copycats of the same tweet can be dropped later.
+    The views / big-account traction gate is the same for paid and free posts.
+    """
     grouped = {}
     order = []
     seen_ids = set()
@@ -709,6 +766,12 @@ def mints_from_tweets(tweets, users=None):
         recs = grouped[ca]
         if not tweet_traction_ok(recs):
             continue
+        if paid:
+            key = normalize_ca(ca)
+            PAID_X.add(key)
+            ids = PAID_X_GROUPS.setdefault(key, set())
+            for r in recs:
+                ids.add(r["url"] or ("text:" + r["text"]))
         primary = max(recs, key=lambda r: (
             1 if r["big_fresh"] else 0,
             r["views"] if r["views"] is not None else -1,
@@ -917,7 +980,7 @@ def x_hook(_sources, state=None):
         paid = None
     if paid is not None:
         tweets, users = paid
-        mints = mints_from_tweets(tweets, users)
+        mints = mints_from_tweets(tweets, users, paid=True)
         log(f"X search: {len(tweets)} posts, TwitterAPI.io, {len(mints)} contract addresses")
         return mints
     token, err = x_credentials()
@@ -1288,6 +1351,8 @@ def unique_buyer_reason(ca):
     buyers = num(meta.get("buyers"))
     buys = num(meta.get("buys"))
     min_buyers = TWEET_MIN_UNIQUE_BUYERS_H1 if ca in X_HITS else MIN_UNIQUE_BUYERS_H1
+    if ca in PAID_X:
+        min_buyers = 0
     if buyers < min_buyers:
         return f"unique buyers {buyers:.0f}/h < {min_buyers}"
     if buys / buyers > MAX_BUYS_PER_BUYER:
@@ -1328,6 +1393,8 @@ def pull_candidates(state):
     report = {}
     X_HITS.clear()
     X_META.clear()
+    PAID_X.clear()
+    PAID_X_GROUPS.clear()
     X_CATALYSTS.clear()
     X_REPUMP.clear()
     PROFILE_IMAGES.clear()
@@ -1456,6 +1523,9 @@ def pull_candidates(state):
                 hard = checked.get("kind") == "hard" and recently_checked(state, ca)
                 # Do not reuse `seen` here. It is the dedupe set; a bool breaks the next mint.
                 already = ca in state["alerted"] or recently_checked(state, ca)
+                if ca in PAID_X and checked.get("kind") in ("prefail", "soft") and ca not in state["alerted"]:
+                    # Paid-Twitter coins are judged fresh each run; hard safety blocks still hold.
+                    already = False
                 if hard or (already and ca not in X_REPUMP):
                     skipped_cached += 1
                     continue
@@ -1609,36 +1679,43 @@ def prefilter(ca, p, limits=None):
     quote = m["quote"] or ""
     if quote not in quotes and quote.lower() not in {q.lower() for q in quotes}:
         return False, "odd quote token", m
-    if not (mc_min <= mc <= mc_max):
+    paid = bool(limits and limits.get("paid"))
+    if paid:
+        m["paid_twitter"] = True
+    if not paid and not (mc_min <= mc <= mc_max):
         return False, f"MC ${mc:,.0f} out of range", m
-    if chain in EVM_CHAINS and liq < EVM_LIQ_MIN:
-        return False, f"liq ${liq:,.0f} < ${EVM_LIQ_MIN:,} EVM floor", m
-    if liq < liq_min:
-        return False, f"liq ${liq:,.0f} < ${liq_min:,}", m
-    if mc <= 0 or liq < liq_pct * mc:
-        return False, f"liq only {liq / mc:.0%} of MC" if mc else "liq only 0% of MC", m
-    if age_min is None or age_min < age_min_gate:
-        return False, f"too new ({age_min and round(age_min)} min)", m
-    if age_max and age_min > age_max:
-        return False, f"too old ({round(age_min)} min)", m
-    if vol_min and m["vol1h"] < vol_min:
-        return False, f"1h volume ${m['vol1h']:,.0f} < ${vol_min:,.0f}", m
-    if vol_liq and m["vol1h"] < vol_liq * liq:
-        return False, f"1h vol ${m['vol1h']:,.0f} < {vol_liq:.1f}x liquidity", m
-    if h1 <= h1_min:
-        return False, f"1h change {h1:+.0f}%", m
-    if s1 < min_sells:
-        return False, f"1h sells {s1:.0f} < {min_sells:.0f}", m
-    if b1 / s1 < buy_sell:
-        return False, f"1h buys/sells {b1 / s1:.2f} < {buy_sell}", m
-    if limits and limits.get("m5_buys_lead") and b5 < s5:
-        return False, f"5m buys {b5:.0f} < sells {s5:.0f}", m
-    if m5 < 0 and s5 > b5:
-        return False, f"red on 5m ({m5:+.0f}%) with sells leading", m
-    if m5 <= -drop_max:
-        return False, f"dropped {m5:.0f}% in 5m", m
-    if m5 >= m5_spike:
-        return False, f"5m spike {m5:+.0f}%", m
+    if paid:
+        if liq < PAID_LIQ_MIN:
+            return False, f"liq ${liq:,.0f} < ${PAID_LIQ_MIN:,} paid-tweet floor", m
+    else:
+        if chain in EVM_CHAINS and liq < EVM_LIQ_MIN:
+            return False, f"liq ${liq:,.0f} < ${EVM_LIQ_MIN:,} EVM floor", m
+        if liq < liq_min:
+            return False, f"liq ${liq:,.0f} < ${liq_min:,}", m
+        if mc <= 0 or liq < liq_pct * mc:
+            return False, f"liq only {liq / mc:.0%} of MC" if mc else "liq only 0% of MC", m
+        if age_min is None or age_min < age_min_gate:
+            return False, f"too new ({age_min and round(age_min)} min)", m
+        if age_max and age_min > age_max:
+            return False, f"too old ({round(age_min)} min)", m
+        if vol_min and m["vol1h"] < vol_min:
+            return False, f"1h volume ${m['vol1h']:,.0f} < ${vol_min:,.0f}", m
+        if vol_liq and m["vol1h"] < vol_liq * liq:
+            return False, f"1h vol ${m['vol1h']:,.0f} < {vol_liq:.1f}x liquidity", m
+        if h1 <= h1_min:
+            return False, f"1h change {h1:+.0f}%", m
+        if s1 < min_sells:
+            return False, f"1h sells {s1:.0f} < {min_sells:.0f}", m
+        if b1 / s1 < buy_sell:
+            return False, f"1h buys/sells {b1 / s1:.2f} < {buy_sell}", m
+        if limits and limits.get("m5_buys_lead") and b5 < s5:
+            return False, f"5m buys {b5:.0f} < sells {s5:.0f}", m
+        if m5 < 0 and s5 > b5:
+            return False, f"red on 5m ({m5:+.0f}%) with sells leading", m
+        if m5 <= -drop_max:
+            return False, f"dropped {m5:.0f}% in 5m", m
+        if m5 >= m5_spike:
+            return False, f"5m spike {m5:+.0f}%", m
     for key, val in (("h1_max", h1), ("h6_max", h6), ("h24_max", h24)):
         cap = _lim(limits, key, None)
         if cap is not None and val > cap:
@@ -2855,6 +2932,7 @@ def main():
     log(f"dexscreener pairs for {len(pairs)}/{len(cands)} candidates")
     survivors = []
     reasons = {}
+    paid_copycats = paid_copycat_map(pairs)
     for ca in cands:
         if over_budget():
             log("heartbeat: time budget, skipping remaining pre-filter")
@@ -2865,6 +2943,12 @@ def main():
             if not p:
                 reasons["no DexScreener pair"] = reasons.get("no DexScreener pair", 0) + 1
                 state["checked"][ca] = {"ts": now, "kind": "prefail", "why": "no pair"}
+                continue
+            if ca in paid_copycats:
+                why = f"copycat of {paid_copycats[ca]} from the same tweet"
+                reasons["paid-tweet copycat"] = reasons.get("paid-tweet copycat", 0) + 1
+                state["checked"][ca] = {"ts": now, "kind": "prefail", "why": why[:80]}
+                decisionlog.record("tweet", ca, base.get("symbol") or "", "fail", why)
                 continue
             base = (p.get("baseToken") or {})
             limits, cat = tweet_limits_for(ca, base.get("symbol") or "", base.get("name") or "")
@@ -2940,7 +3024,11 @@ def main():
         kept = []
         for m in survivors:
             try:
-                ok, why = drop_check(m, pcs.get(m["pair"]))
+                if m.get("ca") in PAID_X:
+                    # Paid-Twitter coins are not blocked for a pullback; the hasn't-run caps still apply.
+                    ok, why = True, "ok"
+                else:
+                    ok, why = drop_check(m, pcs.get(m["pair"]))
                 if ok:
                     kept.append(m)
                 else:
@@ -2969,7 +3057,7 @@ def main():
                 ph = prev.get("holders")
                 if ph and info.get("holders") and info["holders"] < ph * 0.95:
                     verdict, why = "soft", f"holders falling ({ph} -> {info['holders']})"
-            if verdict == "pass":
+            if verdict == "pass" and m.get("ca") not in PAID_X:
                 ok, why = buy_volume_check(m)
                 if not ok:
                     verdict = "soft"

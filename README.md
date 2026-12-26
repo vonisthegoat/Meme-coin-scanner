@@ -195,8 +195,8 @@ New-lane numbers live in `config.json` at the repo root. Edit a number, commit, 
 | `paper.size_usd` | 10 | Paper position size. Not a live order |
 | `paper.stop_loss_pct` | 15 | Full exit. There is no take-profit |
 | `paper.round_hours` | 24 | Close the paper position at the end of the round |
-| `early.mc_min` / `early.mc_max` | 8000 / 120000 | Market-cap window for the early lane |
-| `early.age_min_minutes` | 3 | Younger than this is skipped |
+| `early.mc_min` / `early.mc_max` | 5000 / 120000 | Market-cap window for the early lane |
+| `early.age_min_minutes` | 2 | Younger than this is skipped |
 | `early.max_posts_per_day` | 6 | Raise this in the file if you would rather see more early posts |
 | `early.require_socials` | true | A twitter, telegram, or website link is required |
 | `logs.keep` | 300 | Decision-log rows kept |
