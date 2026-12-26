@@ -19,7 +19,7 @@ BASE = "https://api.twitterapi.io"
 SEARCH_URL = BASE + "/twitter/tweet/advanced_search"
 LAST_TWEETS_URL = BASE + "/twitter/user/last_tweets"
 HTTP_TIMEOUT = 15
-FALLBACK_STATUSES = frozenset({401, 402, 403, 429})
+FALLBACK_STATUSES = frozenset({401, 402, 403, 410, 429})
 CREDIT_MARKS = (
     "credit", "credits is not enough", "not enough", "quota", "balance",
     "recharge", "out of credit", "payment required",
@@ -36,11 +36,11 @@ _WARNED = set()
 # Repo-level pause. A running GitHub Actions loop keeps TWITTERAPI_IO_KEY in
 # its process env after checkout, so the next git pull of this file must stop
 # paid calls even when the workflow already loaded the secret.
-PAID_SCANNER_PAUSED = False
+PAID_SCANNER_PAUSED = True
 
 
 def api_key():
-    if PAID_SCANNER_PAUSED and os.environ.get("TWITTERAPI_ENABLED", "").strip().lower() != "true":
+    if PAID_SCANNER_PAUSED:
         return ""
     return os.environ.get("TWITTERAPI_IO_KEY", "").strip()
 

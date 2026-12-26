@@ -391,13 +391,17 @@ def test_redact_never_keeps_the_key():
     _reset()
 
 
-def test_paid_scanner_on_uses_env_key():
-    _reset()
+def test_paid_scanner_paused_after_shutdown():
+    import importlib
+    importlib.reload(tapi)
     os.environ["TWITTERAPI_IO_KEY"] = KEY
+    os.environ["TWITTERAPI_ENABLED"] = "true"
+    assert tapi.PAID_SCANNER_PAUSED is True
+    assert tapi.key_configured() is False
+    assert tapi.api_key() == ""
+    assert 410 in tapi.FALLBACK_STATUSES
+    os.environ.pop("TWITTERAPI_IO_KEY", None)
     os.environ.pop("TWITTERAPI_ENABLED", None)
-    assert tapi.PAID_SCANNER_PAUSED is False
-    assert tapi.key_configured() is True
-    assert tapi.api_key() == KEY
     _reset()
 
 
@@ -415,5 +419,5 @@ if __name__ == "__main__":
     test_watcher_parses_paid_elon_tweets()
     test_credit_defaults_and_workflow_secret()
     test_redact_never_keeps_the_key()
-    test_paid_scanner_on_uses_env_key()
+    test_paid_scanner_paused_after_shutdown()
     print("twitterapi tests ok")
