@@ -3097,8 +3097,13 @@
   },
   "0x0238d7ac66e33221cf807dd5a1cc61924b6bffff": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
+   "ts": 1798351502.5450327,
    "why": "MC $2,551 out of range"
+  },
+  "0x025830cd9a30e3f7206b230d9383c00881508b8c": {
+   "kind": "prefail",
+   "ts": 1798351502.5450327,
+   "why": "MC $3 out of range"
   },
   "0x02adca3da33901d8b07fab145eaa7e5f210f7ed5": {
    "kind": "prefail",
@@ -3152,7 +3157,7 @@
   },
   "0x053c11803791b50ee9079cd06050fd418db1ad12": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
+   "ts": 1798351502.5450327,
    "why": "MC $1 out of range"
   },
   "0x057511d3b0e5a77b5c12ca0a1bac954099d1c75c": {
@@ -3197,7 +3202,7 @@
   },
   "0x076b2c101c6279e3fbd2d6a06ebd8f8aac7b7dc7": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
+   "ts": 1798351502.5450327,
    "why": "MC $0 out of range"
   },
   "0x07b3d902783c3c12b077508c3b5c00113d1291d0": {
@@ -3470,6 +3475,11 @@
    "ts": 1798348801.4800408,
    "why": "MC $104,966,732 out of range"
   },
+  "0x11294ecf8b6abcade06e29598cc4c8e354375f10": {
+   "kind": "prefail",
+   "ts": 1798351502.5450327,
+   "why": "too new (2 min)"
+  },
   "0x1130afc05d560fbbddee81e8fdf2299685e515c5": {
    "kind": "prefail",
    "ts": 1798348202.3351176,
@@ -3514,6 +3524,11 @@
    "kind": "prefail",
    "ts": 1798341065.6209261,
    "why": "MC $0 out of range"
+  },
+  "0x1225a0b0b73186f4057bf1951ad718eb1d56ffff": {
+   "kind": "prefail",
+   "ts": 1798351502.5450327,
+   "why": "MC $2,552 out of range"
   },
   "0x12586869669fda00a291d87b8f1088aa200effff": {
    "kind": "prefail",
@@ -3659,6 +3674,11 @@
    "kind": "prefail",
    "ts": 1798344859.0096002,
    "why": "MC $216,929,742 out of range"
+  },
+  "0x17abe687ce4d364a9875bdd885f4f18d7e01ffff": {
+   "kind": "prefail",
+   "ts": 1798351502.5450327,
+   "why": "MC $2,550 out of range"
   },
   "0x1803ed8c731a32f60cfaf6a6499c52861aff7777": {
    "kind": "prefail",
@@ -5406,6 +5426,11 @@
    "kind": "prefail",
    "ts": 1798336802.1987162,
    "why": "MC $2,550 out of range"
+  },
+  "0x673b66253f9ea106ec7e4376cfd82ce0c697f51c": {
+   "kind": "prefail",
+   "ts": 1798351502.5450327,
+   "why": "MC $976 out of range"
   },
   "0x67a0abb64a5944fa7c19a81d465883fa1d10ffff": {
    "kind": "prefail",
@@ -7440,6 +7465,11 @@
    "ts": 1798345201.480741,
    "why": "MC $2,550 out of range"
   },
+  "0xb8ad30a291cbfe14492f726be38c483d6aabd39e": {
+   "kind": "prefail",
+   "ts": 1798351502.5450327,
+   "why": "MC $1 out of range"
+  },
   "0xb8addcfbb2364de10d52279bf28e7968e42c2d8b": {
    "kind": "prefail",
    "ts": 1798344859.0096002,
@@ -7524,6 +7554,11 @@
    "kind": "prefail",
    "ts": 1798334534.0416107,
    "why": "MC $5,302 out of range"
+  },
+  "0xbb6b69039d6a51314b6f56ed7ea29d3c5d8effff": {
+   "kind": "prefail",
+   "ts": 1798351502.5450327,
+   "why": "MC $2,552 out of range"
   },
   "0xbb8e25ddcd847b57ff052e99657a964f08d7e8c0": {
    "kind": "prefail",
@@ -7680,11 +7715,6 @@
    "ts": 1798351296.4270535,
    "why": "liq $0 < $20,000 EVM floor"
   },
-  "0xc3fdbe3a68ee5de461d30415a8165cf9aefe1171": {
-   "kind": "prefail",
-   "ts": 1798329902.9682739,
-   "why": "odd quote token"
-  },
   "0xc3fe544ffeab552d926e13c34a5083e5964d7777": {
    "kind": "prefail",
    "ts": 1798330503.1203327,
@@ -7735,11 +7765,6 @@
    "kind": "prefail",
    "ts": 1798345501.8115716,
    "why": "MC $2,551 out of range"
-  },
-  "0xc63fad4bde6afae09390883834728b2c21d55acf": {
-   "kind": "prefail",
-   "ts": 1798329902.9682739,
-   "why": "1h vol $2,003 < 0.5x liquidity"
   },
   "0xc69b16cf18cea1e5d0bb6a1a9db802097790ddd2": {
    "kind": "prefail",
@@ -7813,8 +7838,8 @@
   },
   "0xcae117ca6bc8a341d2e7207f30e180f0e5618b9d": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
-   "why": "MC $218,914,166 out of range"
+   "ts": 1798351502.5450327,
+   "why": "MC $218,934,437 out of range"
   },
   "0xcb585250f852c6c6bf90434ab21a00f02833a4af": {
    "kind": "prefail",
@@ -8031,11 +8056,6 @@
    "kind": "prefail",
    "ts": 1798333502.988161,
    "why": "5m spike +175%"
-  },
-  "0xd5b0793b24b42dae25a554b04bd276fe4a5effff": {
-   "kind": "prefail",
-   "ts": 1798329902.9682739,
-   "why": "MC $2,551 out of range"
   },
   "0xd5b7d7f97d4f6d272c02f0bd794d92a0a13d76d7": {
    "kind": "prefail",
@@ -8369,7 +8389,7 @@
   },
   "0xe81440043716426d2c87806c1d8c5023700cffff": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
+   "ts": 1798351502.5450327,
    "why": "liq $0 < $20,000 EVM floor"
   },
   "0xe8aa1dfba948ec8c1bff8d5d3fd7b3811d7cffff": {
@@ -8401,11 +8421,6 @@
    "kind": "prefail",
    "ts": 1798337070.4052682,
    "why": "MC $3,682,991 out of range"
-  },
-  "0xe9e84de85f288d578d040c840de084c6564393e2": {
-   "kind": "prefail",
-   "ts": 1798329902.9682739,
-   "why": "1h vol $2,418 < 0.5x liquidity"
   },
   "0xea4e7b18f62ddd9af9da9c99d22c0b4af287ffff": {
    "kind": "prefail",
@@ -8572,6 +8587,11 @@
    "ts": 1798340402.3727257,
    "why": "too new (2 min)"
   },
+  "0xf0deed79f0552e9ce046bc2ca11f11128854383c": {
+   "kind": "prefail",
+   "ts": 1798351502.5450327,
+   "why": "MC $1,756 out of range"
+  },
   "0xf0f8c7a42081d291ed5f935697d138242a12d6f0": {
    "kind": "prefail",
    "ts": 1798331702.4556265,
@@ -8671,11 +8691,6 @@
    "kind": "prefail",
    "ts": 1798331702.4556265,
    "why": "no pair"
-  },
-  "0xf773f14bedaf954bd3752052105fa34d40b3cccc": {
-   "kind": "prefail",
-   "ts": 1798329902.9682739,
-   "why": "odd quote token"
   },
   "0xf7915d34607ef15cbe620a3eb2509b703f51ffff": {
    "kind": "prefail",
@@ -8916,11 +8931,6 @@
    "ts": 1798333365.4502316,
    "why": "MC $2,139 out of range"
   },
-  "24di1uKCkzMAhudzjxRpYitWU6xjhJL2un19rRaApump": {
-   "kind": "prefail",
-   "ts": 1798329902.9682739,
-   "why": "odd quote token"
-  },
   "24vweWG3BBY1Bn8EyVRF34q9vKdaHP5eSuvFV18dyixu": {
    "kind": "prefail",
    "ts": 1798346702.3284023,
@@ -9076,8 +9086,8 @@
   },
   "2c6vrL2X7sm2edHwpb3mSFSh8q6qU9CvbNdMZud8pump": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
-   "why": "MC $7,505,643 out of range"
+   "ts": 1798351502.5450327,
+   "why": "MC $7,536,683 out of range"
   },
   "2cs19Afum26gMWmajTMQ4kWdNpwwumqqeu7MPw5RPf53": {
    "kind": "prefail",
@@ -9188,6 +9198,11 @@
    "kind": "prefail",
    "ts": 1798337070.4052682,
    "why": "MC $0 out of range"
+  },
+  "2wmNDUsLPxA7YaXwuDbLSNoQUGik8HmpprjGVmPipump": {
+   "kind": "prefail",
+   "ts": 1798351502.5450327,
+   "why": "liq $0 < $10,000"
   },
   "2zB5h43aCngXnyFCBL8twjKxhKtr6ky6CGjXknxLpump": {
    "kind": "prefail",
@@ -9467,8 +9482,8 @@
   },
   "3r5cMYNqs4HxMC8XtuTnh6TxcCEMgiREtLF2GQ8mpump": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
-   "why": "liq $0 < $10,000"
+   "ts": 1798351502.5450327,
+   "why": "liq $9,420 < $10,000"
   },
   "3r6bM3NLNu7QMDujG2pwVkwHLfwRCgeh8zdgmmw9bBd5": {
    "kind": "prefail",
@@ -9507,8 +9522,8 @@
   },
   "42Y2EQdo6trYmB9apTiApACEBb4oTn5WDn6KWTWqpump": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
-   "why": "MC $1,554,550,269 out of range"
+   "ts": 1798351502.5450327,
+   "why": "MC $1,554,878,806 out of range"
   },
   "43heP78hf3gdTmkwRHwUemhJmLayHrLzU8XRTTKPf5iv": {
    "kind": "prefail",
@@ -9537,8 +9552,8 @@
   },
   "47MpD2CfEZEmJESzkrAmtGi74ieuWC96o1hRRbTDpump": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
-   "why": "MC $14,821,394 out of range"
+   "ts": 1798351502.5450327,
+   "why": "MC $14,898,807 out of range"
   },
   "47Rtnqdanx4EELPa29cDDhANQPRNoJHXhvC5P86Xpump": {
    "kind": "prefail",
@@ -9648,8 +9663,8 @@
   },
   "4ZyzdWvStwXFLbynJVo8Yb5obwZW2MiPLVanXq4gpump": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
-   "why": "MC $1,879 out of range"
+   "ts": 1798351502.5450327,
+   "why": "MC $2,003 out of range"
   },
   "4aWcKHEzxbhhN8YGh2Gw7bkrbG6Jq81Qb4paaVj7GZaa": {
    "kind": "prefail",
@@ -9696,11 +9711,6 @@
    "kind": "prefail",
    "ts": 1798344001.5350692,
    "why": "MC $3,370 out of range"
-  },
-  "4i7AHzGkMRfuq7dsDtDYRJhNPWJox4Lgh5kN2Awhpump": {
-   "kind": "prefail",
-   "ts": 1798329902.9682739,
-   "why": "no pair"
   },
   "4i9yukS6wU1KgPoCcm1R8PwNb7s7f2NMRv9LUrLrpump": {
    "kind": "prefail",
@@ -10053,6 +10063,11 @@
    "ts": 1798351198.0621562,
    "why": "MC $1,926 out of range"
   },
+  "5hfna8VR5GFVQ4xJ2rjoj3aEahsv5LMj54TDXhqh2rfG": {
+   "kind": "prefail",
+   "ts": 1798351502.5450327,
+   "why": "MC $140,666,774 out of range"
+  },
   "5hpq7orrotvUv8WTcaKXQ6EeMPzj162RUSBPMC7mZiMv": {
    "kind": "prefail",
    "ts": 1798350902.3553877,
@@ -10298,7 +10313,7 @@
   },
   "6GKu17erMC46ZWC5CeAanWsJobs8ZGyFWuGqm86A8sNo": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
+   "ts": 1798351502.5450327,
    "why": "MC $1,174 out of range"
   },
   "6GScbcdL1MfgbBaVZ2DeDiGV8k9vNcvWNbdj3a9npump": {
@@ -10445,8 +10460,8 @@
   },
   "6mDtJN2bDC8CSh4PqWGbgciBQY7bqGP44NJ4uKcDDuRY": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
-   "why": "unique buyers 21/h < 50"
+   "ts": 1798351502.5450327,
+   "why": "unique buyers 22/h < 50"
   },
   "6nLrsD9ZePwjwHUehb5xJawHVhqcnPpgRayWBaSy6qq8": {
    "holders": 2100,
@@ -10710,7 +10725,7 @@
   },
   "7iyigouXsmaNd1Ecd5QUQnLQ6EvE4byyBAiuyK7ppump": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
+   "ts": 1798351502.5450327,
    "why": "MC $1,164 out of range"
   },
   "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump": {
@@ -11050,7 +11065,7 @@
   },
   "8mWQLteb7HKq1M1Em7xaPBCkFpknjusuwt3852LTcY37": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
+   "ts": 1798351502.5450327,
    "why": "MC $196,255,270 out of range"
   },
   "8nnaeWCw8mUypcGAgbmSuzAT85uWx4UN12adDrMhXrGF": {
@@ -11811,8 +11826,8 @@
   },
   "BBuXPzBvBJ2uNoRFbsvmy5AR3vNiGZCToKbDc8Xpump": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
-   "why": "MC $5,249 out of range"
+   "ts": 1798351502.5450327,
+   "why": "MC $2,594 out of range"
   },
   "BCq7HtULnWmMQHNcdSWYtqdeJg8o7CL8KV2iJ2nDa17x": {
    "kind": "prefail",
@@ -11978,7 +11993,7 @@
   },
   "BjkoB6Q4NR6i3pn2SHJz52FaHQBNJo948dave3bkpump": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
+   "ts": 1798351502.5450327,
    "why": "MC $1,214 out of range"
   },
   "BjqxX71TEzoADLFtBRxEEy3c44ChpumHAjVXhygCwguL": {
@@ -12005,6 +12020,11 @@
    "kind": "prefail",
    "ts": 1798346702.3284023,
    "why": "liq $0 < $10,000"
+  },
+  "Bna3ci4NBhwpoJ78PNjGjT8q3ZdK3HhjpMTPHMsepump": {
+   "kind": "prefail",
+   "ts": 1798351502.5450327,
+   "why": "too new (3 min)"
   },
   "BnpVXD9brePLwAnNCt4tYW61s7o46DtD9DHbnXSXPdm2": {
    "kind": "prefail",
@@ -12708,7 +12728,7 @@
   },
   "DupG4vVbKbJpsSu3wHAFgLFnWLH2TgcuWJAEsigupump": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
+   "ts": 1798351502.5450327,
    "why": "MC $1,204 out of range"
   },
   "DvpvURwVfTo84tuv5tJGWa9iSN7WwwbP2x5ya49qpump": {
@@ -12861,11 +12881,6 @@
    "ts": 1798332268.6854744,
    "why": "danger risk: Large Amount of LP Unlocked"
   },
-  "EJmTgp299GSfKzGE2Q9qUhmSDQTKDLyHaaWpcC6apump": {
-   "kind": "prefail",
-   "ts": 1798329902.9682739,
-   "why": "MC $1,690 out of range"
-  },
   "EKi8g1fwzFLRWcxMsjcCoUvHUJCafCDaiXhCAxePDum5": {
    "kind": "prefail",
    "ts": 1798351198.0621562,
@@ -12911,12 +12926,6 @@
    "kind": "prefail",
    "ts": 1798338531.312256,
    "why": "MC $1,697 out of range"
-  },
-  "ES4i47vYSYezzfRrZ342GmvjcnfMppz3CWbSxjeTPDQj": {
-   "holders": 1702,
-   "kind": "hard",
-   "ts": 1798329902.9682739,
-   "why": "danger risk: Large Amount of LP Unlocked"
   },
   "ESZkpTzQ93Dug2hf1pnLtMEuHbW73PmUe56WZnAGfEYK": {
    "holders": 1473,
@@ -13015,8 +13024,8 @@
   },
   "Ej2tbbzLiKh9cVFw7uStNbjxzNhoTnnG5V2HCEVpump": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
-   "why": "MC $268,368,113 out of range"
+   "ts": 1798351502.5450327,
+   "why": "MC $268,959,739 out of range"
   },
   "EjJ2zKQfrCJq3fFieF39TbtqhyfMQcQVBBdWzPv5qekf": {
    "kind": "prefail",
@@ -13096,7 +13105,7 @@
   },
   "ExLLn846NN1MRe4zKMmXgbM1CRqu4HmfnFPkKf5tptzj": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
+   "ts": 1798351502.5450327,
    "why": "MC $256,928,571,429 out of range"
   },
   "ExTRL1kNCTfzUaz648ZhF69sih66Usm5ZgFkhg4P1Zv2": {
@@ -13209,6 +13218,12 @@
    "kind": "prefail",
    "ts": 1798331102.7451563,
    "why": "MC $0 out of range"
+  },
+  "FK7BJW292VrzA4WCYTZo54MPHHvhMzc9AU3qNusud3eh": {
+   "holders": 1087,
+   "kind": "hard",
+   "ts": 1798351502.5450327,
+   "why": "danger risk: Large Amount of LP Unlocked"
   },
   "FKkDMWqFUTZcW6zacy9ikP5cdTb4dbXCtz3WkSyqpump": {
    "kind": "prefail",
@@ -13497,8 +13512,8 @@
   },
   "G8as6Ygh1mi3NLPBJ1ioUd3WYqvwSSYrfeDjThHipump": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
-   "why": "1h change -22%"
+   "ts": 1798351502.5450327,
+   "why": "5m spike +193%"
   },
   "GATcmKh5yUPN9oqcDMPBt2m7k2JhjjtMH9iyxQmUAYmr": {
    "kind": "prefail",
@@ -13616,7 +13631,7 @@
   },
   "Gd7BCo8qs6U8XZ61W7TbQ3ydF4DNmRzD3HG1ndtFCdXu": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
+   "ts": 1798351502.5450327,
    "why": "liq $0 < $10,000"
   },
   "Gf4TK3TqmhoLMg5njhXmLQ6sVC1kvNFmdpX9yzrfrknC": {
@@ -14205,11 +14220,6 @@
    "ts": 1798344601.5163195,
    "why": "danger risk: Large Amount of LP Unlocked"
   },
-  "MEFNBXixkEbait3xn9bkm8WsJzXtVsaJEn4c8Sam21u": {
-   "kind": "prefail",
-   "ts": 1798329902.9682739,
-   "why": "MC $20,062,772 out of range"
-  },
   "METAewgxyPbgwsseH8T16a39CQ5VyVxZi9zXiDPY18m": {
    "kind": "prefail",
    "ts": 1798348660.2411666,
@@ -14423,6 +14433,12 @@
    "ts": 1798351198.0621562,
    "why": "MC $1,292 out of range"
   },
+  "eHFUpF9cGu8EqkDN1VpoYfA787cX2XQFYi1vJimAhG1": {
+   "holders": 953,
+   "kind": "hard",
+   "ts": 1798351502.5450327,
+   "why": "LP not locked (0% on meteora_damm_v2)"
+  },
   "g8mK8RgYXaY9kJJFn64oHHPe7s4QBAhoEtfr76hSCAT": {
    "kind": "prefail",
    "ts": 1798330289.6827955,
@@ -14553,8 +14569,8 @@
   },
   "svd6AfM6VTQdQWvF81YXBGy1cSNYunPwdpxdUA9pump": {
    "kind": "prefail",
-   "ts": 1798350902.3553877,
-   "why": "MC $3,157,687 out of range"
+   "ts": 1798351502.5450327,
+   "why": "MC $4,323,492 out of range"
   },
   "tWptfEUbftiQCSF54P1XErzXadDVYFvwZ43iQDgpump": {
    "kind": "prefail",
@@ -14603,12 +14619,6 @@
   "14nWwaPhgQrNYQfKUv36QYb5cPTftZVQWqnymbXNspwn": [
    {
     "buyers": null,
-    "mc": 80565.0,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
-   {
-    "buyers": null,
     "mc": 77791.0,
     "ts": 1798349508.9132535,
     "tx": 4.0
@@ -14648,6 +14658,12 @@
     "mc": 77791.0,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 77791.0,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "22dj6vjF72m9ENs1Z4prMTzo6piSR1bX3be66TAij9E5": [
@@ -14659,12 +14675,6 @@
    }
   ],
   "25eDKrPdeZWbSVhYjzcpdcuEtBT2RbgsqEyDnRoMpump": [
-   {
-    "buyers": null,
-    "mc": 1714.2981637401506,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
    {
     "buyers": null,
     "mc": 1714.2981637401506,
@@ -14706,6 +14716,12 @@
     "mc": 1714.2981637401506,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 1714.2981637401506,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "29FRsU9okxLudYCkwevN1pCrUF2Q5NYGr1PC1Ucmpump": [
@@ -14733,12 +14749,6 @@
    }
   ],
   "2DJHA6raumg7j1t5GFxzyYLij3sGoEBBsvs1wSs3pump": [
-   {
-    "buyers": null,
-    "mc": 366773.0,
-    "ts": 1798349220.4241035,
-    "tx": 55.0
-   },
    {
     "buyers": null,
     "mc": 388686.0,
@@ -14780,15 +14790,15 @@
     "mc": 413409.0,
     "ts": 1798351333.8552544,
     "tx": 45.0
+   },
+   {
+    "buyers": null,
+    "mc": 419093.0,
+    "ts": 1798351621.5266862,
+    "tx": 25.0
    }
   ],
   "2L6Zx6dHWsDMya78DryRkpM2EorziUHDm2iXySWRpump": [
-   {
-    "buyers": null,
-    "mc": 6093.449874,
-    "ts": 1798349220.4241035,
-    "tx": 39.0
-   },
    {
     "buyers": null,
     "mc": 23897.28,
@@ -14830,6 +14840,12 @@
     "mc": 9860.26,
     "ts": 1798351333.8552544,
     "tx": 221.0
+   },
+   {
+    "buyers": null,
+    "mc": 10892.49,
+    "ts": 1798351621.5266862,
+    "tx": 97.0
    }
   ],
   "2Mvmm8KicY1aQNdvS2HWhgLkHXLXiL535FPyvZNEpump": [
@@ -14894,6 +14910,12 @@
     "mc": 1701.81,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 1701.81,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "2Tyk94zwP8DUxL5wkiBEgooajn52fuVmpf5gjCjbQu6r": [
@@ -14947,12 +14969,6 @@
    {
     "buyers": null,
     "mc": 2262.48,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
-   {
-    "buyers": null,
-    "mc": 2262.48,
     "ts": 1798349508.9132535,
     "tx": 0
    },
@@ -14991,15 +15007,15 @@
     "mc": 2262.48,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 2262.48,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "2is7HzXNGndkc2zRVC4GbUJRqtnUGPiVCSSdv1BJjzgG": [
-   {
-    "buyers": null,
-    "mc": 1355568.0,
-    "ts": 1798349220.4241035,
-    "tx": 5.0
-   },
    {
     "buyers": null,
     "mc": 1316989.0,
@@ -15041,15 +15057,15 @@
     "mc": 1314975.0,
     "ts": 1798351333.8552544,
     "tx": 6.0
+   },
+   {
+    "buyers": null,
+    "mc": 1305587.0,
+    "ts": 1798351621.5266862,
+    "tx": 8.0
    }
   ],
   "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM": [
-   {
-    "buyers": null,
-    "mc": 7388055.0,
-    "ts": 1798349220.4241035,
-    "tx": 6.0
-   },
    {
     "buyers": null,
     "mc": 7341048.0,
@@ -15091,6 +15107,12 @@
     "mc": 7384442.0,
     "ts": 1798351333.8552544,
     "tx": 12.0
+   },
+   {
+    "buyers": null,
+    "mc": 7400740.0,
+    "ts": 1798351621.5266862,
+    "tx": 5.0
    }
   ],
   "2rvzJfMD6wC2ZfGtPfeKMiHUbKonHugyXcXHJfTFpump": [
@@ -15123,6 +15145,12 @@
     "mc": 7986.11,
     "ts": 1798351333.8552544,
     "tx": 485.0
+   },
+   {
+    "buyers": null,
+    "mc": 17333.8,
+    "ts": 1798351621.5266862,
+    "tx": 945.0
    }
   ],
   "2zMERLkGDC5Ji6DgFQ9JcvThPppGF2i3SwRodzs6pump": [
@@ -15142,13 +15170,15 @@
    }
   ],
   "34ZrtBrj6TPqc2tKZV955tJQWi1phGW9K51tvYJfpump": [],
-  "38FtKxpwW6tezp5GgSZaBFE5bHGLAN4QdfnMrWCEpump": [
+  "35GqovCQU6RLQ1LAAiie9jJRdBesziqV9vzR8yLnpump": [
    {
     "buyers": null,
-    "mc": 34852.0,
-    "ts": 1798349220.4241035,
-    "tx": 1.0
-   },
+    "mc": 29.64,
+    "ts": 1798351621.5266862,
+    "tx": 157.0
+   }
+  ],
+  "38FtKxpwW6tezp5GgSZaBFE5bHGLAN4QdfnMrWCEpump": [
    {
     "buyers": null,
     "mc": 34852.0,
@@ -15190,6 +15220,20 @@
     "mc": 35321.0,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 34146.0,
+    "ts": 1798351621.5266862,
+    "tx": 1.0
+   }
+  ],
+  "3DCA7G29vZHDMbHjk2cvjjvJX4VUtc9D169CvnDTpump": [
+   {
+    "buyers": null,
+    "mc": 10.17,
+    "ts": 1798351621.5266862,
+    "tx": 393.0
    }
   ],
   "3QoXzX4D8UW1tnz8Ht1oi9Dq96YkwSTR2D8iYyj1uC9S": [
@@ -15209,12 +15253,6 @@
    }
   ],
   "3TXpTVzQQkfzmBc5x4rtnezaTSywc6Lc4D3DnaJRpump": [
-   {
-    "buyers": null,
-    "mc": 3429.202018378232,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
    {
     "buyers": null,
     "mc": 3425.5,
@@ -15255,6 +15293,12 @@
     "buyers": null,
     "mc": 3429.202018378232,
     "ts": 1798351333.8552544,
+    "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 3429.202018378232,
+    "ts": 1798351621.5266862,
     "tx": 0
    }
   ],
@@ -15320,12 +15364,6 @@
    {
     "buyers": null,
     "mc": 1832.573155448389,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
-   {
-    "buyers": null,
-    "mc": 1832.573155448389,
     "ts": 1798349508.9132535,
     "tx": 0
    },
@@ -15363,6 +15401,12 @@
     "buyers": null,
     "mc": 1832.573155448389,
     "ts": 1798351333.8552544,
+    "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 1832.573155448389,
+    "ts": 1798351621.5266862,
     "tx": 0
    }
   ],
@@ -15415,12 +15459,6 @@
   "3sBWZvBCQXgpSL5f6E5Sc1yW7HXvbbNK6RnxJRSppump": [
    {
     "buyers": null,
-    "mc": 17217.33,
-    "ts": 1798349220.4241035,
-    "tx": 2.0
-   },
-   {
-    "buyers": null,
     "mc": 17162.99,
     "ts": 1798349508.9132535,
     "tx": 6.0
@@ -15460,15 +15498,15 @@
     "mc": 17931.74,
     "ts": 1798351333.8552544,
     "tx": 11.0
+   },
+   {
+    "buyers": null,
+    "mc": 19403.96,
+    "ts": 1798351621.5266862,
+    "tx": 20.0
    }
   ],
   "3yLqbHvXs2Ldz7QURnhUihgJiRVqmmdxR2J6DdiBpump": [
-   {
-    "buyers": null,
-    "mc": 4333.72,
-    "ts": 1798348921.6254606,
-    "tx": 28.0
-   },
    {
     "buyers": null,
     "mc": 3909.87,
@@ -15510,6 +15548,12 @@
     "mc": 4331.33,
     "ts": 1798351333.8552544,
     "tx": 21.0
+   },
+   {
+    "buyers": null,
+    "mc": 5395.34,
+    "ts": 1798351621.5266862,
+    "tx": 41.0
    }
   ],
   "3yRA9V8486pGiBT74DHCZV6xuPEX43zrgZymuETHpump": [
@@ -15576,6 +15620,20 @@
     "mc": 2809.04,
     "ts": 1798351333.8552544,
     "tx": 13.0
+   },
+   {
+    "buyers": null,
+    "mc": 2900.02,
+    "ts": 1798351621.5266862,
+    "tx": 7.0
+   }
+  ],
+  "3yYxV7Pf26fqVKk9VJprtK76584PH5eVeSZ2HMPJpump": [
+   {
+    "buyers": null,
+    "mc": 4333.43,
+    "ts": 1798351621.5266862,
+    "tx": 596.0
    }
   ],
   "3zGeQwFh5S6RDw2dW7kd3aScnE8Aq4aG3yCKLN5jpump": [
@@ -15587,12 +15645,6 @@
    }
   ],
   "412ECWXN3jGbd1kn8ck7eeupWttkmrFkNm9JqfAzpump": [
-   {
-    "buyers": null,
-    "mc": 637307.0,
-    "ts": 1798349220.4241035,
-    "tx": 2.0
-   },
    {
     "buyers": null,
     "mc": 638874.0,
@@ -15633,6 +15685,12 @@
     "buyers": null,
     "mc": 628824.0,
     "ts": 1798351333.8552544,
+    "tx": 2.0
+   },
+   {
+    "buyers": null,
+    "mc": 637180.0,
+    "ts": 1798351621.5266862,
     "tx": 2.0
    }
   ],
@@ -15688,12 +15746,6 @@
    {
     "buyers": null,
     "mc": 3446769.0,
-    "ts": 1798349220.4241035,
-    "tx": 14.0
-   },
-   {
-    "buyers": null,
-    "mc": 3446769.0,
     "ts": 1798349508.9132535,
     "tx": 0
    },
@@ -15732,6 +15784,12 @@
     "mc": 3525619.0,
     "ts": 1798351333.8552544,
     "tx": 5.0
+   },
+   {
+    "buyers": null,
+    "mc": 3535921.0,
+    "ts": 1798351621.5266862,
+    "tx": 3.0
    }
   ],
   "4DQjZkEt7itdAuwMAVB4W7N2A7F9nW8PUALhFfZaivL4": [
@@ -15844,12 +15902,6 @@
    {
     "buyers": null,
     "mc": 10988.819110504453,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
-   {
-    "buyers": null,
-    "mc": 10988.819110504453,
     "ts": 1798349508.9132535,
     "tx": 0
    },
@@ -15888,6 +15940,12 @@
     "mc": 10988.819110504453,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 10988.819110504453,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "4gk7FL34bN55rUPrCxdP8V2ZjEJXp5ozS83j3Ksppump": [
@@ -15899,12 +15957,6 @@
    }
   ],
   "4jD4SrVmRQ19EV5JLJQzYafwJHe3xq1yDhC6GSAVrKea": [
-   {
-    "buyers": null,
-    "mc": 6164.84,
-    "ts": 1798348921.6254606,
-    "tx": 37.0
-   },
    {
     "buyers": null,
     "mc": 8223.29,
@@ -15946,6 +15998,12 @@
     "mc": 6183.85,
     "ts": 1798351333.8552544,
     "tx": 5.0
+   },
+   {
+    "buyers": null,
+    "mc": 5616.38,
+    "ts": 1798351621.5266862,
+    "tx": 10.0
    }
   ],
   "4jD7QVUbm8pBAPwrnZx8qYeaUWqpKimzogJoN6JUY8Ko": [
@@ -16025,12 +16083,6 @@
   "4utCXva9vLA5cCGtBfKjQWYyASTNzDUC532KvVfhpump": [
    {
     "buyers": null,
-    "mc": 8616.78,
-    "ts": 1798348777.6100833,
-    "tx": 6.0
-   },
-   {
-    "buyers": null,
     "mc": 9318.12,
     "ts": 1798348921.6254606,
     "tx": 7.0
@@ -16070,6 +16122,12 @@
     "mc": 10474.02,
     "ts": 1798351333.8552544,
     "tx": 6.0
+   },
+   {
+    "buyers": null,
+    "mc": 10638.66,
+    "ts": 1798351621.5266862,
+    "tx": 1.0
    }
   ],
   "4vPTrV6RJz3uSoiAgRNqq9XARxhERoVuH9uNHSkwiztp": [
@@ -16097,12 +16155,6 @@
    }
   ],
   "4zNeDakfioEjZrQJ5sm9YMdUHAHkeSyu9opFnKAWpump": [
-   {
-    "buyers": null,
-    "mc": 1706.95,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
    {
     "buyers": null,
     "mc": 1706.95,
@@ -16143,6 +16195,12 @@
     "buyers": null,
     "mc": 1706.95,
     "ts": 1798351333.8552544,
+    "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 1706.95,
+    "ts": 1798351621.5266862,
     "tx": 0
    }
   ],
@@ -16202,6 +16260,12 @@
     "mc": 2863.89,
     "ts": 1798350072.6614466,
     "tx": 1.0
+   },
+   {
+    "buyers": null,
+    "mc": 2512.7,
+    "ts": 1798351621.5266862,
+    "tx": 1.0
    }
   ],
   "5HkpoPwVVhnher5siwYxZ5ZpWNA8LmnmcRpSsFGNbbcb": [
@@ -16237,12 +16301,6 @@
    }
   ],
   "5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2": [
-   {
-    "buyers": null,
-    "mc": 22276088.0,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
    {
     "buyers": null,
     "mc": 22160651.0,
@@ -16284,6 +16342,12 @@
     "mc": 22145093.0,
     "ts": 1798351333.8552544,
     "tx": 1.0
+   },
+   {
+    "buyers": null,
+    "mc": 22145093.0,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "5WpwE9Z4wio1bcphQfF7oV7Tyx7EagT3oh3ovyJ1pump": [
@@ -16303,12 +16367,6 @@
    }
   ],
   "5b5prUum7FHfEhbsAkv2Y5SLxNu8xsg9p6PNhJ2kpump": [
-   {
-    "buyers": null,
-    "mc": 1093101.0,
-    "ts": 1798349220.4241035,
-    "tx": 30.0
-   },
    {
     "buyers": null,
     "mc": 1115204.0,
@@ -16350,6 +16408,12 @@
     "mc": 1071875.0,
     "ts": 1798351333.8552544,
     "tx": 42.0
+   },
+   {
+    "buyers": null,
+    "mc": 1074490.0,
+    "ts": 1798351621.5266862,
+    "tx": 17.0
    }
   ],
   "5gFx1nWGxeKXBTZgbfPwbwECnWH5C3bbvd24AfCaSgWQ": [
@@ -16385,12 +16449,6 @@
    }
   ],
   "5so4kmqqUvgtJdedUueDz64p4nEhJeCmodKbQqeppump": [
-   {
-    "buyers": null,
-    "mc": 1721.9143462331651,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
    {
     "buyers": null,
     "mc": 1721.9143462331651,
@@ -16432,6 +16490,12 @@
     "mc": 1721.9143462331651,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 1721.9143462331651,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "5uS8dNhUo7vgsGebsbejp7wftdSfWqYPnpPrXbFMJgGt": [
@@ -16456,6 +16520,14 @@
     "mc": 7881.640478,
     "ts": 1798348345.0173151,
     "tx": 18.0
+   }
+  ],
+  "5y6dXxGR5MLou3oz2UMv78v5qpnya6D3ZiMWQiCDpump": [
+   {
+    "buyers": null,
+    "mc": 63.78,
+    "ts": 1798351621.5266862,
+    "tx": 139.0
    }
   ],
   "5yggvja5YTNKThYeq9w3VSPw6gan7w3RJfHq2sZipump": [
@@ -16512,12 +16584,6 @@
    {
     "buyers": null,
     "mc": 661.1538391378482,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
-   {
-    "buyers": null,
-    "mc": 661.1538391378482,
     "ts": 1798349508.9132535,
     "tx": 0
    },
@@ -16555,6 +16621,12 @@
     "buyers": null,
     "mc": 661.1538391378482,
     "ts": 1798351333.8552544,
+    "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 661.1538391378482,
+    "ts": 1798351621.5266862,
     "tx": 0
    }
   ],
@@ -16610,6 +16682,12 @@
     "mc": 2945.94,
     "ts": 1798351333.8552544,
     "tx": 40.0
+   },
+   {
+    "buyers": null,
+    "mc": 2490.42,
+    "ts": 1798351621.5266862,
+    "tx": 8.0
    }
   ],
   "6Fbmz6AtwWAPRFBdm8hMB8wUAKRPkDNpZRGDUQ7upump": [
@@ -16660,12 +16738,6 @@
    {
     "buyers": null,
     "mc": 6740.0,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
-   {
-    "buyers": null,
-    "mc": 6740.0,
     "ts": 1798349508.9132535,
     "tx": 0
    },
@@ -16703,6 +16775,12 @@
     "buyers": null,
     "mc": 6740.0,
     "ts": 1798351333.8552544,
+    "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 6740.0,
+    "ts": 1798351621.5266862,
     "tx": 0
    }
   ],
@@ -16732,12 +16810,6 @@
    {
     "buyers": null,
     "mc": 1715.1207457254995,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
-   {
-    "buyers": null,
-    "mc": 1715.1207457254995,
     "ts": 1798349508.9132535,
     "tx": 0
    },
@@ -16775,6 +16847,12 @@
     "buyers": null,
     "mc": 1715.1207457254995,
     "ts": 1798351333.8552544,
+    "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 1715.1207457254995,
+    "ts": 1798351621.5266862,
     "tx": 0
    }
   ],
@@ -16842,6 +16920,12 @@
     "mc": 1707.78,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 1707.78,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "71YDM7j2jkVvBDCkG2p5rZ7pmQT5m6cVEtK78F8HUuMV": [
@@ -16861,12 +16945,6 @@
    }
   ],
   "739dnZEG4yaBWFsY8L8ZwrfhGG6dhtCSercW8Umspump": [
-   {
-    "buyers": null,
-    "mc": 2158340.0,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
    {
     "buyers": null,
     "mc": 2158340.0,
@@ -16908,6 +16986,12 @@
     "mc": 2158340.0,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 2158340.0,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "74TdS2fzqAG8RLCxRyEbkg9bd659qUjY3EmDcxF3pump": [
@@ -16935,12 +17019,6 @@
    }
   ],
   "75di7CCrMEZCuWRutH5CXHW2pNAmhLCRfWhMZFSBpump": [
-   {
-    "buyers": null,
-    "mc": 89584.0,
-    "ts": 1798349220.4241035,
-    "tx": 8.0
-   },
    {
     "buyers": null,
     "mc": 89415.0,
@@ -16982,6 +17060,12 @@
     "mc": 109993.0,
     "ts": 1798351333.8552544,
     "tx": 28.0
+   },
+   {
+    "buyers": null,
+    "mc": 99542.0,
+    "ts": 1798351621.5266862,
+    "tx": 16.0
    }
   ],
   "77jmiNVuizhaZeCeUpgqBicmg1U7sWxg5jDpUDqipump": [
@@ -16996,6 +17080,12 @@
     "mc": 114567.0,
     "ts": 1798351333.8552544,
     "tx": 1235.0
+   },
+   {
+    "buyers": null,
+    "mc": 98673.0,
+    "ts": 1798351621.5266862,
+    "tx": 1456.0
    }
   ],
   "78u8UGkQpq34Wd89WqjE4pnt92hiv6CAvd15HpY4pump": [
@@ -17020,15 +17110,15 @@
     "mc": 3039.99,
     "ts": 1798350444.5262952,
     "tx": 53.0
+   },
+   {
+    "buyers": null,
+    "mc": 3047.29,
+    "ts": 1798351621.5266862,
+    "tx": 10.0
    }
   ],
   "7EUi3KBjyYp3rMDJQZ3PbJHbYdiasRSg28BNcJTppump": [
-   {
-    "buyers": null,
-    "mc": 1681.35,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
    {
     "buyers": null,
     "mc": 1681.35,
@@ -17070,6 +17160,12 @@
     "mc": 1681.35,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 1681.35,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "7Kq6t3RCwojBou9YPytT438StcKVon2PQ3Wxc6Swpump": [
@@ -17097,12 +17193,6 @@
    }
   ],
   "7NoU8DCD4yHWkmrL4zRFZqFonWKnAjmnz2yBNh5ipump": [
-   {
-    "buyers": null,
-    "mc": 21163.84,
-    "ts": 1798348921.6254606,
-    "tx": 17.0
-   },
    {
     "buyers": null,
     "mc": 21338.19,
@@ -17144,6 +17234,12 @@
     "mc": 24739.36,
     "ts": 1798351333.8552544,
     "tx": 9.0
+   },
+   {
+    "buyers": null,
+    "mc": 23289.66,
+    "ts": 1798351621.5266862,
+    "tx": 18.0
    }
   ],
   "7RuGxxpQssSbiKgeTCh62Uzpd6YD3tbVmsFQF9ctpump": [
@@ -17161,12 +17257,6 @@
    }
   ],
   "7SL2VnfYsChvog5oQY9Nmtqu1wceaMiQzWoqoLQpump": [
-   {
-    "buyers": null,
-    "mc": 537040.0,
-    "ts": 1798349220.4241035,
-    "tx": 4.0
-   },
    {
     "buyers": null,
     "mc": 537040.0,
@@ -17208,6 +17298,12 @@
     "mc": 544285.0,
     "ts": 1798351333.8552544,
     "tx": 2.0
+   },
+   {
+    "buyers": null,
+    "mc": 536997.0,
+    "ts": 1798351621.5266862,
+    "tx": 2.0
    }
   ],
   "7UNgSW7N2X9jfP5TxyfUACQskpcHdJZpH398cCQzpump": [
@@ -17233,12 +17329,6 @@
    }
   ],
   "7bS1mH6MXbw1GnEkKTU6w5YLTywPkQ1w3YVZXWFupump": [
-   {
-    "buyers": null,
-    "mc": 1708.27,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
    {
     "buyers": null,
     "mc": 1708.27,
@@ -17280,6 +17370,12 @@
     "mc": 1708.27,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 1708.27,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "7chFWBEbWDT3nkBvcovcrUdN6dyxoNvEzDov3cH1pump": [
@@ -17294,6 +17390,12 @@
     "mc": 5404.2,
     "ts": 1798351333.8552544,
     "tx": 665.0
+   },
+   {
+    "buyers": null,
+    "mc": 4270.96,
+    "ts": 1798351621.5266862,
+    "tx": 487.0
    }
   ],
   "7i6astUWH9uHbfKHtUjeHe1qEUGX62wRMnwBzJC6Wv91": [
@@ -17305,12 +17407,6 @@
    }
   ],
   "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump": [
-   {
-    "buyers": null,
-    "mc": 1138252.0,
-    "ts": 1798349220.4241035,
-    "tx": 2.0
-   },
    {
     "buyers": null,
     "mc": 1128644.0,
@@ -17352,6 +17448,12 @@
     "mc": 1046639.0,
     "ts": 1798351333.8552544,
     "tx": 29.0
+   },
+   {
+    "buyers": null,
+    "mc": 1042272.0,
+    "ts": 1798351621.5266862,
+    "tx": 29.0
    }
   ],
   "7nx1PinMww9xrke3PvoJYiNQKKUGWmAjauGnQzpWpump": [
@@ -17360,6 +17462,14 @@
     "mc": 2173.24,
     "ts": 1798351333.8552544,
     "tx": 17.0
+   }
+  ],
+  "7pRNoegt4VzSYmBursHPf6KHtsg2MKaGqjZcfEebpump": [
+   {
+    "buyers": null,
+    "mc": 4182.46,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "7wra7eEf8DxNPsYaiicQVCcKdLTHhRmJx1k2PcYGpump": [
@@ -17472,15 +17582,15 @@
     "mc": 4569.0,
     "ts": 1798351333.8552544,
     "tx": 1.0
+   },
+   {
+    "buyers": null,
+    "mc": 4569.0,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "85Y9KVjP76oYVV1XHpmF4b3A7ETZCGrfuKc3BThRpump": [
-   {
-    "buyers": null,
-    "mc": 3374.1,
-    "ts": 1798342908.098213,
-    "tx": 15.0
-   },
    {
     "buyers": null,
     "mc": 2642.93,
@@ -17521,6 +17631,12 @@
     "buyers": null,
     "mc": 2425.46,
     "ts": 1798349220.4241035,
+    "tx": 1.0
+   },
+   {
+    "buyers": null,
+    "mc": 2428.52,
+    "ts": 1798351621.5266862,
     "tx": 1.0
    }
   ],
@@ -17736,15 +17852,15 @@
     "mc": 197016.0,
     "ts": 1798351333.8552544,
     "tx": 1700.0
+   },
+   {
+    "buyers": null,
+    "mc": 183702.0,
+    "ts": 1798351621.5266862,
+    "tx": 1733.0
    }
   ],
   "8odmAirgN8zjHwb1zNqss5ecU37H2o9i7YVcKvTtpump": [
-   {
-    "buyers": null,
-    "mc": 2021.8981864024483,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
    {
     "buyers": null,
     "mc": 2021.8981864024483,
@@ -17786,6 +17902,12 @@
     "mc": 2021.8981864024483,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 2021.8981864024483,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "8p85xQV2VqeeyE1G7AVYyBLfJBXULbp9GJ5gdj13pump": [
@@ -17797,12 +17919,6 @@
    }
   ],
   "8vNF7pyB33EyUn6fJVi2j6RimGtV7DUaDYojRzmLpump": [
-   {
-    "buyers": null,
-    "mc": 88644.0,
-    "ts": 1798349220.4241035,
-    "tx": 37.0
-   },
    {
     "buyers": null,
     "mc": 103589.0,
@@ -17844,6 +17960,12 @@
     "mc": 87004.0,
     "ts": 1798351333.8552544,
     "tx": 22.0
+   },
+   {
+    "buyers": null,
+    "mc": 85488.0,
+    "ts": 1798351621.5266862,
+    "tx": 40.0
    }
   ],
   "8vnAx1x4CsfqyvTYDGVAwnQuy71NqsjHCEm2MDc4U515": [
@@ -17879,12 +18001,6 @@
    }
   ],
   "9AvytnUKsLxPxFHFqS6VLxaxt5p6BhYNr53SD2Chpump": [
-   {
-    "buyers": null,
-    "mc": 1318031.0,
-    "ts": 1798349220.4241035,
-    "tx": 1.0
-   },
    {
     "buyers": null,
     "mc": 1319886.0,
@@ -17926,6 +18042,12 @@
     "mc": 1318841.0,
     "ts": 1798351333.8552544,
     "tx": 3.0
+   },
+   {
+    "buyers": null,
+    "mc": 1318254.0,
+    "ts": 1798351621.5266862,
+    "tx": 3.0
    }
   ],
   "9C8TYYSgde4geTcLKXoxZmUQHLGN2CZWm4L5pit2pump": [
@@ -17937,12 +18059,6 @@
    }
   ],
   "9Dhqtqn6CbMobNBcEZVDD6MUNJjsxdx4RNrtKWAUSoLC": [
-   {
-    "buyers": null,
-    "mc": 1196661.0,
-    "ts": 1798349220.4241035,
-    "tx": 9.0
-   },
    {
     "buyers": null,
     "mc": 1180550.0,
@@ -17984,6 +18100,12 @@
     "mc": 1134886.0,
     "ts": 1798351333.8552544,
     "tx": 7.0
+   },
+   {
+    "buyers": null,
+    "mc": 1144218.0,
+    "ts": 1798351621.5266862,
+    "tx": 17.0
    }
   ],
   "9F8HpdnAa3YgEMd2rkbjuyKPCdodD6vn38f4BfPzpump": [
@@ -18053,12 +18175,6 @@
   "9Pq7aLAbhDG2tTnS22cm6kuysZVcZpLFE368HWuypump": [
    {
     "buyers": null,
-    "mc": 205390.0,
-    "ts": 1798349220.4241035,
-    "tx": 64.0
-   },
-   {
-    "buyers": null,
     "mc": 201403.0,
     "ts": 1798349508.9132535,
     "tx": 83.0
@@ -18098,6 +18214,12 @@
     "mc": 214046.0,
     "ts": 1798351333.8552544,
     "tx": 69.0
+   },
+   {
+    "buyers": null,
+    "mc": 227260.0,
+    "ts": 1798351621.5266862,
+    "tx": 63.0
    }
   ],
   "9QnTNRe5JAcJybpBJsnoj6HwZPwJFxECECNe15oBpump": [
@@ -18144,12 +18266,6 @@
    {
     "buyers": null,
     "mc": 17579942.0,
-    "ts": 1798349220.4241035,
-    "tx": 26.0
-   },
-   {
-    "buyers": null,
-    "mc": 17579942.0,
     "ts": 1798349508.9132535,
     "tx": 0
    },
@@ -18188,6 +18304,12 @@
     "mc": 17596705.0,
     "ts": 1798351333.8552544,
     "tx": 2.0
+   },
+   {
+    "buyers": null,
+    "mc": 17564595.0,
+    "ts": 1798351621.5266862,
+    "tx": 7.0
    }
   ],
   "9hd48aS8g1j5aixPMZX4betc5kxu4YJwu6VbVhLfnxgP": [
@@ -18241,12 +18363,6 @@
   "9pxxZhzPLxn8ANm5oYd5zeMMBnW6K6uLWqHTTwGCpump": [
    {
     "buyers": null,
-    "mc": 339284.0,
-    "ts": 1798349220.4241035,
-    "tx": 1.0
-   },
-   {
-    "buyers": null,
     "mc": 343472.0,
     "ts": 1798349508.9132535,
     "tx": 2.0
@@ -18286,6 +18402,12 @@
     "mc": 333628.0,
     "ts": 1798351333.8552544,
     "tx": 14.0
+   },
+   {
+    "buyers": null,
+    "mc": 341998.0,
+    "ts": 1798351621.5266862,
+    "tx": 9.0
    }
   ],
   "9rjMU1346fnZDfqELdwk2tdcJPUpSiWAqKxRGY6GK9eK": [
@@ -18509,6 +18631,14 @@
     "tx": 108.0
    }
   ],
+  "AJKfovBZAuKLYTw6QF9Sib2j1GTAq65eRbyJwPDipump": [
+   {
+    "buyers": null,
+    "mc": 64.0,
+    "ts": 1798351621.5266862,
+    "tx": 532.0
+   }
+  ],
   "AMWYVK7a321C4aQbs4uTaymqzJ86PYz9q5AbFZBJi3zo": [
    {
     "buyers": null,
@@ -18532,6 +18662,12 @@
     "mc": 2225.45,
     "ts": 1798351333.8552544,
     "tx": 20.0
+   },
+   {
+    "buyers": null,
+    "mc": 2344.23,
+    "ts": 1798351621.5266862,
+    "tx": 26.0
    }
   ],
   "AeHkuNTdZTDvtkiaq9ouFmWLKFoBtafjffj3tt7hpump": [
@@ -18551,12 +18687,6 @@
    }
   ],
   "Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump": [
-   {
-    "buyers": null,
-    "mc": 16773757.0,
-    "ts": 1798349220.4241035,
-    "tx": 4.0
-   },
    {
     "buyers": null,
     "mc": 16794636.0,
@@ -18598,15 +18728,15 @@
     "mc": 16701068.0,
     "ts": 1798351333.8552544,
     "tx": 3.0
+   },
+   {
+    "buyers": null,
+    "mc": 16785332.0,
+    "ts": 1798351621.5266862,
+    "tx": 6.0
    }
   ],
   "ApVvHtNS3vCJzKH87a1uGuKPaQ5nyqtvK3SysTZepump": [
-   {
-    "buyers": null,
-    "mc": 7884.59,
-    "ts": 1798348777.6100833,
-    "tx": 4.0
-   },
    {
     "buyers": null,
     "mc": 7884.59,
@@ -18648,6 +18778,12 @@
     "mc": 8358.34,
     "ts": 1798351020.965121,
     "tx": 11.0
+   },
+   {
+    "buyers": null,
+    "mc": 7871.8,
+    "ts": 1798351621.5266862,
+    "tx": 2.0
    }
   ],
   "AvRxFXScDZq9zKYpUNGPvv9JxoRZtFFCEqsiSmpE4b4Q": [
@@ -18770,6 +18906,12 @@
     "mc": 2818.4,
     "ts": 1798351333.8552544,
     "tx": 101.0
+   },
+   {
+    "buyers": null,
+    "mc": 2593.61,
+    "ts": 1798351621.5266862,
+    "tx": 23.0
    }
   ],
   "BCAoqYcL4braiybXreAktfC1Ym2L9SFwhGf94Qcwpump": [
@@ -18856,12 +18998,6 @@
    {
     "buyers": null,
     "mc": 5089.0,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
-   {
-    "buyers": null,
-    "mc": 5089.0,
     "ts": 1798349508.9132535,
     "tx": 0
    },
@@ -18900,6 +19036,12 @@
     "mc": 5089.0,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 5089.0,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "BU6mCMa395KcWfBTvShDEwTrTZ1UgbQtRsMTjVK3akJq": [
@@ -18935,12 +19077,6 @@
    }
   ],
   "Bc7KjEZYsECE3hRap6srVfdHEDneQtQn1bxQewEUETCH": [
-   {
-    "buyers": null,
-    "mc": 197750.0,
-    "ts": 1798349220.4241035,
-    "tx": 5.0
-   },
    {
     "buyers": null,
     "mc": 197750.0,
@@ -18982,6 +19118,12 @@
     "mc": 205668.0,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 195458.0,
+    "ts": 1798351621.5266862,
+    "tx": 19.0
    }
   ],
   "BcU9ynXBzg33r4pYgEUyL6VD475HEDkPuGcKTeyEpump": [
@@ -19040,12 +19182,6 @@
    {
     "buyers": null,
     "mc": 1919.4,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
-   {
-    "buyers": null,
-    "mc": 1919.4,
     "ts": 1798349508.9132535,
     "tx": 0
    },
@@ -19083,6 +19219,12 @@
     "buyers": null,
     "mc": 1919.4,
     "ts": 1798351333.8552544,
+    "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 1919.4,
+    "ts": 1798351621.5266862,
     "tx": 0
    }
   ],
@@ -19226,12 +19368,6 @@
    {
     "buyers": null,
     "mc": 24640.48,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
-   {
-    "buyers": null,
-    "mc": 24640.48,
     "ts": 1798349508.9132535,
     "tx": 0
    },
@@ -19269,6 +19405,12 @@
     "buyers": null,
     "mc": 24640.48,
     "ts": 1798351333.8552544,
+    "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 24640.48,
+    "ts": 1798351621.5266862,
     "tx": 0
    }
   ],
@@ -19359,12 +19501,6 @@
   "Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump": [
    {
     "buyers": null,
-    "mc": 34583877.0,
-    "ts": 1798349220.4241035,
-    "tx": 2.0
-   },
-   {
-    "buyers": null,
     "mc": 34805486.0,
     "ts": 1798349508.9132535,
     "tx": 1.0
@@ -19404,6 +19540,12 @@
     "mc": 34776257.0,
     "ts": 1798351333.8552544,
     "tx": 3.0
+   },
+   {
+    "buyers": null,
+    "mc": 34776257.0,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "ChKSoiz1k2Bi5WQSGLPXZyfive4FwpRhDvvPKNgkpump": [
@@ -19635,12 +19777,6 @@
   "DKFj4aoMafxjtXf26VeSrXj6zLcTmwsbyya7PhkYpump": [
    {
     "buyers": null,
-    "mc": 14806.3,
-    "ts": 1798349220.4241035,
-    "tx": 6.0
-   },
-   {
-    "buyers": null,
     "mc": 14458.81,
     "ts": 1798349508.9132535,
     "tx": 4.0
@@ -19680,6 +19816,12 @@
     "mc": 14068.11,
     "ts": 1798351333.8552544,
     "tx": 1.0
+   },
+   {
+    "buyers": null,
+    "mc": 14051.41,
+    "ts": 1798351621.5266862,
+    "tx": 2.0
    }
   ],
   "DMmHHDhS9WcDurU89YGdye96ReAaxJpfxMvi6m1bTsLr": [
@@ -19691,12 +19833,6 @@
    }
   ],
   "DN19UoW5dbaN2PM7FPxz66zj7LVLjYFeKXKBFuq4pump": [
-   {
-    "buyers": null,
-    "mc": 1772.1053385151663,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
    {
     "buyers": null,
     "mc": 1772.1053385151663,
@@ -19738,6 +19874,12 @@
     "mc": 1772.1053385151663,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 1772.1053385151663,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "DRniMXfxiuUCrw42HHYQix65SiRRDv9BJtLGACvtqih8": [
@@ -19749,12 +19891,6 @@
    }
   ],
   "DSenzxKkwWvsV1AFCmTuLVs6M5oiv1KUBkfvrmogpump": [
-   {
-    "buyers": null,
-    "mc": 5966.97,
-    "ts": 1798349220.4241035,
-    "tx": 29.0
-   },
    {
     "buyers": null,
     "mc": 6066.07,
@@ -19796,15 +19932,15 @@
     "mc": 7240.99,
     "ts": 1798351333.8552544,
     "tx": 11.0
+   },
+   {
+    "buyers": null,
+    "mc": 7033.55,
+    "ts": 1798351621.5266862,
+    "tx": 7.0
    }
   ],
   "DU2c2p2PMAyjg7JN4gBHa3aYN5LWPmrSAeWxDDxWpump": [
-   {
-    "buyers": null,
-    "mc": 5283.057402673823,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
    {
     "buyers": null,
     "mc": 5281.88,
@@ -19845,6 +19981,12 @@
     "buyers": null,
     "mc": 5283.057402673823,
     "ts": 1798351333.8552544,
+    "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 5283.057402673823,
+    "ts": 1798351621.5266862,
     "tx": 0
    }
   ],
@@ -20010,12 +20152,6 @@
    {
     "buyers": null,
     "mc": 8547.65,
-    "ts": 1798347541.8034134,
-    "tx": 17.0
-   },
-   {
-    "buyers": null,
-    "mc": 8547.65,
     "ts": 1798347708.4530802,
     "tx": 8.0
    },
@@ -20053,6 +20189,12 @@
     "buyers": null,
     "mc": 7674.22,
     "ts": 1798351020.965121,
+    "tx": 1.0
+   },
+   {
+    "buyers": null,
+    "mc": 7637.63,
+    "ts": 1798351621.5266862,
     "tx": 1.0
    }
   ],
@@ -20108,6 +20250,12 @@
     "mc": 3903.07,
     "ts": 1798351333.8552544,
     "tx": 232.0
+   },
+   {
+    "buyers": null,
+    "mc": 2142.81,
+    "ts": 1798351621.5266862,
+    "tx": 110.0
    }
   ],
   "EVnYSYQaHeDhrmzNaJ6pyUdmdE17RcVZ4o89SJxjpump": [
@@ -20209,12 +20357,6 @@
   "EpFTb2XcGiMyGLykZ9VYmyPWz2AHEwAggqSbwJpypump": [
    {
     "buyers": null,
-    "mc": 1365977.0,
-    "ts": 1798349220.4241035,
-    "tx": 9.0
-   },
-   {
-    "buyers": null,
     "mc": 1363968.0,
     "ts": 1798349508.9132535,
     "tx": 4.0
@@ -20254,6 +20396,12 @@
     "mc": 1336189.0,
     "ts": 1798351333.8552544,
     "tx": 14.0
+   },
+   {
+    "buyers": null,
+    "mc": 1333863.0,
+    "ts": 1798351621.5266862,
+    "tx": 21.0
    }
   ],
   "EscJ2e7CBDHNicFvyg5hBfcmeEbSuq3xTxDKKY1EQXGM": [
@@ -20270,6 +20418,12 @@
     "mc": 2225.36,
     "ts": 1798351333.8552544,
     "tx": 449.0
+   },
+   {
+    "buyers": null,
+    "mc": 2183.34,
+    "ts": 1798351621.5266862,
+    "tx": 3.0
    }
   ],
   "EwvaWdktFjxxEc2mbzfLAjp6ZF6B2YZ4rALiUEsqECrD": [
@@ -20289,12 +20443,6 @@
    }
   ],
   "F1GWmp725bKSEuMkc2sqiMyrzR3WqdbsGsmYoR1mpump": [
-   {
-    "buyers": null,
-    "mc": 203187.0,
-    "ts": 1798349220.4241035,
-    "tx": 5.0
-   },
    {
     "buyers": null,
     "mc": 198444.0,
@@ -20336,6 +20484,12 @@
     "mc": 199937.0,
     "ts": 1798351333.8552544,
     "tx": 3.0
+   },
+   {
+    "buyers": null,
+    "mc": 205772.0,
+    "ts": 1798351621.5266862,
+    "tx": 1.0
    }
   ],
   "F3JXkpG7bjKB1TydzhF1UQir9YCA4mqGBqeN4DRmXRgN": [
@@ -20347,12 +20501,6 @@
    }
   ],
   "F4qNi7GcPvzkccyYkCajqdE94A82npNhqequtqsQpump": [
-   {
-    "buyers": null,
-    "mc": 60673.0,
-    "ts": 1798348921.6254606,
-    "tx": 2.0
-   },
    {
     "buyers": null,
     "mc": 60673.0,
@@ -20394,6 +20542,12 @@
     "mc": 59740.0,
     "ts": 1798351333.8552544,
     "tx": 1.0
+   },
+   {
+    "buyers": null,
+    "mc": 59740.0,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "F5HY4g6LRzRVjhQRx365rVvZqLwucrmDt7nBCseUpump": [
@@ -20513,12 +20667,6 @@
   "FYgaJcuqXyL7RWdpgUHcxc2Lx74hDUyhuvEAAMv8pump": [
    {
     "buyers": null,
-    "mc": 204160.0,
-    "ts": 1798349220.4241035,
-    "tx": 11.0
-   },
-   {
-    "buyers": null,
     "mc": 199792.0,
     "ts": 1798349508.9132535,
     "tx": 8.0
@@ -20558,6 +20706,12 @@
     "mc": 175861.0,
     "ts": 1798351333.8552544,
     "tx": 25.0
+   },
+   {
+    "buyers": null,
+    "mc": 170284.0,
+    "ts": 1798351621.5266862,
+    "tx": 12.0
    }
   ],
   "FaBjhNzW3RZ4ASHoeia4FBfzAeg5p187KANJxP5Epump": [
@@ -20577,12 +20731,6 @@
    }
   ],
   "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump": [
-   {
-    "buyers": null,
-    "mc": 699854.0,
-    "ts": 1798349220.4241035,
-    "tx": 109.0
-   },
    {
     "buyers": null,
     "mc": 699572.0,
@@ -20624,15 +20772,23 @@
     "mc": 716419.0,
     "ts": 1798351333.8552544,
     "tx": 118.0
+   },
+   {
+    "buyers": null,
+    "mc": 716699.0,
+    "ts": 1798351621.5266862,
+    "tx": 113.0
+   }
+  ],
+  "FegoFH1MHULipmgw3A8nfxBQbzCuA9BPSZTRxRh9pump": [
+   {
+    "buyers": null,
+    "mc": 3.05,
+    "ts": 1798351621.5266862,
+    "tx": 244.0
    }
   ],
   "Fn5ikZ1VagQTt1B94zBeLP1Gixp2BCxtXVspUk9Vpump": [
-   {
-    "buyers": null,
-    "mc": 1815.0541643021406,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
    {
     "buyers": null,
     "mc": 1815.0541643021406,
@@ -20673,6 +20829,12 @@
     "buyers": null,
     "mc": 1815.0541643021406,
     "ts": 1798351333.8552544,
+    "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 1815.0541643021406,
+    "ts": 1798351621.5266862,
     "tx": 0
    }
   ],
@@ -20722,6 +20884,12 @@
     "mc": 264233.0,
     "ts": 1798349809.5683022,
     "tx": 2686.0
+   },
+   {
+    "buyers": null,
+    "mc": 192495.0,
+    "ts": 1798351621.5266862,
+    "tx": 1268.0
    }
   ],
   "G8ipGPDFfyYLHQLGe1mjHuDi8JE7QrSAdA9Ypqdhpump": [
@@ -20898,12 +21066,6 @@
    {
     "buyers": null,
     "mc": 43454.697288034615,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
-   {
-    "buyers": null,
-    "mc": 43454.697288034615,
     "ts": 1798349508.9132535,
     "tx": 0
    },
@@ -20941,6 +21103,12 @@
     "buyers": null,
     "mc": 43454.697288034615,
     "ts": 1798351333.8552544,
+    "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 43454.697288034615,
+    "ts": 1798351621.5266862,
     "tx": 0
    }
   ],
@@ -20955,12 +21123,6 @@
   "GYBvUR5YJcupXECftQGjA5KWGr4fJ3uWjA8PhEtaBPKn": [
    {
     "buyers": null,
-    "mc": 6178.829014929714,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
-   {
-    "buyers": null,
     "mc": 6173.66,
     "ts": 1798349508.9132535,
     "tx": 0
@@ -20999,6 +21161,12 @@
     "buyers": null,
     "mc": 6178.829014929714,
     "ts": 1798351333.8552544,
+    "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 6178.829014929714,
+    "ts": 1798351621.5266862,
     "tx": 0
    }
   ],
@@ -21036,6 +21204,14 @@
     "mc": 23941.66,
     "ts": 1798348921.6254606,
     "tx": 469.0
+   }
+  ],
+  "H5PyZ1JNNhCMPMbcKwAjc75ok7dCaTuUfYb5nJKupump": [
+   {
+    "buyers": null,
+    "mc": 2240.73,
+    "ts": 1798351621.5266862,
+    "tx": 88.0
    }
   ],
   "H9cQX2g7xjBwXDWrN7ApuLU8jSQMuFJrGGJJrQTLpump": [
@@ -21086,12 +21262,6 @@
    {
     "buyers": null,
     "mc": 1768.42,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
-   {
-    "buyers": null,
-    "mc": 1768.42,
     "ts": 1798349508.9132535,
     "tx": 0
    },
@@ -21129,6 +21299,12 @@
     "buyers": null,
     "mc": 1768.42,
     "ts": 1798351333.8552544,
+    "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 1768.42,
+    "ts": 1798351621.5266862,
     "tx": 0
    }
   ],
@@ -21201,12 +21377,6 @@
   "Hg5Ja55T5wESq4vyFoiVCMeHXtGyVA69X2UHq8hgpump": [
    {
     "buyers": null,
-    "mc": 3557230.0,
-    "ts": 1798349220.4241035,
-    "tx": 1.0
-   },
-   {
-    "buyers": null,
     "mc": 3477820.0,
     "ts": 1798349508.9132535,
     "tx": 2.0
@@ -21246,6 +21416,12 @@
     "mc": 3498151.0,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 3498151.0,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "HiNcMCSMskUpHgdFty8SAFqJ1BYL5nTnsYo4biLrpump": [
@@ -21265,12 +21441,6 @@
    }
   ],
   "HoThezbKtVHpzYBADtunW9nSN4tZXoVePTYVyFFNpump": [
-   {
-    "buyers": null,
-    "mc": 2831.1183292328888,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
    {
     "buyers": null,
     "mc": 2831.1183292328888,
@@ -21312,6 +21482,12 @@
     "mc": 2831.1183292328888,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 2831.1183292328888,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "HqKhV5MyzmEpfpFBxFKGJrRvMsLZaB42tEwUE5Topump": [
@@ -21323,12 +21499,6 @@
    }
   ],
   "Hu7o93UsaRNPFR6VYwBTZKbthdd9Yw3GgcWwZbCtpump": [
-   {
-    "buyers": null,
-    "mc": 195220.0,
-    "ts": 1798348777.6100833,
-    "tx": 508.0
-   },
    {
     "buyers": null,
     "mc": 166662.0,
@@ -21370,6 +21540,12 @@
     "mc": 177053.0,
     "ts": 1798351333.8552544,
     "tx": 430.0
+   },
+   {
+    "buyers": null,
+    "mc": 200712.0,
+    "ts": 1798351621.5266862,
+    "tx": 515.0
    }
   ],
   "HwS9PKNGfUpX2U1HCkc2sy7rQWiasH7zrMaPmg8Cpump": [
@@ -21482,15 +21658,15 @@
     "mc": 3380.79,
     "ts": 1798351333.8552544,
     "tx": 835.0
+   },
+   {
+    "buyers": null,
+    "mc": 2941.25,
+    "ts": 1798351621.5266862,
+    "tx": 226.0
    }
   ],
   "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump": [
-   {
-    "buyers": null,
-    "mc": 555295.0,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
    {
     "buyers": null,
     "mc": 555295.0,
@@ -21531,6 +21707,12 @@
     "buyers": null,
     "mc": 554997.0,
     "ts": 1798351333.8552544,
+    "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 554997.0,
+    "ts": 1798351621.5266862,
     "tx": 0
    }
   ],
@@ -21620,12 +21802,6 @@
    {
     "buyers": null,
     "mc": 2862.701113236388,
-    "ts": 1798349220.4241035,
-    "tx": 0
-   },
-   {
-    "buyers": null,
-    "mc": 2862.701113236388,
     "ts": 1798349508.9132535,
     "tx": 0
    },
@@ -21664,6 +21840,12 @@
     "mc": 2862.701113236388,
     "ts": 1798351333.8552544,
     "tx": 0
+   },
+   {
+    "buyers": null,
+    "mc": 2862.701113236388,
+    "ts": 1798351621.5266862,
+    "tx": 0
    }
   ],
   "d5cxTfavXuQigzx18f5rAX2hosw4uBxnAYsVL3KeR4Y": [
@@ -21699,12 +21881,6 @@
    }
   ],
   "rbCxVXkYJGTCzmt3YTusQTCy63UmnTHoboXM9eGpump": [
-   {
-    "buyers": null,
-    "mc": 2319950.0,
-    "ts": 1798347132.6867244,
-    "tx": 6.0
-   },
    {
     "buyers": null,
     "mc": 2282857.0,
@@ -21746,6 +21922,20 @@
     "mc": 2751349.0,
     "ts": 1798351333.8552544,
     "tx": 6.0
+   },
+   {
+    "buyers": null,
+    "mc": 2670029.0,
+    "ts": 1798351621.5266862,
+    "tx": 7.0
+   }
+  ],
+  "sF6vCkvbbjh6qWf1DLSZHexg1jsGEaLMp1WM5wRpump": [
+   {
+    "buyers": null,
+    "mc": 18905.97,
+    "ts": 1798351621.5266862,
+    "tx": 1.0
    }
   ],
   "yG1KXbMrTh4hhHWZPEJmDQYXAg7sgwXbUZUCQpDpump": [
@@ -21769,31 +21959,31 @@
   "count": 1,
   "utc_day": "2026-12-24"
  },
- "last_run": "2026-12-27T06:02:21+00:00",
+ "last_run": "2026-12-27T06:07:07+00:00",
  "narrative_mints": [
   "0xc22955b28e092060bc5d1e1f3b9d4dcd81091111",
   "0x7008ed7fdfa1fd5be00cd5c1ca8c7723eb8ce533",
   "8pVaVcBtvbDsxYtvsM26CtVcjzjtemvYfVqcQ6aYpump",
   "3LmA4q8dPSK5TB7KDJTAmwSVxHY2QczAZ9kYUmw3ETyW",
   "3bUsDkoiQB5j2UQRLFBmB4SJGeKG5jswnTeds5zepump",
-  "0x7fe2183ba8dc9ce6090b2253c7cafd5375bcedcd",
   "0x9746103881a3497f08f21b244b65bb4ec4d94c80",
+  "0x7fe2183ba8dc9ce6090b2253c7cafd5375bcedcd",
   "0xa78f61d3a785384c579b39b1dce2860c396539e7",
   "0x788628f5baa5f2d37fee210d775c1809dcca9d85",
-  "0x1a093ad7c925539c5641119df44bdee87013991e",
-  "0x95ded6c686a7611a2347d332356b7094a22c604a",
-  "0x14a415cd2dcaac1510d82cecbb94597bbf14ae00",
   "0xaa48e2cda96e07b710dbda3a54779a723fde38d3",
+  "0x1a093ad7c925539c5641119df44bdee87013991e",
+  "0x14a415cd2dcaac1510d82cecbb94597bbf14ae00",
+  "0x95ded6c686a7611a2347d332356b7094a22c604a",
   "EKi8g1fwzFLRWcxMsjcCoUvHUJCafCDaiXhCAxePDum5",
   "46N1f2ktSQH9iSNfdaE3XuhLoxMW4CSH2WxGxXJ8pump",
   "0x0ed6b1233cbb8765b6be066b952c9456200f5096",
   "GBYnYP5WKGzKbbgqn3niDe8i33XFHwGKTSuxuXf1pump",
   "DjNrYdT8oWe7x8iUk4pCJK3zhfxUgbU2EKN6tuRopump",
   "0x0cf7b78a8d741771ea269b4708998a85489186c9",
+  "AUvhbwv29Uzcn2DPWoftwViVY2yGNcD2gUhYqFqwpump",
   "GHtLF7drbYXGTHX73uSxqPKkJUzDqcBNe2M9fzjJzr3j",
   "EH1xG69zC8pqN87miFTZUXbmfcD6hWeQKLJE3MGUUqsi",
   "5hB3aXGWfEPRziAaYM8Gejvqo6WUae62uYNAxe5rpump",
-  "AUvhbwv29Uzcn2DPWoftwViVY2yGNcD2gUhYqFqwpump",
   "5EMuhCcA9YGT6PmSU8V2mqoPDarhwMktJ17VXWPcpump",
   "3hTouqs5T2STqfFZdTkhLXJPeH6X58RNmEa1e6Xtpump",
   "CnjCdkE1rDi4Vee2X1eKzhQK67975GVF6VDxuSLFpump",
@@ -21812,7 +22002,7 @@
   "E6gBcPxwwahhvCmXex3YQdXxDyzyBaLpDEAQyYcepump",
   "0xcae117ca6bc8a341d2e7207f30e180f0e5618b9d"
  ],
- "narrative_query_idx": 4,
+ "narrative_query_idx": 0,
  "narratives": {
   "agi": {
    "active": true,
@@ -25092,9 +25282,17 @@
      "reposts": null,
      "ts": 1798351198.0621798,
      "views": null
+    },
+    {
+     "authors": 1,
+     "likes": null,
+     "mentions": 1,
+     "reposts": null,
+     "ts": 1798351502.545063,
+     "views": null
     }
    ],
-   "last_seen_at": 1798351198.0621798,
+   "last_seen_at": 1798351502.545063,
    "original_url": "https://x.com/elonmusk/status/2137053194534478130",
    "phrase": "Yes",
    "post_id": "2137053194534478130",
@@ -25280,7 +25478,7 @@
   "max_drawdown_pct": 0.0,
   "open": null,
   "peak_equity": 0.0,
-  "rejected": 2267
+  "rejected": 2268
  },
  "peak_mc": {
   "0x000008d2175f9aeaddb2430c26f8a6f73c5a0000": {
@@ -25321,7 +25519,11 @@
   },
   "0x0238d7ac66e33221cf807dd5a1cc61924b6bffff": {
    "mc": 2551.06,
-   "ts": 1798350983.634861
+   "ts": 1798351583.8152347
+  },
+  "0x025830cd9a30e3f7206b230d9383c00881508b8c": {
+   "mc": 3.0,
+   "ts": 1798351583.843287
   },
   "0x02adca3da33901d8b07fab145eaa7e5f210f7ed5": {
    "mc": 8780.0,
@@ -25361,7 +25563,7 @@
   },
   "0x053c11803791b50ee9079cd06050fd418db1ad12": {
    "mc": 12865.0,
-   "ts": 1798350983.591418
+   "ts": 1798351583.8230457
   },
   "0x057511d3b0e5a77b5c12ca0a1bac954099d1c75c": {
    "mc": 8854.0,
@@ -25397,7 +25599,7 @@
   },
   "0x076b2c101c6279e3fbd2d6a06ebd8f8aac7b7dc7": {
    "mc": 0.0,
-   "ts": 1798350983.5964859
+   "ts": 1798351583.8302033
   },
   "0x07b3d902783c3c12b077508c3b5c00113d1291d0": {
    "mc": 13477023.0,
@@ -25517,7 +25719,7 @@
   },
   "0x0cf7b78a8d741771ea269b4708998a85489186c9": {
    "mc": 103663.0,
-   "ts": 1798351288.9598846
+   "ts": 1798351502.545063
   },
   "0x0d14563d99e66a3667a4acfe1020ff6bd2dd7777": {
    "mc": 14603.0,
@@ -25565,7 +25767,7 @@
   },
   "0x0ed6b1233cbb8765b6be066b952c9456200f5096": {
    "mc": 121.0,
-   "ts": 1798351288.9339674
+   "ts": 1798351502.545063
   },
   "0x0ee125c8af9a9cae306725b7d844d0fbd1bc55c6": {
    "mc": 15116.0,
@@ -25615,6 +25817,10 @@
    "mc": 109474383.0,
    "ts": 1798348884.9338748
   },
+  "0x11294ecf8b6abcade06e29598cc4c8e354375f10": {
+   "mc": 11652.0,
+   "ts": 1798351583.8109562
+  },
   "0x1130afc05d560fbbddee81e8fdf2299685e515c5": {
    "mc": 14789.0,
    "ts": 1798348287.4819164
@@ -25650,6 +25856,10 @@
   "0x1215cc4e5c2ff570eb490387e95988ceb669c426": {
    "mc": 17438.0,
    "ts": 1798341148.992626
+  },
+  "0x1225a0b0b73186f4057bf1951ad718eb1d56ffff": {
+   "mc": 2551.51,
+   "ts": 1798351583.8343406
   },
   "0x12586869669fda00a291d87b8f1088aa200effff": {
    "mc": 2550.97,
@@ -25697,7 +25907,7 @@
   },
   "0x14a415cd2dcaac1510d82cecbb94597bbf14ae00": {
    "mc": 0.0,
-   "ts": 1798351288.8953564
+   "ts": 1798351502.545063
   },
   "0x14bc6823a660a30afb94c02b5f296cafee8bffff": {
    "mc": 2549.39,
@@ -25767,6 +25977,10 @@
    "mc": 216929742.0,
    "ts": 1798344940.3642943
   },
+  "0x17abe687ce4d364a9875bdd885f4f18d7e01ffff": {
+   "mc": 2549.97,
+   "ts": 1798351583.852767
+  },
   "0x1803ed8c731a32f60cfaf6a6499c52861aff7777": {
    "mc": 3743.0,
    "ts": 1798337154.6725593
@@ -25817,7 +26031,7 @@
   },
   "0x1a093ad7c925539c5641119df44bdee87013991e": {
    "mc": 0.0,
-   "ts": 1798351288.876293
+   "ts": 1798351502.545063
   },
   "0x1a44233fae8d50f1aeb3a5d58dd426ff4814cb53": {
    "mc": 38706715.0,
@@ -25833,7 +26047,7 @@
   },
   "0x1ab7a04dafad0fbb8fe3d623b8e00df7235f5d55": {
    "mc": 152148.0,
-   "ts": 1798351289.0187683
+   "ts": 1798351502.545063
   },
   "0x1b38f6cd2b169f17e3f0ea33dc808583150cc287": {
    "mc": 4292.0,
@@ -25979,10 +26193,6 @@
    "mc": 14288.0,
    "ts": 1798350983.627113
   },
-  "0x23d81af6573fc833ea719162b81f550e5ec5ffff": {
-   "mc": 2552.17,
-   "ts": 1798335384.582729
-  },
   "0x23e1f6f46547a8af053d7f6a85511692c4f46ee8": {
    "mc": 14938.0,
    "ts": 1798336285.5576453
@@ -26001,7 +26211,7 @@
   },
   "0x250002aa7da083b3dea703d27a4f9eaa10b089f8": {
    "mc": 5019.0,
-   "ts": 1798351198.0621798
+   "ts": 1798351502.545063
   },
   "0x255d5fac8fb9a2fc8e7cd12c192b0fd9dc80f91c": {
    "mc": 15398.0,
@@ -26161,7 +26371,7 @@
   },
   "0x30b49b2e6dc69fc44fb3fa014602c182a19119ae": {
    "mc": 315565.0,
-   "ts": 1798351198.0621798
+   "ts": 1798351502.545063
   },
   "0x30dd8cce5abbb0002140581329185f863a4affff": {
    "mc": 2552.72,
@@ -26473,7 +26683,7 @@
   },
   "0x47fb260e384c807c7f365f754239408cd1ff34f2": {
    "mc": 36242.0,
-   "ts": 1798351289.0287683
+   "ts": 1798351502.545063
   },
   "0x4835090089c0fa733f4a7f21953d15eb41497777": {
    "mc": 6153.0,
@@ -26823,10 +27033,6 @@
    "mc": 2551.57,
    "ts": 1798342882.2437932
   },
-  "0x5f70eb09a0b03ad37ca0d508b53e8ead5a351009": {
-   "mc": 12471.0,
-   "ts": 1798335384.5493433
-  },
   "0x5f7d7de5ec680661f30dffd65af592e47196c461": {
    "mc": 2881.0,
    "ts": 1798350383.5486958
@@ -26942,6 +27148,10 @@
   "0x669560468f9fa6bb27e7e92ef1d86eb422b9ffff": {
    "mc": 2550.43,
    "ts": 1798336885.5285256
+  },
+  "0x673b66253f9ea106ec7e4376cfd82ce0c697f51c": {
+   "mc": 976.0,
+   "ts": 1798351583.8278198
   },
   "0x67a0abb64a5944fa7c19a81d465883fa1d10ffff": {
    "mc": 2552.61,
@@ -27077,7 +27287,7 @@
   },
   "0x7008ed7fdfa1fd5be00cd5c1ca8c7723eb8ce533": {
    "mc": 17795.0,
-   "ts": 1798351288.7980342
+   "ts": 1798351502.545063
   },
   "0x701fd74ad4eee343a56360a2d23462120717b849": {
    "mc": 3515.0,
@@ -27118,14 +27328,6 @@
   "0x72849fccb5a5ed3bcd7a1932b1051b7b326affff": {
    "mc": 2550.42,
    "ts": 1798345582.6181216
-  },
-  "0x730b838a89609a061b6b9c1d1c1414f29b55ffff": {
-   "mc": 2552.17,
-   "ts": 1798335384.58913
-  },
-  "0x73601a7a76645a5d615a3b98f5dd939e03edffff": {
-   "mc": 2552.72,
-   "ts": 1798335384.5633137
   },
   "0x738806e5f42e67f41dfaaa393d41aae87ce4ffff": {
    "mc": 5855569984.0,
@@ -27193,7 +27395,7 @@
   },
   "0x788628f5baa5f2d37fee210d775c1809dcca9d85": {
    "mc": 0.0,
-   "ts": 1798351288.8671787
+   "ts": 1798351502.545063
   },
   "0x79051b56dbb43a9da58f6bf3f31b14e49314ffff": {
    "mc": 2552.71,
@@ -27305,11 +27507,7 @@
   },
   "0x7fe2183ba8dc9ce6090b2253c7cafd5375bcedcd": {
    "mc": 0.0,
-   "ts": 1798351288.8381972
-  },
-  "0x80880813ec6457d4bf146c9a7d6c3a6cf1a0d4dd": {
-   "mc": 39.0,
-   "ts": 1798335384.5958512
+   "ts": 1798351502.545063
   },
   "0x808ac9aeb8be1eb426ac6f46dfaa1c10db867142": {
    "mc": 66697.0,
@@ -27353,7 +27551,7 @@
   },
   "0x846c1fc852a4da9c25545a73f7701b55215c9c4d": {
    "mc": 235074.0,
-   "ts": 1798351198.0621798
+   "ts": 1798351502.545063
   },
   "0x849e77d6d0d166bc3656423aae55ed6a87faa807": {
    "mc": 1094.0,
@@ -27617,7 +27815,7 @@
   },
   "0x95ded6c686a7611a2347d332356b7094a22c604a": {
    "mc": 0.0,
-   "ts": 1798351288.8859196
+   "ts": 1798351502.545063
   },
   "0x95f0ba490522dbe8bcb66d783b94470003903a00": {
    "mc": 84737.0,
@@ -27649,7 +27847,7 @@
   },
   "0x9746103881a3497f08f21b244b65bb4ec4d94c80": {
    "mc": 0.0,
-   "ts": 1798351288.8477995
+   "ts": 1798351502.545063
   },
   "0x97f6f3a78df1324be3cf5bfed48c8358eaf2ffff": {
    "mc": 2550.53,
@@ -27687,17 +27885,13 @@
    "mc": 2546.71,
    "ts": 1798337485.9367764
   },
-  "0x997f512ee7d7e1f1fe1692275de636c478694b85": {
-   "mc": 59130.0,
-   "ts": 1798335384.5762799
-  },
   "0x99991c6aabba5a096f24f250b73580f5179b9999": {
    "mc": 168992602.0,
    "ts": 1798346216.439936
   },
   "0x99ab9b694ba7752f9a29d57d92d2afdfa431bce4": {
    "mc": 1728.0,
-   "ts": 1798351198.0621798
+   "ts": 1798351502.545063
   },
   "0x99f6fc5734406346e7e0478565944bea7ee3ffff": {
    "mc": 2555.9,
@@ -27845,7 +28039,7 @@
   },
   "0xa6047daec136271ce5dca4d903646821c52d4bb9": {
    "mc": 248.0,
-   "ts": 1798351289.02206
+   "ts": 1798351502.545063
   },
   "0xa621062412242775ae3b9deaa71793f7ce611835": {
    "mc": 16945.0,
@@ -27889,7 +28083,7 @@
   },
   "0xa78f61d3a785384c579b39b1dce2860c396539e7": {
    "mc": 0.0,
-   "ts": 1798351288.857753
+   "ts": 1798351502.545063
   },
   "0xa799a002f1e561b68635b9f5448407681ae02c13": {
    "mc": 58415.0,
@@ -27933,7 +28127,7 @@
   },
   "0xaa48e2cda96e07b710dbda3a54779a723fde38d3": {
    "mc": 0.0,
-   "ts": 1798351288.9054472
+   "ts": 1798351502.545063
   },
   "0xaa5b37557e48d07820500c1c961bc277c62affff": {
    "mc": 2550.97,
@@ -28107,10 +28301,6 @@
    "mc": 0.0,
    "ts": 1798341382.5226157
   },
-  "0xb2bb488bc194d4ab628538382699e7cd9e3fe0c4": {
-   "mc": 12579.0,
-   "ts": 1798335384.5563333
-  },
   "0xb2d97c4ed2d0ef452654f5cab3da3735b5e6f3ab": {
    "mc": 53198428.0,
    "ts": 1798348746.5860016
@@ -28199,6 +28389,10 @@
    "mc": 2550.41,
    "ts": 1798345285.1533258
   },
+  "0xb8ad30a291cbfe14492f726be38c483d6aabd39e": {
+   "mc": 1.0,
+   "ts": 1798351583.8391442
+  },
   "0xb8addcfbb2364de10d52279bf28e7968e42c2d8b": {
    "mc": 2501.0,
    "ts": 1798344940.3274996
@@ -28246,6 +28440,10 @@
   "0xbb413df27a3c4cdf5ca8ca36cc08fddec000d07e": {
    "mc": 2811.0,
    "ts": 1798338982.8805072
+  },
+  "0xbb6b69039d6a51314b6f56ed7ea29d3c5d8effff": {
+   "mc": 2551.51,
+   "ts": 1798351583.819465
   },
   "0xbb8e25ddcd847b57ff052e99657a964f08d7e8c0": {
    "mc": 7268.0,
@@ -28337,7 +28535,7 @@
   },
   "0xc22955b28e092060bc5d1e1f3b9d4dcd81091111": {
    "mc": 1123575.0,
-   "ts": 1798351288.785673
+   "ts": 1798351502.545063
   },
   "0xc36a21685095dbb2cb2b3576122ab619e084ffff": {
    "mc": 2551.62,
@@ -28441,7 +28639,7 @@
   },
   "0xcae117ca6bc8a341d2e7207f30e180f0e5618b9d": {
    "mc": 228068078.0,
-   "ts": 1798351198.0621798
+   "ts": 1798351583.806259
   },
   "0xcb585250f852c6c6bf90434ab21a00f02833a4af": {
    "mc": 136866422.0,
@@ -28587,10 +28785,6 @@
    "mc": 20662.0,
    "ts": 1798346486.1153262
   },
-  "0xd5b7d7f97d4f6d272c02f0bd794d92a0a13d76d7": {
-   "mc": 75435.0,
-   "ts": 1798335384.569857
-  },
   "0xd5eaaac47bd1993d661bc087e15dfb079a7f3c19": {
    "mc": 8056767.0,
    "ts": 1798335887.637037
@@ -28645,7 +28839,7 @@
   },
   "0xda3ed78d225052b339858752b5fe6ad9479f7777": {
    "mc": 2593.0,
-   "ts": 1798351198.0621798
+   "ts": 1798351502.545063
   },
   "0xda453326c7600ba60626aaec22cb117fd879ffff": {
    "mc": 2552.71,
@@ -28717,7 +28911,7 @@
   },
   "0xe09ddfde3892e48cdb6345f36238d8c3c9c62aa1": {
    "mc": 79858.0,
-   "ts": 1798351198.0621798
+   "ts": 1798351502.545063
   },
   "0xe0cd4cacddcbf4f36e845407ce53e87717b6601d": {
    "mc": 58073033.0,
@@ -28801,7 +28995,7 @@
   },
   "0xe81440043716426d2c87806c1d8c5023700cffff": {
    "mc": 39200.76,
-   "ts": 1798350983.5905058
+   "ts": 1798351583.8140247
   },
   "0xe8c93310af068aa50bd7bf0ebfa459df2a02ceba": {
    "mc": 29367.0,
@@ -28934,6 +29128,10 @@
   "0xefe09fe7e3e47d71d0a64b43bdad6ff7c2c54fad": {
    "mc": 11991.0,
    "ts": 1798340486.3265522
+  },
+  "0xf0deed79f0552e9ce046bc2ca11f11128854383c": {
+   "mc": 1756.0,
+   "ts": 1798351583.8480403
   },
   "0xf2aafff725625b339e349d8d1cbae8c87d6e7dbe": {
    "mc": 0.0,
@@ -29217,7 +29415,7 @@
   },
   "2Jj6yeKgpiXg7r7b6rNUkSnUJjrrpS7CmHt9fp2Mpump": {
    "mc": 1880.6,
-   "ts": 1798351289.035411
+   "ts": 1798351502.545063
   },
   "2KWA7xRfGg2TxBETPQhUHFceXNQGzS6qUs6brm5upump": {
    "mc": 0.0,
@@ -29277,7 +29475,7 @@
   },
   "2c6vrL2X7sm2edHwpb3mSFSh8q6qU9CvbNdMZud8pump": {
    "mc": 112128488.0,
-   "ts": 1798350983.6020238
+   "ts": 1798351583.8313787
   },
   "2cs19Afum26gMWmajTMQ4kWdNpwwumqqeu7MPw5RPf53": {
    "mc": 2019.07,
@@ -29355,6 +29553,10 @@
    "mc": 0.03,
    "ts": 1798337154.6080673
   },
+  "2wmNDUsLPxA7YaXwuDbLSNoQUGik8HmpprjGVmPipump": {
+   "mc": 17333.8,
+   "ts": 1798351583.8373168
+  },
   "2zB5h43aCngXnyFCBL8twjKxhKtr6ky6CGjXknxLpump": {
    "mc": 1705.54,
    "ts": 1798338617.2419395
@@ -29365,7 +29567,7 @@
   },
   "33yWWNmcQWCfS1fapcyfjnJaEUr43aPFoUgLGiski4WW": {
    "mc": 1673.9,
-   "ts": 1798351289.015629
+   "ts": 1798351502.545063
   },
   "34XqjFbCnzdhPZUWjYSqyvVhsS9ajRbrYG5ZG9AFdFF8": {
    "mc": 18081.0,
@@ -29453,7 +29655,7 @@
   },
   "3LmA4q8dPSK5TB7KDJTAmwSVxHY2QczAZ9kYUmw3ETyW": {
    "mc": 3065.43,
-   "ts": 1798351288.8186338
+   "ts": 1798351502.545063
   },
   "3MDufLCBGuHCfqx5nmUAfP1Hs14h7ujAhMcshktd9nBv": {
    "mc": 1684.22,
@@ -29505,7 +29707,7 @@
   },
   "3bUsDkoiQB5j2UQRLFBmB4SJGeKG5jswnTeds5zepump": {
    "mc": 1.0,
-   "ts": 1798351288.8283393
+   "ts": 1798351502.545063
   },
   "3bu2JcFLAnrDNM4HeXR33TEHqBV2aGpYEFN4K1H6pump": {
    "mc": 24870.58,
@@ -29525,7 +29727,7 @@
   },
   "3fZ7wgRmqmgZUS34JPKp4zWubtT7xYxJw3HBmb2kpump": {
    "mc": 3707.08,
-   "ts": 1798351289.0090072
+   "ts": 1798351502.545063
   },
   "3hR4pnT6jScLB3jhyGWL5eJytMWoG5bvGAvMyh8Ppump": {
    "mc": 0.0,
@@ -29533,7 +29735,7 @@
   },
   "3hTouqs5T2STqfFZdTkhLXJPeH6X58RNmEa1e6Xtpump": {
    "mc": 1680.34,
-   "ts": 1798351288.9901993
+   "ts": 1798351502.545063
   },
   "3joMReCCSESngJEpFLoKR2dNcChjSRCDtybQet5uSpse": {
    "mc": 100999.0,
@@ -29568,8 +29770,8 @@
    "ts": 1798345927.397786
   },
   "3r5cMYNqs4HxMC8XtuTnh6TxcCEMgiREtLF2GQ8mpump": {
-   "mc": 17735.58,
-   "ts": 1798351027.6472092
+   "mc": 25647.0,
+   "ts": 1798351583.8089118
   },
   "3r6bM3NLNu7QMDujG2pwVkwHLfwRCgeh8zdgmmw9bBd5": {
    "mc": 0.03,
@@ -29596,8 +29798,8 @@
    "ts": 1798338982.8383713
   },
   "42Y2EQdo6trYmB9apTiApACEBb4oTn5WDn6KWTWqpump": {
-   "mc": 1554728799.0,
-   "ts": 1798350983.5923374
+   "mc": 1554878806.0,
+   "ts": 1798351583.8164558
   },
   "43heP78hf3gdTmkwRHwUemhJmLayHrLzU8XRTTKPf5iv": {
    "mc": 58922.0,
@@ -29609,7 +29811,7 @@
   },
   "46N1f2ktSQH9iSNfdaE3XuhLoxMW4CSH2WxGxXJ8pump": {
    "mc": 1118.0,
-   "ts": 1798351288.9237726
+   "ts": 1798351502.545063
   },
   "46mWog2Ajf4C9c2U7cQ87xMX3qpvXFBYJRp5wngxhdBW": {
    "mc": 0.15,
@@ -29617,7 +29819,7 @@
   },
   "47MpD2CfEZEmJESzkrAmtGi74ieuWC96o1hRRbTDpump": {
    "mc": 127480105.0,
-   "ts": 1798350983.6056535
+   "ts": 1798351583.8355331
   },
   "47Rtnqdanx4EELPa29cDDhANQPRNoJHXhvC5P86Xpump": {
    "mc": 10479.91,
@@ -29713,7 +29915,7 @@
   },
   "4ZyzdWvStwXFLbynJVo8Yb5obwZW2MiPLVanXq4gpump": {
    "mc": 14536.75,
-   "ts": 1798350983.5955586
+   "ts": 1798351583.8218658
   },
   "4aWcKHEzxbhhN8YGh2Gw7bkrbG6Jq81Qb4paaVj7GZaa": {
    "mc": 28106.0,
@@ -29869,7 +30071,7 @@
   },
   "5EMuhCcA9YGT6PmSU8V2mqoPDarhwMktJ17VXWPcpump": {
    "mc": 0.33,
-   "ts": 1798351288.9857166
+   "ts": 1798351502.545063
   },
   "5FhAmdntsVGBrTKsqZDJDRmhohdWz3fQwzixaHrvRMi4": {
    "mc": 1897.46,
@@ -29973,7 +30175,11 @@
   },
   "5hB3aXGWfEPRziAaYM8Gejvqo6WUae62uYNAxe5rpump": {
    "mc": 1926.43,
-   "ts": 1798351288.9761846
+   "ts": 1798351502.545063
+  },
+  "5hfna8VR5GFVQ4xJ2rjoj3aEahsv5LMj54TDXhqh2rfG": {
+   "mc": 140666774.0,
+   "ts": 1798351583.846256
   },
   "5hpq7orrotvUv8WTcaKXQ6EeMPzj162RUSBPMC7mZiMv": {
    "mc": 68531231.0,
@@ -30005,7 +30211,7 @@
   },
   "5ncjxroYnJJ9DaXQA3gCNRCVDx6XgdioHb1BCXxrcMYt": {
    "mc": 489457.0,
-   "ts": 1798351289.005557
+   "ts": 1798351502.545063
   },
   "5q9bCUnLFcBVEyHG2TC5CVHbNnMiQYUh5xZPt4Z7VDfV": {
    "mc": 20651.0,
@@ -30149,7 +30355,7 @@
   },
   "6GKu17erMC46ZWC5CeAanWsJobs8ZGyFWuGqm86A8sNo": {
    "mc": 43089.0,
-   "ts": 1798350983.6093268
+   "ts": 1798351583.8403385
   },
   "6GScbcdL1MfgbBaVZ2DeDiGV8k9vNcvWNbdj3a9npump": {
    "mc": 6732.78,
@@ -30268,8 +30474,8 @@
    "ts": 1798350024.4612963
   },
   "6mDtJN2bDC8CSh4PqWGbgciBQY7bqGP44NJ4uKcDDuRY": {
-   "mc": 142894.0,
-   "ts": 1798350983.616593
+   "mc": 146636.0,
+   "ts": 1798351583.8415227
   },
   "6mmEpBUYdfNdWN4nByn1uuN7pry5SZKsaBp3Ea23pump": {
    "mc": 8821.0,
@@ -30415,10 +30621,6 @@
    "mc": 15885.64,
    "ts": 1798351288.8555615
   },
-  "7drmv1K8PYKXKXLnuV11Y7yLdEjJLkGYTKmzHj6wBSu8": {
-   "mc": 0.03,
-   "ts": 1798335384.606168
-  },
   "7fodN5Vn21kZdGfvA178ZNctqsZ2kCGVRHfFNEkboop": {
    "mc": 10909.0,
    "ts": 1798348884.9959147
@@ -30453,7 +30655,7 @@
   },
   "7iyigouXsmaNd1Ecd5QUQnLQ6EvE4byyBAiuyK7ppump": {
    "mc": 83714.0,
-   "ts": 1798350983.6188662
+   "ts": 1798351583.853955
   },
   "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump": {
    "mc": 1368753.0,
@@ -30545,7 +30747,7 @@
   },
   "84qgQrzzkgQU7ve21QW8K8k9wt7nYgN8uAX26v6epump": {
    "mc": 1674.76,
-   "ts": 1798351198.0621798
+   "ts": 1798351502.545063
   },
   "85Y9KVjP76oYVV1XHpmF4b3A7ETZCGrfuKc3BThRpump": {
    "mc": 11653.88,
@@ -30697,7 +30899,7 @@
   },
   "8mWQLteb7HKq1M1Em7xaPBCkFpknjusuwt3852LTcY37": {
    "mc": 196255270.0,
-   "ts": 1798350983.6102333
+   "ts": 1798351583.8325586
   },
   "8nvb91gRtQXC73HpwTGSJu74iiCGsHQacApUtsrHpump": {
    "mc": 151176.0,
@@ -30713,7 +30915,7 @@
   },
   "8pVaVcBtvbDsxYtvsM26CtVcjzjtemvYfVqcQ6aYpump": {
    "mc": 1685.51,
-   "ts": 1798351288.8090422
+   "ts": 1798351502.545063
   },
   "8qNhZAKJouHXsW9yYoCLHG9Aagn4Gq7j9iMMvUTGJw7G": {
    "mc": 21610.0,
@@ -30797,7 +30999,7 @@
   },
   "96PjmX4Q3KBdbmbvJg7qPgnFD4ynMoHqAcbBoHuepump": {
    "mc": 3776.68,
-   "ts": 1798351289.0320897
+   "ts": 1798351502.545063
   },
   "96vkhqLLgz8oDn8dVq7q3N5PpmpVwDkchtk9BUhYg7Cz": {
    "mc": 22.31,
@@ -31093,7 +31295,7 @@
   },
   "AUvhbwv29Uzcn2DPWoftwViVY2yGNcD2gUhYqFqwpump": {
    "mc": 1678.33,
-   "ts": 1798351288.9809546
+   "ts": 1798351502.545063
   },
   "AVE2ZMx7s5ZCqKj6vuZLxjJDsrxPW9cBN6AaTLv6Sztn": {
    "mc": 0.0,
@@ -31213,7 +31415,7 @@
   },
   "AxmyjW6FQdTo4m64L3gRVqkt9YxrWo8j9UCQdBwspump": {
    "mc": 378.16,
-   "ts": 1798351288.9992292
+   "ts": 1798351502.545063
   },
   "AyPnG3d1P7nVMsYgFrvq2rCyyzb7ohMPbySt8JLBpump": {
    "mc": 73728.0,
@@ -31273,7 +31475,7 @@
   },
   "BBuXPzBvBJ2uNoRFbsvmy5AR3vNiGZCToKbDc8Xpump": {
    "mc": 8921.55,
-   "ts": 1798350983.6010706
+   "ts": 1798351583.829017
   },
   "BCDzpQreNggbgJN7DaXDDuVhtNqEVZUAcK5mH9uupump": {
    "mc": 808.27,
@@ -31310,10 +31512,6 @@
   "BK3KD16EnA9cDekX4DBqcXq1yt8JSCNRNFqo1peKfoW1": {
    "mc": 0.15,
    "ts": 1798338982.8437552
-  },
-  "BK9AJo2XniS2av4Q8FppDcYce8cHcaBxmMCk1m4Gpump": {
-   "mc": 40601.0,
-   "ts": 1798335384.5621486
   },
   "BLnQ53AynSzADY1Qe7N36TUM9jzsWnPRY8ZVxLjmpump": {
    "mc": 14638.62,
@@ -31393,7 +31591,7 @@
   },
   "BjkoB6Q4NR6i3pn2SHJz52FaHQBNJo948dave3bkpump": {
    "mc": 90467.0,
-   "ts": 1798350983.6125274
+   "ts": 1798351583.8444762
   },
   "BjqxX71TEzoADLFtBRxEEy3c44ChpumHAjVXhygCwguL": {
    "mc": 4122.1,
@@ -31414,6 +31612,10 @@
   "BmVs7NUPJqh8azqTqNdbEVXhHYU58tdkfu2rkKtkwSpU": {
    "mc": 33429.0,
    "ts": 1798346783.0160394
+  },
+  "Bna3ci4NBhwpoJ78PNjGjT8q3ZdK3HhjpMTPHMsepump": {
+   "mc": 42288.0,
+   "ts": 1798351583.8128018
   },
   "BoTx8y9ynfdxf5ZjWtCoBVkff52qKA82ysaLU8ZM6d8T": {
    "mc": 994960.0,
@@ -31625,7 +31827,7 @@
   },
   "Cg89beRo5RAtweqxF6j8QpnYbjq28hLpDAcF9MVHpump": {
    "mc": 1673.9,
-   "ts": 1798351289.0253744
+   "ts": 1798351502.545063
   },
   "ChUCkjY7TjisK48adBV5pFYpogzjtrjKKec6BpTBpump": {
    "mc": 134.98,
@@ -31669,7 +31871,7 @@
   },
   "CnjCdkE1rDi4Vee2X1eKzhQK67975GVF6VDxuSLFpump": {
    "mc": 0.8,
-   "ts": 1798351288.9947386
+   "ts": 1798351502.545063
   },
   "Cp8uJ6pfdwQdk5myvZpaaxrnhQVeNvnYhBHzXS9sCWL4": {
    "mc": 20525.0,
@@ -31717,7 +31919,7 @@
   },
   "DAawN4RmcH4Sqa6fMkmhhJJxBSFzBxF542K3ekypump": {
    "mc": 1058.0,
-   "ts": 1798351289.0123193
+   "ts": 1798351502.545063
   },
   "DBRiDgJAMsM95moTzJs7M9LnkGErpbv9v6CUR1DXnUu5": {
    "mc": 94807460.0,
@@ -31869,7 +32071,7 @@
   },
   "DjNrYdT8oWe7x8iUk4pCJK3zhfxUgbU2EKN6tuRopump": {
    "mc": 1679.51,
-   "ts": 1798351288.9518065
+   "ts": 1798351502.545063
   },
   "Dm7XMhbucwQd7BHWmP9DJavk594UREzXcs9TbgpeLym2": {
    "mc": 112097015.0,
@@ -31925,7 +32127,7 @@
   },
   "DupG4vVbKbJpsSu3wHAFgLFnWLH2TgcuWJAEsigupump": {
    "mc": 44191.0,
-   "ts": 1798350983.5895586
+   "ts": 1798351583.8206773
   },
   "DvpvURwVfTo84tuv5tJGWa9iSN7WwwbP2x5ya49qpump": {
    "mc": 27313.0,
@@ -31981,7 +32183,7 @@
   },
   "E6gBcPxwwahhvCmXex3YQdXxDyzyBaLpDEAQyYcepump": {
    "mc": 3082.72,
-   "ts": 1798351289.0376797
+   "ts": 1798351502.545063
   },
   "E6gFWXxenBgAoQeg3tYzD7PyC37xa6AH34pSkTvRirAL": {
    "mc": 1673.07,
@@ -32029,7 +32231,7 @@
   },
   "EH1xG69zC8pqN87miFTZUXbmfcD6hWeQKLJE3MGUUqsi": {
    "mc": 2069.33,
-   "ts": 1798351288.9713798
+   "ts": 1798351502.545063
   },
   "EHpaxqVVjyyPt2cjfft5SqTkfaEjCF7RUCaFxCrZpump": {
    "mc": 9567.0,
@@ -32037,7 +32239,7 @@
   },
   "EKi8g1fwzFLRWcxMsjcCoUvHUJCafCDaiXhCAxePDum5": {
    "mc": 1685.2,
-   "ts": 1798351288.9154143
+   "ts": 1798351502.545063
   },
   "EKo8hELP78aSUxopHBEwWoZ5Smuq7Fi7FizsANzQyD8J": {
    "mc": 0.03,
@@ -32132,8 +32334,8 @@
    "ts": 1798351289.044791
   },
   "Ej2tbbzLiKh9cVFw7uStNbjxzNhoTnnG5V2HCEVpump": {
-   "mc": 268368113.0,
-   "ts": 1798350983.6156864
+   "mc": 268959739.0,
+   "ts": 1798351583.849231
   },
   "Ek8VnnVkbyHghD2XWEVag6MUVVBa3j3Tc7SDgWoCBAGS": {
    "mc": 50149.0,
@@ -32181,7 +32383,7 @@
   },
   "ExLLn846NN1MRe4zKMmXgbM1CRqu4HmfnFPkKf5tptzj": {
    "mc": 256928571429.0,
-   "ts": 1798350983.6033843
+   "ts": 1798351583.8551323
   },
   "ExTRL1kNCTfzUaz648ZhF69sih66Usm5ZgFkhg4P1Zv2": {
    "mc": 307752692.0,
@@ -32270,6 +32472,10 @@
   "FJ7qeAaNNneMHArbfyi3cYnGykFaVbHwXoba5j9qpju1": {
    "mc": 5216.13,
    "ts": 1798351296.4977982
+  },
+  "FK7BJW292VrzA4WCYTZo54MPHHvhMzc9AU3qNusud3eh": {
+   "mc": 13391.0,
+   "ts": 1798351583.8260245
   },
   "FKkDMWqFUTZcW6zacy9ikP5cdTb4dbXCtz3WkSyqpump": {
    "mc": 21018.0,
@@ -32465,7 +32671,7 @@
   },
   "FyhMHc7gese1Qwn8tXsk1tVjEVdgqEqQJbPXrH69aw6i": {
    "mc": 78610.0,
-   "ts": 1798351198.0621798
+   "ts": 1798351502.545063
   },
   "FzVRRCE49Nu5DxxiDqtW8Y3yagrPQdrDu7ZLRqi4pump": {
    "mc": 11441.3,
@@ -32478,10 +32684,6 @@
   "G2cyxdybo96b7YSnLSwg3J3LLU5saUiE2ksh7uv7eJce": {
    "mc": 23754.0,
    "ts": 1798339582.4300985
-  },
-  "G3GqqK7VBnkudpNnCZhTUYADrqpDvunrzAfbHEwX1jyJ": {
-   "mc": 45933.0,
-   "ts": 1798335384.581583
   },
   "G5Rfg786gcP3HfXk1ZaaFntm8VeqHuEafwJCnwvcpump": {
    "mc": 3988.15,
@@ -32501,11 +32703,11 @@
   },
   "G8as6Ygh1mi3NLPBJ1ioUd3WYqvwSSYrfeDjThHipump": {
    "mc": 1576473.0,
-   "ts": 1798350983.58573
+   "ts": 1798351583.8077016
   },
   "GBYnYP5WKGzKbbgqn3niDe8i33XFHwGKTSuxuXf1pump": {
    "mc": 3094.8,
-   "ts": 1798351288.9432263
+   "ts": 1798351502.545063
   },
   "GCuAF55bKmKtZCBdQdE9SRaAEmBUMvmfZyPhUFXQ3ZDq": {
    "mc": 103886.0,
@@ -32525,7 +32727,7 @@
   },
   "GHtLF7drbYXGTHX73uSxqPKkJUzDqcBNe2M9fzjJzr3j": {
    "mc": 18705.0,
-   "ts": 1798351288.966483
+   "ts": 1798351502.545063
   },
   "GKTyGqcMzqdjLLQ9e2ZjiYuStwBeQTWZhLAmgDKmxnCD": {
    "mc": 2.0,
@@ -32593,7 +32795,7 @@
   },
   "Gd7BCo8qs6U8XZ61W7TbQ3ydF4DNmRzD3HG1ndtFCdXu": {
    "mc": 107351.0,
-   "ts": 1798350983.5973868
+   "ts": 1798351583.8242283
   },
   "GfLMqG4VhkHosFx48xor6AqGJzNMNjFEeNaJGCDN2K88": {
    "mc": 3056.62,
@@ -32863,10 +33065,6 @@
    "mc": 13515.8,
    "ts": 1798344085.5533323
   },
-  "HiCCBhheQps1RhDJngSqizD8Nn2SktBvWoHmtBoFYP4W": {
-   "mc": 0.03,
-   "ts": 1798335384.5751193
-  },
   "HmCxqpgxaQng3A73F7vLgJjc9sr6ACFt8CEJwWY2hMGR": {
    "mc": 801031.0,
    "ts": 1798351288.840645
@@ -32983,10 +33181,6 @@
    "mc": 37318.0,
    "ts": 1798343672.1884766
   },
-  "KZjuktmMK3raPrt6e6BUU2HcxTAAmJgkLHpnkENoGjT": {
-   "mc": 44590.0,
-   "ts": 1798335384.5947263
-  },
   "L1mef4M8arTwya3pbuZWvRP7Sz2E1RQQXBJZX3Fpump": {
    "mc": 13.0,
    "ts": 1798351289.0332067
@@ -33097,7 +33291,7 @@
   },
   "UHN5tbB5Am3cEcK15QMZo59yK3JdbFPY2ccdRRvpump": {
    "mc": 3.17,
-   "ts": 1798351289.0023348
+   "ts": 1798351502.545063
   },
   "UhZkC3KWD2qJ9amsLNuMCzBADpcSbYo7ufYYPwVx9CT": {
    "mc": 27178.0,
@@ -33159,6 +33353,10 @@
    "mc": 492074.0,
    "ts": 1798351288.9065626
   },
+  "eHFUpF9cGu8EqkDN1VpoYfA787cX2XQFYi1vJimAhG1": {
+   "mc": 23289.0,
+   "ts": 1798351583.8510072
+  },
   "gQt7BuxmGWmUPPF1qoQ2eC4vqRj47QNwVM6CVTNpump": {
    "mc": 1226.0,
    "ts": 1798351288.9677877
@@ -33169,7 +33367,7 @@
   },
   "gV4eYq2YKiJTQUqqcAABPjB6hDxZEoaSWoJgYzxpump": {
    "mc": 1673.9,
-   "ts": 1798351198.0621798
+   "ts": 1798351502.545063
   },
   "gx9xDj8ifn3krXU9xskG7wa4to3ADiGkFk4zXf8D3gA": {
    "mc": 20122.0,
@@ -33252,8 +33450,8 @@
    "ts": 1798341683.6975298
   },
   "svd6AfM6VTQdQWvF81YXBGy1cSNYunPwdpxdUA9pump": {
-   "mc": 3934260.0,
-   "ts": 1798350983.613433
+   "mc": 4323492.0,
+   "ts": 1798351583.8176594
   },
   "tWptfEUbftiQCSF54P1XErzXadDVYFvwZ43iQDgpump": {
    "mc": 306160.0,
@@ -33417,7 +33615,7 @@
    "dex_boosts": 3,
    "dex_profiles": 3,
    "dex_takeovers": 3,
-   "x": 1841
+   "x": 1842
   },
   "gaps": [
    {
@@ -33542,12 +33740,6 @@
    }
   ],
   "history": [
-   {
-    "ts": 1798337221.3691828,
-    "warnings": [
-     "X search failed"
-    ]
-   },
    {
     "ts": 1798337554.3069527,
     "warnings": [
@@ -33829,11 +34021,17 @@
     "warnings": [
      "X search failed"
     ]
+   },
+   {
+    "ts": 1798351627.9449778,
+    "warnings": [
+     "X search failed"
+    ]
    }
   ],
-  "last_scan_at": 1798351341.0556731,
+  "last_scan_at": 1798351627.9449778,
   "missed_scans": 429,
-  "x_search_failures": 1841
+  "x_search_failures": 1842
  },
  "scoreboard_sent": {
   "weekly:2026-12-13:free": 1797124628.3089693,
@@ -34162,25 +34360,71 @@
      "ts": 1798350983.6339126,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": 15.580243139648438,
+     "holders": null,
+     "liquidity": null,
+     "mc": 2551.06,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351583.8146226,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 5.577231591796875,
+    "age": 15.580243139648438,
     "holders": null,
     "liquidity": null,
     "mc": 2551.06,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798350983.6339126,
+    "ts": 1798351583.8146226,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798350983.6339126,
+   "last_seen_at": 1798351583.8146226,
    "mc_at_discovery": 2551.06,
    "name": "FIEND",
    "peak_mc": 2551.06,
    "sym": "FIEND"
+  },
+  "0x025830cd9a30e3f7206b230d9383c00881508b8c": {
+   "alerted": false,
+   "ca": "0x025830cd9a30e3f7206b230d9383c00881508b8c",
+   "first_seen_at": 1798351583.8420935,
+   "history": [
+    {
+     "age": 4.947367960611979,
+     "holders": null,
+     "liquidity": null,
+     "mc": 3.0,
+     "price_change": -99.97,
+     "social_mentions": null,
+     "ts": 1798351583.8420935,
+     "tweet_views": null,
+     "volume": 779.84
+    }
+   ],
+   "kind": "discovered",
+   "last": {
+    "age": 4.947367960611979,
+    "holders": null,
+    "liquidity": null,
+    "mc": 3.0,
+    "price_change": -99.97,
+    "social_mentions": null,
+    "ts": 1798351583.8420935,
+    "tweet_views": null,
+    "volume": 779.84
+   },
+   "last_seen_at": 1798351583.8420935,
+   "mc_at_discovery": 3.0,
+   "name": "fish",
+   "peak_mc": 3.0,
+   "sym": "fish"
   },
   "0x039dd6d814693a37bffb8261757fa04343c0e3a9": {
    "alerted": false,
@@ -34948,21 +35192,32 @@
      "ts": 1798350983.5909586,
      "tweet_views": null,
      "volume": 1431.72
+    },
+    {
+     "age": 21.613706958007814,
+     "holders": null,
+     "liquidity": null,
+     "mc": 1.0,
+     "price_change": -99.99,
+     "social_mentions": null,
+     "ts": 1798351583.8224366,
+     "tweet_views": null,
+     "volume": 1431.72
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 11.609848791503905,
+    "age": 21.613706958007814,
     "holders": null,
     "liquidity": null,
     "mc": 1.0,
     "price_change": -99.99,
     "social_mentions": null,
-    "ts": 1798350983.5909586,
+    "ts": 1798351583.8224366,
     "tweet_views": null,
     "volume": 1431.72
    },
-   "last_seen_at": 1798350983.5909586,
+   "last_seen_at": 1798351583.8224366,
    "mc_at_discovery": 12865.0,
    "name": "Doctor",
    "peak_mc": 12865.0,
@@ -35868,21 +36123,32 @@
      "ts": 1798350983.596023,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": 1037.713826167806,
+     "holders": null,
+     "liquidity": null,
+     "mc": 0.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351583.829592,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 1027.7099334269205,
+    "age": 1037.713826167806,
     "holders": null,
     "liquidity": null,
     "mc": 0.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798350983.596023,
+    "ts": 1798351583.829592,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798350983.596023,
+   "last_seen_at": 1798351583.829592,
    "mc_at_discovery": 0.0,
    "name": "ARK",
    "peak_mc": 0.0,
@@ -38048,21 +38314,43 @@
      "ts": 1798351288.9592748,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 150.33,
+     "mc": 103663.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 55.68,
+     "mc": 102980.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 160786.88265423584,
+    "age": null,
     "holders": null,
-    "liquidity": 150.33,
-    "mc": 103663.0,
+    "liquidity": 55.68,
+    "mc": 102980.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.9592748,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.9592748,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 103663.0,
    "name": "STARSHIPCOIN",
    "peak_mc": 103663.0,
@@ -38430,25 +38718,82 @@
      "ts": 1798351288.9333549,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 0.01,
+     "mc": 121.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 5.84,
+     "mc": 59.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 1589441.715555595,
+    "age": null,
     "holders": null,
-    "liquidity": 0.01,
-    "mc": 121.0,
+    "liquidity": 5.84,
+    "mc": 59.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.9333549,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.9333549,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 121.0,
    "name": "Starship",
    "peak_mc": 121.0,
    "sym": "SSP"
+  },
+  "0x11294ecf8b6abcade06e29598cc4c8e354375f10": {
+   "alerted": false,
+   "ca": "0x11294ecf8b6abcade06e29598cc4c8e354375f10",
+   "first_seen_at": 1798351583.8095012,
+   "history": [
+    {
+     "age": 1.6968245646158855,
+     "holders": null,
+     "liquidity": 21591.28,
+     "mc": 11652.0,
+     "price_change": 13.56,
+     "social_mentions": null,
+     "ts": 1798351583.8095012,
+     "tweet_views": null,
+     "volume": 795.64
+    }
+   ],
+   "kind": "discovered",
+   "last": {
+    "age": 1.6968245646158855,
+    "holders": null,
+    "liquidity": 21591.28,
+    "mc": 11652.0,
+    "price_change": 13.56,
+    "social_mentions": null,
+    "ts": 1798351583.8095012,
+    "tweet_views": null,
+    "volume": 795.64
+   },
+   "last_seen_at": 1798351583.8095012,
+   "mc_at_discovery": 11652.0,
+   "name": "fish",
+   "peak_mc": 11652.0,
+   "sym": "fish"
   },
   "0x120df10205e6cb38facc993cfd46b223e27effff": {
    "alerted": false,
@@ -38484,6 +38829,41 @@
    "name": "Genome X",
    "peak_mc": 2552.71,
    "sym": "GENOME"
+  },
+  "0x1225a0b0b73186f4057bf1951ad718eb1d56ffff": {
+   "alerted": false,
+   "ca": "0x1225a0b0b73186f4057bf1951ad718eb1d56ffff",
+   "first_seen_at": 1798351583.8331394,
+   "history": [
+    {
+     "age": 4.297218623860677,
+     "holders": null,
+     "liquidity": null,
+     "mc": 2551.51,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351583.8331394,
+     "tweet_views": null,
+     "volume": null
+    }
+   ],
+   "kind": "discovered",
+   "last": {
+    "age": 4.297218623860677,
+    "holders": null,
+    "liquidity": null,
+    "mc": 2551.51,
+    "price_change": null,
+    "social_mentions": null,
+    "ts": 1798351583.8331394,
+    "tweet_views": null,
+    "volume": null
+   },
+   "last_seen_at": 1798351583.8331394,
+   "mc_at_discovery": 2551.51,
+   "name": "AVE2027",
+   "peak_mc": 2551.51,
+   "sym": "AVE2027"
   },
   "0x12586869669fda00a291d87b8f1088aa200effff": {
    "alerted": false,
@@ -38682,60 +39062,71 @@
      "ts": 1798351288.8947947,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 0.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 538299.6982462768,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 0.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.8947947,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.8947947,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 0.0,
    "name": "Yes Token",
    "peak_mc": 0.0,
    "sym": "Yes"
   },
-  "0x14cfe3d53945859c086c60aa56556c5574bb9d6a": {
+  "0x17abe687ce4d364a9875bdd885f4f18d7e01ffff": {
    "alerted": false,
-   "ca": "0x14cfe3d53945859c086c60aa56556c5574bb9d6a",
-   "first_seen_at": 1798349781.6092577,
+   "ca": "0x17abe687ce4d364a9875bdd885f4f18d7e01ffff",
+   "first_seen_at": 1798351583.8515759,
    "history": [
     {
-     "age": 3.560153975423177,
+     "age": 7.814192545572917,
      "holders": null,
-     "liquidity": 1813.54,
-     "mc": 1027.0,
-     "price_change": 17.59,
+     "liquidity": null,
+     "mc": 2549.97,
+     "price_change": null,
      "social_mentions": null,
-     "ts": 1798349781.6092577,
+     "ts": 1798351583.8515759,
      "tweet_views": null,
-     "volume": 106.77
+     "volume": null
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 3.560153975423177,
+    "age": 7.814192545572917,
     "holders": null,
-    "liquidity": 1813.54,
-    "mc": 1027.0,
-    "price_change": 17.59,
+    "liquidity": null,
+    "mc": 2549.97,
+    "price_change": null,
     "social_mentions": null,
-    "ts": 1798349781.6092577,
+    "ts": 1798351583.8515759,
     "tweet_views": null,
-    "volume": 106.77
+    "volume": null
    },
-   "last_seen_at": 1798349781.6092577,
-   "mc_at_discovery": 1027.0,
-   "name": "CrystalIn Protocol",
-   "peak_mc": 1027.0,
-   "sym": "AMCM"
+   "last_seen_at": 1798351583.8515759,
+   "mc_at_discovery": 2549.97,
+   "name": "The Big 27",
+   "peak_mc": 2549.97,
+   "sym": "BIG 27"
   },
   "0x186e06796aba985caa18c8dd058b2d9cb029b95a": {
    "alerted": false,
@@ -38934,21 +39325,32 @@
      "ts": 1798351288.8757803,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 0.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 138059.19792940674,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 0.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.8757803,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.8757803,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 0.0,
    "name": "Yes Token",
    "peak_mc": 0.0,
@@ -39081,21 +39483,32 @@
      "ts": 1798351289.0182471,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 150626.47,
+     "mc": 152148.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 14510.600303857422,
+    "age": null,
     "holders": null,
     "liquidity": 150626.47,
     "mc": 152148.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351289.0182471,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351289.0182471,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 152148.0,
    "name": "TryNoah.AI",
    "peak_mc": 152148.0,
@@ -39335,6 +39748,17 @@
      "ts": 1798351198.0621798,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 5019.41,
+     "mc": 5019.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
@@ -39345,11 +39769,11 @@
     "mc": 5019.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351198.0621798,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351198.0621798,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 5019.0,
    "name": "Arkseal",
    "peak_mc": 5019.0,
@@ -39389,41 +39813,6 @@
    "name": "Qcat",
    "peak_mc": 2550.52,
    "sym": "Qcat"
-  },
-  "0x25c0a05cfd7faaeb37622c44ce9afdbfa8ad5829": {
-   "alerted": false,
-   "ca": "0x25c0a05cfd7faaeb37622c44ce9afdbfa8ad5829",
-   "first_seen_at": 1798349781.6204476,
-   "history": [
-    {
-     "age": 4.643673811848958,
-     "holders": null,
-     "liquidity": 143738.26,
-     "mc": 78869.0,
-     "price_change": 20.48,
-     "social_mentions": null,
-     "ts": 1798349781.6204476,
-     "tweet_views": null,
-     "volume": 6406.23
-    }
-   ],
-   "kind": "discovered",
-   "last": {
-    "age": 4.643673811848958,
-    "holders": null,
-    "liquidity": 143738.26,
-    "mc": 78869.0,
-    "price_change": 20.48,
-    "social_mentions": null,
-    "ts": 1798349781.6204476,
-    "tweet_views": null,
-    "volume": 6406.23
-   },
-   "last_seen_at": 1798349781.6204476,
-   "mc_at_discovery": 78869.0,
-   "name": "AIUNI",
-   "peak_mc": 78869.0,
-   "sym": "AIUNI"
   },
   "0x27d2342f66d43bdd3b69def2aed038db195affff": {
    "alerted": false,
@@ -39554,6 +39943,17 @@
      "ts": 1798351198.0621798,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 312409.09,
+     "mc": 315565.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
@@ -39564,11 +39964,11 @@
     "mc": 315565.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351198.0621798,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351198.0621798,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 315565.0,
    "name": "ARK (ARK)",
    "peak_mc": 315565.0,
@@ -39966,21 +40366,43 @@
      "ts": 1798351289.028188,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 14173.74,
+     "mc": 36242.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 4443.46,
+     "mc": 36064.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 2605236.1838028566,
+    "age": null,
     "holders": null,
-    "liquidity": 14173.74,
-    "mc": 36242.0,
+    "liquidity": 4443.46,
+    "mc": 36064.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351289.028188,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351289.028188,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 36242.0,
    "name": "Noahs ark",
    "peak_mc": 36242.0,
@@ -40227,41 +40649,6 @@
    "peak_mc": 153255.0,
    "sym": "\u9886\u5934\u7f8a"
   },
-  "0x59b716199430b805989d1810ecb185dfc4cfa2cf": {
-   "alerted": false,
-   "ca": "0x59b716199430b805989d1810ecb185dfc4cfa2cf",
-   "first_seen_at": 1798349781.6033084,
-   "history": [
-    {
-     "age": 3.276721504720052,
-     "holders": null,
-     "liquidity": 8137.49,
-     "mc": 4356.0,
-     "price_change": 13.39,
-     "social_mentions": null,
-     "ts": 1798349781.6033084,
-     "tweet_views": null,
-     "volume": 268.74
-    }
-   ],
-   "kind": "discovered",
-   "last": {
-    "age": 3.276721504720052,
-    "holders": null,
-    "liquidity": 8137.49,
-    "mc": 4356.0,
-    "price_change": 13.39,
-    "social_mentions": null,
-    "ts": 1798349781.6033084,
-    "tweet_views": null,
-    "volume": 268.74
-   },
-   "last_seen_at": 1798349781.6033084,
-   "mc_at_discovery": 4356.0,
-   "name": "BUNNI",
-   "peak_mc": 4356.0,
-   "sym": "BUNNI"
-  },
   "0x5cce2855a575519aad9a835804ebc3fff5a64a9a": {
    "alerted": false,
    "ca": "0x5cce2855a575519aad9a835804ebc3fff5a64a9a",
@@ -40296,41 +40683,6 @@
    "name": "UNIVERSE (universe.meme)",
    "peak_mc": 471.0,
    "sym": "UNIVERSE"
-  },
-  "0x5d18ac05dec91b2acd6ccb9f9f98409d2407ffff": {
-   "alerted": false,
-   "ca": "0x5d18ac05dec91b2acd6ccb9f9f98409d2407ffff",
-   "first_seen_at": 1798349781.6263804,
-   "history": [
-    {
-     "age": 5.060439294433594,
-     "holders": null,
-     "liquidity": null,
-     "mc": 2552.16,
-     "price_change": null,
-     "social_mentions": null,
-     "ts": 1798349781.6263804,
-     "tweet_views": null,
-     "volume": null
-    }
-   ],
-   "kind": "discovered",
-   "last": {
-    "age": 5.060439294433594,
-    "holders": null,
-    "liquidity": null,
-    "mc": 2552.16,
-    "price_change": null,
-    "social_mentions": null,
-    "ts": 1798349781.6263804,
-    "tweet_views": null,
-    "volume": null
-   },
-   "last_seen_at": 1798349781.6263804,
-   "mc_at_discovery": 2552.16,
-   "name": "FQC",
-   "peak_mc": 2552.16,
-   "sym": "FQC"
   },
   "0x5f7d7de5ec680661f30dffd65af592e47196c461": {
    "alerted": false,
@@ -40437,6 +40789,41 @@
    "peak_mc": 18954.0,
    "sym": "CUBAN"
   },
+  "0x673b66253f9ea106ec7e4376cfd82ce0c697f51c": {
+   "alerted": false,
+   "ca": "0x673b66253f9ea106ec7e4376cfd82ce0c697f51c",
+   "first_seen_at": 1798351583.8266084,
+   "history": [
+    {
+     "age": 2.863776310221354,
+     "holders": null,
+     "liquidity": 1767.51,
+     "mc": 976.0,
+     "price_change": 8.5,
+     "social_mentions": null,
+     "ts": 1798351583.8266084,
+     "tweet_views": null,
+     "volume": 83.75
+    }
+   ],
+   "kind": "discovered",
+   "last": {
+    "age": 2.863776310221354,
+    "holders": null,
+    "liquidity": 1767.51,
+    "mc": 976.0,
+    "price_change": 8.5,
+    "social_mentions": null,
+    "ts": 1798351583.8266084,
+    "tweet_views": null,
+    "volume": 83.75
+   },
+   "last_seen_at": 1798351583.8266084,
+   "mc_at_discovery": 976.0,
+   "name": "OmegaEd Tower",
+   "peak_mc": 976.0,
+   "sym": "OBU"
+  },
   "0x67f0636e394c5cf211b3d0e80294cca052ffffff": {
    "alerted": false,
    "ca": "0x67f0636e394c5cf211b3d0e80294cca052ffffff",
@@ -40506,41 +40893,6 @@
    "name": "Believe in Bhutan",
    "peak_mc": 2551.07,
    "sym": "BELIEVE"
-  },
-  "0x681ed38ef53011021ae19d396ff1f05bc02cfe6d": {
-   "alerted": false,
-   "ca": "0x681ed38ef53011021ae19d396ff1f05bc02cfe6d",
-   "first_seen_at": 1798349781.630844,
-   "history": [
-    {
-     "age": 5.1605137329101565,
-     "holders": null,
-     "liquidity": 26442.41,
-     "mc": 15884.0,
-     "price_change": 42.74,
-     "social_mentions": null,
-     "ts": 1798349781.630844,
-     "tweet_views": null,
-     "volume": 2221.2
-    }
-   ],
-   "kind": "discovered",
-   "last": {
-    "age": 5.1605137329101565,
-    "holders": null,
-    "liquidity": 26442.41,
-    "mc": 15884.0,
-    "price_change": 42.74,
-    "social_mentions": null,
-    "ts": 1798349781.630844,
-    "tweet_views": null,
-    "volume": 2221.2
-   },
-   "last_seen_at": 1798349781.630844,
-   "mc_at_discovery": 15884.0,
-   "name": "Speed",
-   "peak_mc": 15884.0,
-   "sym": "Speed"
   },
   "0x6a19ae17b43bb0809c2d556849b0984176dce9ca": {
    "alerted": false,
@@ -40724,21 +41076,43 @@
      "ts": 1798351288.797466,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 4332.94,
+     "mc": 17795.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 2435.44,
+     "mc": 17790.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 2276428.813290763,
+    "age": null,
     "holders": null,
-    "liquidity": 4332.94,
-    "mc": 17795.0,
+    "liquidity": 2435.44,
+    "mc": 17790.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.797466,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.797466,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 17795.0,
    "name": "YES",
    "peak_mc": 17795.0,
@@ -40941,21 +41315,32 @@
      "ts": 1798351288.8666208,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 0.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 203485.8977766927,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 0.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.8666208,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.8666208,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 0.0,
    "name": "Yes Token",
    "peak_mc": 0.0,
@@ -41123,21 +41508,32 @@
      "ts": 1798351288.837587,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 0.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 195922.4972928019,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 0.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.837587,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.837587,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 0.0,
    "name": "Yes Token",
    "peak_mc": 0.0,
@@ -41237,6 +41633,17 @@
      "ts": 1798351198.0621798,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 232723.17,
+     "mc": 235074.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
@@ -41247,11 +41654,11 @@
     "mc": 235074.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351198.0621798,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351198.0621798,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 235074.0,
    "name": "Arcium Network - ARK",
    "peak_mc": 235074.0,
@@ -41555,21 +41962,32 @@
      "ts": 1798351288.8853536,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 0.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 41790.864755607094,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 0.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.8853536,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.8853536,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 0.0,
    "name": "Yes Token",
    "peak_mc": 0.0,
@@ -41667,21 +42085,32 @@
      "ts": 1798351288.8472264,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 0.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 7364.930786824544,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 0.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.8472264,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.8472264,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 0.0,
    "name": "Yes Token",
    "peak_mc": 0.0,
@@ -41746,6 +42175,17 @@
      "ts": 1798351198.0621798,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 0.14,
+     "mc": 1728.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
@@ -41756,11 +42196,11 @@
     "mc": 1728.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351198.0621798,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351198.0621798,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1728.0,
    "name": "JoltNew Club",
    "peak_mc": 1728.0,
@@ -41928,21 +42368,32 @@
      "ts": 1798351289.0214891,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 44.21,
+     "mc": 248.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 287283.700357841,
+    "age": null,
     "holders": null,
     "liquidity": 44.21,
     "mc": 248.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351289.0214891,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351289.0214891,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 248.0,
    "name": "NOAH",
    "peak_mc": 248.0,
@@ -42040,21 +42491,32 @@
      "ts": 1798351288.8571842,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 0.0,
+     "price_change": 0.28,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 37550.83095278727,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 0.0,
     "price_change": 0.28,
     "social_mentions": null,
-    "ts": 1798351288.8571842,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.8571842,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 0.0,
    "name": "Yes Token",
    "peak_mc": 0.0,
@@ -42187,21 +42649,32 @@
      "ts": 1798351288.9048645,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 0.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 7381.698414082845,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 0.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.9048645,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.9048645,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 0.0,
    "name": "Yes Token",
    "peak_mc": 0.0,
@@ -42347,76 +42820,6 @@
    "peak_mc": 2551.06,
    "sym": "BELIEVE"
   },
-  "0xb0c316de4d8fb78c7d72c9f679128b66452da537": {
-   "alerted": false,
-   "ca": "0xb0c316de4d8fb78c7d72c9f679128b66452da537",
-   "first_seen_at": 1798349781.61519,
-   "history": [
-    {
-     "age": 3.66025283203125,
-     "holders": null,
-     "liquidity": 23231.83,
-     "mc": 13488.0,
-     "price_change": 33.45,
-     "social_mentions": null,
-     "ts": 1798349781.61519,
-     "tweet_views": null,
-     "volume": 1615.91
-    }
-   ],
-   "kind": "discovered",
-   "last": {
-    "age": 3.66025283203125,
-    "holders": null,
-    "liquidity": 23231.83,
-    "mc": 13488.0,
-    "price_change": 33.45,
-    "social_mentions": null,
-    "ts": 1798349781.61519,
-    "tweet_views": null,
-    "volume": 1615.91
-   },
-   "last_seen_at": 1798349781.61519,
-   "mc_at_discovery": 13488.0,
-   "name": "ALM",
-   "peak_mc": 13488.0,
-   "sym": "ALM"
-  },
-  "0xb1c9e975e77af042eed8b7b11694ffcfd399a6ea": {
-   "alerted": false,
-   "ca": "0xb1c9e975e77af042eed8b7b11694ffcfd399a6ea",
-   "first_seen_at": 1798349781.6353123,
-   "history": [
-    {
-     "age": 5.4772549153645835,
-     "holders": null,
-     "liquidity": 3000.01,
-     "mc": 3000.0,
-     "price_change": -5.93,
-     "social_mentions": null,
-     "ts": 1798349781.6353123,
-     "tweet_views": null,
-     "volume": 862.77
-    }
-   ],
-   "kind": "discovered",
-   "last": {
-    "age": 5.4772549153645835,
-    "holders": null,
-    "liquidity": 3000.01,
-    "mc": 3000.0,
-    "price_change": -5.93,
-    "social_mentions": null,
-    "ts": 1798349781.6353123,
-    "tweet_views": null,
-    "volume": 862.77
-   },
-   "last_seen_at": 1798349781.6353123,
-   "mc_at_discovery": 3000.0,
-   "name": "Qeypad",
-   "peak_mc": 3000.0,
-   "sym": "QEYPAD"
-  },
   "0xb66920c0a5e438c6dd734aa73392ba498d05ff31": {
    "alerted": false,
    "ca": "0xb66920c0a5e438c6dd734aa73392ba498d05ff31",
@@ -42451,6 +42854,41 @@
    "name": "TRUMP2028",
    "peak_mc": 11368.0,
    "sym": "TRUMP2028"
+  },
+  "0xb8ad30a291cbfe14492f726be38c483d6aabd39e": {
+   "alerted": false,
+   "ca": "0xb8ad30a291cbfe14492f726be38c483d6aabd39e",
+   "first_seen_at": 1798351583.8378952,
+   "history": [
+    {
+     "age": 4.380631286621094,
+     "holders": null,
+     "liquidity": null,
+     "mc": 1.0,
+     "price_change": -100.0,
+     "social_mentions": null,
+     "ts": 1798351583.8378952,
+     "tweet_views": null,
+     "volume": 2542.82
+    }
+   ],
+   "kind": "discovered",
+   "last": {
+    "age": 4.380631286621094,
+    "holders": null,
+    "liquidity": null,
+    "mc": 1.0,
+    "price_change": -100.0,
+    "social_mentions": null,
+    "ts": 1798351583.8378952,
+    "tweet_views": null,
+    "volume": 2542.82
+   },
+   "last_seen_at": 1798351583.8378952,
+   "mc_at_discovery": 1.0,
+   "name": "DANIEL",
+   "peak_mc": 1.0,
+   "sym": "DANIEL"
   },
   "0xb8bbba552e327c407209aef267c2a47d7ba04ef1": {
    "alerted": false,
@@ -42521,6 +42959,41 @@
    "name": "Kuaishou Technology Tokenized bStocks",
    "peak_mc": 7061.0,
    "sym": "KUAISHOUB"
+  },
+  "0xbb6b69039d6a51314b6f56ed7ea29d3c5d8effff": {
+   "alerted": false,
+   "ca": "0xbb6b69039d6a51314b6f56ed7ea29d3c5d8effff",
+   "first_seen_at": 1798351583.8182402,
+   "history": [
+    {
+     "age": 2.580303633626302,
+     "holders": null,
+     "liquidity": null,
+     "mc": 2551.51,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351583.8182402,
+     "tweet_views": null,
+     "volume": null
+    }
+   ],
+   "kind": "discovered",
+   "last": {
+    "age": 2.580303633626302,
+    "holders": null,
+    "liquidity": null,
+    "mc": 2551.51,
+    "price_change": null,
+    "social_mentions": null,
+    "ts": 1798351583.8182402,
+    "tweet_views": null,
+    "volume": null
+   },
+   "last_seen_at": 1798351583.8182402,
+   "mc_at_discovery": 2551.51,
+   "name": "Erha",
+   "peak_mc": 2551.51,
+   "sym": "Erha"
   },
   "0xc22955b28e092060bc5d1e1f3b9d4dcd81091111": {
    "alerted": false,
@@ -42614,21 +43087,32 @@
      "ts": 1798351288.7848468,
      "tweet_views": null,
      "volume": 0.32
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 6928.84,
+     "mc": 1122928.0,
+     "price_change": 0.08,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 0.28
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 310968.22974622395,
+    "age": null,
     "holders": null,
     "liquidity": 6928.84,
     "mc": 1122928.0,
-    "price_change": 0.15,
+    "price_change": 0.08,
     "social_mentions": null,
-    "ts": 1798351288.7848468,
+    "ts": 1798351502.545063,
     "tweet_views": null,
-    "volume": 0.32
+    "volume": 0.28
    },
-   "last_seen_at": 1798351288.7848468,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1122882.0,
    "name": "YES",
    "peak_mc": 1123575.0,
@@ -42770,60 +43254,58 @@
      "ts": 1798351198.0621798,
      "tweet_views": null,
      "volume": 0.71
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 58648260.71,
+     "mc": 218931019.0,
+     "price_change": 0.03,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 334857.46
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 18.81,
+     "mc": 212444579.0,
+     "price_change": 0.36,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 0.71
+    },
+    {
+     "age": 702410.1134217163,
+     "holders": null,
+     "liquidity": 58648735.41,
+     "mc": 218934437.0,
+     "price_change": 0.03,
+     "social_mentions": null,
+     "ts": 1798351583.8053856,
+     "tweet_views": null,
+     "volume": 329735.61
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": null,
+    "age": 702410.1134217163,
     "holders": null,
-    "liquidity": 18.81,
-    "mc": 212444579.0,
-    "price_change": 0.36,
+    "liquidity": 58648735.41,
+    "mc": 218934437.0,
+    "price_change": 0.03,
     "social_mentions": null,
-    "ts": 1798351198.0621798,
+    "ts": 1798351583.8053856,
     "tweet_views": null,
-    "volume": 0.71
+    "volume": 329735.61
    },
-   "last_seen_at": 1798351198.0621798,
+   "last_seen_at": 1798351583.8053856,
    "mc_at_discovery": 218297708.0,
    "name": "ARK",
    "peak_mc": 228068078.0,
    "sym": "ARK"
-  },
-  "0xcbe515967b95a000b99fb95a75cbc5934040ffff": {
-   "alerted": false,
-   "ca": "0xcbe515967b95a000b99fb95a75cbc5934040ffff",
-   "first_seen_at": 1798349781.5979462,
-   "history": [
-    {
-     "age": 3.2599653686523435,
-     "holders": null,
-     "liquidity": null,
-     "mc": 2552.16,
-     "price_change": null,
-     "social_mentions": null,
-     "ts": 1798349781.5979462,
-     "tweet_views": null,
-     "volume": null
-    }
-   ],
-   "kind": "discovered",
-   "last": {
-    "age": 3.2599653686523435,
-    "holders": null,
-    "liquidity": null,
-    "mc": 2552.16,
-    "price_change": null,
-    "social_mentions": null,
-    "ts": 1798349781.5979462,
-    "tweet_views": null,
-    "volume": null
-   },
-   "last_seen_at": 1798349781.5979462,
-   "mc_at_discovery": 2552.16,
-   "name": "BabyGrpl",
-   "peak_mc": 2552.16,
-   "sym": "BabyGrok"
   },
   "0xcf5112704fdc1400ed1402c0f5764dafd04b505c": {
    "alerted": false,
@@ -43024,6 +43506,17 @@
      "ts": 1798351198.0621798,
      "tweet_views": null,
      "volume": 1115.38
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 5741.02,
+     "mc": 2593.0,
+     "price_change": -8.93,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 1115.38
     }
    ],
    "kind": "narrative",
@@ -43034,11 +43527,11 @@
     "mc": 2593.0,
     "price_change": -8.93,
     "social_mentions": null,
-    "ts": 1798351198.0621798,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": 1115.38
    },
-   "last_seen_at": 1798351198.0621798,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 2593.0,
    "name": "ARK",
    "peak_mc": 2593.0,
@@ -43243,6 +43736,17 @@
      "ts": 1798351198.0621798,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 79059.74,
+     "mc": 79858.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
@@ -43253,11 +43757,11 @@
     "mc": 79858.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351198.0621798,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351198.0621798,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 79858.0,
    "name": "ARK Protocol",
    "peak_mc": 79858.0,
@@ -43440,21 +43944,32 @@
      "ts": 1798350983.590041,
      "tweet_views": null,
      "volume": 33215.15
+    },
+    {
+     "age": 32.63022270100912,
+     "holders": null,
+     "liquidity": null,
+     "mc": 39200.76,
+     "price_change": 762.0,
+     "social_mentions": null,
+     "ts": 1798351583.813399,
+     "tweet_views": null,
+     "volume": 33215.15
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 22.62650028483073,
+    "age": 32.63022270100912,
     "holders": null,
     "liquidity": null,
     "mc": 39200.76,
     "price_change": 762.0,
     "social_mentions": null,
-    "ts": 1798350983.590041,
+    "ts": 1798351583.813399,
     "tweet_views": null,
     "volume": 33215.15
    },
-   "last_seen_at": 1798350983.590041,
+   "last_seen_at": 1798351583.813399,
    "mc_at_discovery": 39200.76,
    "name": "\u683c\u52d2\u666e\u6b63\u5ff5\u4e4b\u57ce",
    "peak_mc": 39200.76,
@@ -43731,6 +44246,41 @@
    "name": "Inkdrops",
    "peak_mc": 21702.0,
    "sym": "INKDROPS"
+  },
+  "0xf0deed79f0552e9ce046bc2ca11f11128854383c": {
+   "alerted": false,
+   "ca": "0xf0deed79f0552e9ce046bc2ca11f11128854383c",
+   "first_seen_at": 1798351583.846837,
+   "history": [
+    {
+     "age": 6.764113659667969,
+     "holders": null,
+     "liquidity": 0.13,
+     "mc": 1756.0,
+     "price_change": 109.0,
+     "social_mentions": null,
+     "ts": 1798351583.846837,
+     "tweet_views": null,
+     "volume": 120.45
+    }
+   ],
+   "kind": "discovered",
+   "last": {
+    "age": 6.764113659667969,
+    "holders": null,
+    "liquidity": 0.13,
+    "mc": 1756.0,
+    "price_change": 109.0,
+    "social_mentions": null,
+    "ts": 1798351583.846837,
+    "tweet_views": null,
+    "volume": 120.45
+   },
+   "last_seen_at": 1798351583.846837,
+   "mc_at_discovery": 1756.0,
+   "name": "RubyUni Bit",
+   "peak_mc": 1756.0,
+   "sym": "JXZ"
   },
   "0xf3591fa1953f86e1c56bcdf45f0db13ba4797777": {
    "alerted": false,
@@ -44357,6 +44907,17 @@
      "ts": 1798351289.0348446,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 1880.6,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
@@ -44367,11 +44928,11 @@
     "mc": 1880.6,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351289.0348446,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351289.0348446,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1880.6,
    "name": "Noah Lyles",
    "peak_mc": 1880.6,
@@ -44477,41 +45038,6 @@
    "name": "neuron cl1",
    "peak_mc": 0.0,
    "sym": "NEURONCL1"
-  },
-  "2L6Zx6dHWsDMya78DryRkpM2EorziUHDm2iXySWRpump": {
-   "alerted": false,
-   "ca": "2L6Zx6dHWsDMya78DryRkpM2EorziUHDm2iXySWRpump",
-   "first_seen_at": 1798349781.6286051,
-   "history": [
-    {
-     "age": 10.277143107096354,
-     "holders": null,
-     "liquidity": null,
-     "mc": 27001.56,
-     "price_change": 638.0,
-     "social_mentions": null,
-     "ts": 1798349781.6286051,
-     "tweet_views": null,
-     "volume": 76168.34
-    }
-   ],
-   "kind": "discovered",
-   "last": {
-    "age": 10.277143107096354,
-    "holders": null,
-    "liquidity": null,
-    "mc": 27001.56,
-    "price_change": 638.0,
-    "social_mentions": null,
-    "ts": 1798349781.6286051,
-    "tweet_views": null,
-    "volume": 76168.34
-   },
-   "last_seen_at": 1798349781.6286051,
-   "mc_at_discovery": 27001.56,
-   "name": "Baby Grok",
-   "peak_mc": 27001.56,
-   "sym": "BabyGrok"
   },
   "2LW459ygFgPUPDzm9QLoKE6Z3NKHfsMpxc9guadFpump": {
    "alerted": false,
@@ -44987,21 +45513,32 @@
      "ts": 1798350983.6015449,
      "tweet_views": null,
      "volume": 1194.6
+    },
+    {
+     "age": 4378.030512670898,
+     "holders": null,
+     "liquidity": 177963.73,
+     "mc": 7536683.0,
+     "price_change": 2.76,
+     "social_mentions": null,
+     "ts": 1798351583.8307772,
+     "tweet_views": null,
+     "volume": 1198.07
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 4368.026692171224,
+    "age": 4378.030512670898,
     "holders": null,
-    "liquidity": 177609.11,
-    "mc": 7505643.0,
-    "price_change": 2.81,
+    "liquidity": 177963.73,
+    "mc": 7536683.0,
+    "price_change": 2.76,
     "social_mentions": null,
-    "ts": 1798350983.6015449,
+    "ts": 1798351583.8307772,
     "tweet_views": null,
-    "volume": 1194.6
+    "volume": 1198.07
    },
-   "last_seen_at": 1798350983.6015449,
+   "last_seen_at": 1798351583.8307772,
    "mc_at_discovery": 7314966.0,
    "name": "PROJECT 2027",
    "peak_mc": 112128488.0,
@@ -45108,6 +45645,41 @@
    "peak_mc": 1251833.0,
    "sym": "$1PILLY"
   },
+  "2wmNDUsLPxA7YaXwuDbLSNoQUGik8HmpprjGVmPipump": {
+   "alerted": false,
+   "ca": "2wmNDUsLPxA7YaXwuDbLSNoQUGik8HmpprjGVmPipump",
+   "first_seen_at": 1798351583.8361166,
+   "history": [
+    {
+     "age": 7.230601635742188,
+     "holders": null,
+     "liquidity": null,
+     "mc": 17333.8,
+     "price_change": 583.0,
+     "social_mentions": null,
+     "ts": 1798351583.8361166,
+     "tweet_views": null,
+     "volume": 40551.11
+    }
+   ],
+   "kind": "discovered",
+   "last": {
+    "age": 7.230601635742188,
+    "holders": null,
+    "liquidity": null,
+    "mc": 17333.8,
+    "price_change": 583.0,
+    "social_mentions": null,
+    "ts": 1798351583.8361166,
+    "tweet_views": null,
+    "volume": 40551.11
+   },
+   "last_seen_at": 1798351583.8361166,
+   "mc_at_discovery": 17333.8,
+   "name": "SOMETHING COIN",
+   "peak_mc": 17333.8,
+   "sym": "SOMETHING"
+  },
   "33yWWNmcQWCfS1fapcyfjnJaEUr43aPFoUgLGiski4WW": {
    "alerted": false,
    "ca": "33yWWNmcQWCfS1fapcyfjnJaEUr43aPFoUgLGiski4WW",
@@ -45200,21 +45772,32 @@
      "ts": 1798351289.0150623,
      "tweet_views": null,
      "volume": 351.23
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 1673.9,
+     "price_change": -7.82,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 351.23
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 141864.70025078938,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 1673.9,
     "price_change": -7.82,
     "social_mentions": null,
-    "ts": 1798351289.0150623,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": 351.23
    },
-   "last_seen_at": 1798351289.0150623,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1673.9,
    "name": "Noah\u2019s Ark",
    "peak_mc": 1673.9,
@@ -45617,21 +46200,32 @@
      "ts": 1798351288.8180482,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 3065.43,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 790.3303005167643,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 3065.43,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.8180482,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.8180482,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 3065.43,
    "name": "will this coin run?",
    "peak_mc": 3065.43,
@@ -45773,41 +46367,6 @@
    "peak_mc": 294981138.0,
    "sym": "KING"
   },
-  "3aQueiVJE5V8y24XuyzCmUH4dVQCjbnuHCEVq5EyEofY": {
-   "alerted": false,
-   "ca": "3aQueiVJE5V8y24XuyzCmUH4dVQCjbnuHCEVq5EyEofY",
-   "first_seen_at": 1798349781.6070652,
-   "history": [
-    {
-     "age": 9.626784122721354,
-     "holders": null,
-     "liquidity": 39201.92,
-     "mc": 32193.0,
-     "price_change": 170.0,
-     "social_mentions": null,
-     "ts": 1798349781.6070652,
-     "tweet_views": null,
-     "volume": 448903.97
-    }
-   ],
-   "kind": "discovered",
-   "last": {
-    "age": 9.626784122721354,
-    "holders": null,
-    "liquidity": 39201.92,
-    "mc": 32193.0,
-    "price_change": 170.0,
-    "social_mentions": null,
-    "ts": 1798349781.6070652,
-    "tweet_views": null,
-    "volume": 448903.97
-   },
-   "last_seen_at": 1798349781.6070652,
-   "mc_at_discovery": 32193.0,
-   "name": "BabyGrok",
-   "peak_mc": 32193.0,
-   "sym": "BabyGrok"
-  },
   "3bUsDkoiQB5j2UQRLFBmB4SJGeKG5jswnTeds5zepump": {
    "alerted": false,
    "ca": "3bUsDkoiQB5j2UQRLFBmB4SJGeKG5jswnTeds5zepump",
@@ -45900,21 +46459,32 @@
      "ts": 1798351288.8277802,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 1.69,
+     "mc": 1.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 4016.6471293904624,
+    "age": null,
     "holders": null,
     "liquidity": 1.69,
     "mc": 1.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.8277802,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.8277802,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1.0,
    "name": "Yesterday",
    "peak_mc": 1.0,
@@ -46091,21 +46661,32 @@
      "ts": 1798351289.0084395,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 3707.08,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 5748.283473714193,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 3707.08,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351289.0084395,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351289.0084395,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 3707.08,
    "name": "The Nvidia Bull",
    "peak_mc": 3707.08,
@@ -46304,21 +46885,32 @@
      "ts": 1798351288.989637,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 1680.34,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 57524.81649367676,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 1680.34,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.989637,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.989637,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1680.34,
    "name": "Starship 42",
    "peak_mc": 1680.34,
@@ -46642,24 +47234,35 @@
      "ts": 1798350983.6275501,
      "tweet_views": null,
      "volume": 31900.83
+    },
+    {
+     "age": 5.46347109375,
+     "holders": null,
+     "liquidity": 9419.53,
+     "mc": 25647.0,
+     "price_change": 5.67,
+     "social_mentions": null,
+     "ts": 1798351583.8082924,
+     "tweet_views": null,
+     "volume": 34984.66
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 6.593792236328125,
+    "age": 5.46347109375,
     "holders": null,
-    "liquidity": null,
-    "mc": 17735.58,
-    "price_change": 892.0,
+    "liquidity": 9419.53,
+    "mc": 25647.0,
+    "price_change": 5.67,
     "social_mentions": null,
-    "ts": 1798350983.6275501,
+    "ts": 1798351583.8082924,
     "tweet_views": null,
-    "volume": 31900.83
+    "volume": 34984.66
    },
-   "last_seen_at": 1798350983.6275501,
+   "last_seen_at": 1798351583.8082924,
    "mc_at_discovery": 17735.58,
    "name": "Early",
-   "peak_mc": 17735.58,
+   "peak_mc": 25647.0,
    "sym": "EARLY"
   },
   "3y5CFZ7UteDtduEedVSRdAWuRFfHvMgfxELvTvrXpump": {
@@ -46811,24 +47414,35 @@
      "ts": 1798350983.5918674,
      "tweet_views": null,
      "volume": 1577.03
+    },
+    {
+     "age": 1560.6135971638998,
+     "holders": null,
+     "liquidity": 2561592.82,
+     "mc": 1554878806.0,
+     "price_change": 0.31,
+     "social_mentions": null,
+     "ts": 1798351583.8158484,
+     "tweet_views": null,
+     "volume": 1565.28
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 1550.6098642171223,
+    "age": 1560.6135971638998,
     "holders": null,
-    "liquidity": 2561535.26,
-    "mc": 1554550269.0,
-    "price_change": 0.36,
+    "liquidity": 2561592.82,
+    "mc": 1554878806.0,
+    "price_change": 0.31,
     "social_mentions": null,
-    "ts": 1798350983.5918674,
+    "ts": 1798351583.8158484,
     "tweet_views": null,
-    "volume": 1577.03
+    "volume": 1565.28
    },
-   "last_seen_at": 1798350983.5918674,
+   "last_seen_at": 1798351583.8158484,
    "mc_at_discovery": 1549713565.0,
    "name": "UGR",
-   "peak_mc": 1554728799.0,
+   "peak_mc": 1554878806.0,
    "sym": "UGR"
   },
   "46N1f2ktSQH9iSNfdaE3XuhLoxMW4CSH2WxGxXJ8pump": {
@@ -46923,21 +47537,32 @@
      "ts": 1798351288.9231925,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 1148.32,
+     "mc": 1118.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 10470.865386267089,
+    "age": null,
     "holders": null,
     "liquidity": 1148.32,
     "mc": 1118.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.9231925,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.9231925,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1118.0,
    "name": "Starship",
    "peak_mc": 1118.0,
@@ -47013,21 +47638,32 @@
      "ts": 1798350983.6051946,
      "tweet_views": null,
      "volume": 2036.61
+    },
+    {
+     "age": 6699.080581730143,
+     "holders": null,
+     "liquidity": 251363.88,
+     "mc": 14898807.0,
+     "price_change": 2.12,
+     "social_mentions": null,
+     "ts": 1798351583.8349206,
+     "tweet_views": null,
+     "volume": 2094.41
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 6689.076753011068,
+    "age": 6699.080581730143,
     "holders": null,
-    "liquidity": 250727.52,
-    "mc": 14821394.0,
-    "price_change": 2.05,
+    "liquidity": 251363.88,
+    "mc": 14898807.0,
+    "price_change": 2.12,
     "social_mentions": null,
-    "ts": 1798350983.6051946,
+    "ts": 1798351583.8349206,
     "tweet_views": null,
-    "volume": 2036.61
+    "volume": 2094.41
    },
-   "last_seen_at": 1798350983.6051946,
+   "last_seen_at": 1798351583.8349206,
    "mc_at_discovery": 14552642.0,
    "name": "United States Federal Fund",
    "peak_mc": 127480105.0,
@@ -47707,21 +48343,32 @@
      "ts": 1798350983.5950794,
      "tweet_views": null,
      "volume": 85494.89
+    },
+    {
+     "age": 44.56368720703125,
+     "holders": null,
+     "liquidity": null,
+     "mc": 2003.37,
+     "price_change": -0.8,
+     "social_mentions": null,
+     "ts": 1798351583.8212512,
+     "tweet_views": null,
+     "volume": 85597.39
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 34.559917712402346,
+    "age": 44.56368720703125,
     "holders": null,
     "liquidity": null,
-    "mc": 1879.29,
-    "price_change": -6.94,
+    "mc": 2003.37,
+    "price_change": -0.8,
     "social_mentions": null,
-    "ts": 1798350983.5950794,
+    "ts": 1798351583.8212512,
     "tweet_views": null,
-    "volume": 85494.89
+    "volume": 85597.39
    },
-   "last_seen_at": 1798350983.5950794,
+   "last_seen_at": 1798351583.8212512,
    "mc_at_discovery": 7566.85,
    "name": "King Of The Callout",
    "peak_mc": 14536.75,
@@ -48785,21 +49432,32 @@
      "ts": 1798351288.9851413,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 0.33,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 62012.68308540853,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 0.33,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.9851413,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.9851413,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 0.33,
    "name": "Starship X Elon Musk",
    "peak_mc": 0.33,
@@ -49222,41 +49880,6 @@
    "peak_mc": 30370.0,
    "sym": "HNY2027"
   },
-  "5fYrrocfNeuDXv8RSFuWB2H6eeeXBdVUsVV7uiS12x9L": {
-   "alerted": false,
-   "ca": "5fYrrocfNeuDXv8RSFuWB2H6eeeXBdVUsVV7uiS12x9L",
-   "first_seen_at": 1798349781.6129782,
-   "history": [
-    {
-     "age": 7.960216027832031,
-     "holders": null,
-     "liquidity": 33390.03,
-     "mc": 23354.0,
-     "price_change": 91.03,
-     "social_mentions": null,
-     "ts": 1798349781.6129782,
-     "tweet_views": null,
-     "volume": 407479.35
-    }
-   ],
-   "kind": "discovered",
-   "last": {
-    "age": 7.960216027832031,
-    "holders": null,
-    "liquidity": 33390.03,
-    "mc": 23354.0,
-    "price_change": 91.03,
-    "social_mentions": null,
-    "ts": 1798349781.6129782,
-    "tweet_views": null,
-    "volume": 407479.35
-   },
-   "last_seen_at": 1798349781.6129782,
-   "mc_at_discovery": 23354.0,
-   "name": "Baby Grok",
-   "peak_mc": 23354.0,
-   "sym": "BabyGrok"
-  },
   "5hB3aXGWfEPRziAaYM8Gejvqo6WUae62uYNAxe5rpump": {
    "alerted": false,
    "ca": "5hB3aXGWfEPRziAaYM8Gejvqo6WUae62uYNAxe5rpump",
@@ -49349,25 +49972,71 @@
      "ts": 1798351288.9755816,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 1926.43,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 107185.98292607829,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 1926.43,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.9755816,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.9755816,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1926.43,
    "name": "Starship Flight 17",
    "peak_mc": 1926.43,
    "sym": "SF17 "
+  },
+  "5hfna8VR5GFVQ4xJ2rjoj3aEahsv5LMj54TDXhqh2rfG": {
+   "alerted": false,
+   "ca": "5hfna8VR5GFVQ4xJ2rjoj3aEahsv5LMj54TDXhqh2rfG",
+   "first_seen_at": 1798351583.845054,
+   "history": [
+    {
+     "age": 8.830750651041667,
+     "holders": null,
+     "liquidity": null,
+     "mc": 140666774.0,
+     "price_change": 2317489.0,
+     "social_mentions": null,
+     "ts": 1798351583.845054,
+     "tweet_views": null,
+     "volume": 183417.93
+    }
+   ],
+   "kind": "discovered",
+   "last": {
+    "age": 8.830750651041667,
+    "holders": null,
+    "liquidity": null,
+    "mc": 140666774.0,
+    "price_change": 2317489.0,
+    "social_mentions": null,
+    "ts": 1798351583.845054,
+    "tweet_views": null,
+    "volume": 183417.93
+   },
+   "last_seen_at": 1798351583.845054,
+   "mc_at_discovery": 140666774.0,
+   "name": "\u30ad\u30f3\u30af\u30de",
+   "peak_mc": 140666774.0,
+   "sym": "KINKUMA"
   },
   "5hpq7orrotvUv8WTcaKXQ6EeMPzj162RUSBPMC7mZiMv": {
    "alerted": false,
@@ -49409,83 +50078,6 @@
    "ca": "5ncjxroYnJJ9DaXQA3gCNRCVDx6XgdioHb1BCXxrcMYt",
    "first_seen_at": 1798349939.557301,
    "history": [
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": null,
-     "mc": 0.0,
-     "price_change": -2.7,
-     "social_mentions": null,
-     "ts": 1798350302.5555692,
-     "tweet_views": null,
-     "volume": null
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 58140.85,
-     "mc": 458902.0,
-     "price_change": -3.24,
-     "social_mentions": null,
-     "ts": 1798350601.9050307,
-     "tweet_views": null,
-     "volume": 446.42
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 939.44,
-     "mc": 457787.0,
-     "price_change": -2.72,
-     "social_mentions": null,
-     "ts": 1798350601.9050307,
-     "tweet_views": null,
-     "volume": 1.16
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 1499.4,
-     "mc": 466793.0,
-     "price_change": -2.92,
-     "social_mentions": null,
-     "ts": 1798350601.9050307,
-     "tweet_views": null,
-     "volume": 0.1
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 35.8,
-     "mc": 467069.0,
-     "price_change": -3.01,
-     "social_mentions": null,
-     "ts": 1798350601.9050307,
-     "tweet_views": null,
-     "volume": 2.57
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 1.8,
-     "mc": 463934.0,
-     "price_change": 3.74,
-     "social_mentions": null,
-     "ts": 1798350601.9050307,
-     "tweet_views": null,
-     "volume": 0.03
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 6.32,
-     "mc": 478345.0,
-     "price_change": -4.41,
-     "social_mentions": null,
-     "ts": 1798350601.9050307,
-     "tweet_views": null,
-     "volume": 0.07
-    },
     {
      "age": null,
      "holders": null,
@@ -49672,21 +50264,98 @@
      "ts": 1798351289.0049767,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 58140.85,
+     "mc": 458902.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 939.44,
+     "mc": 457787.0,
+     "price_change": -0.19,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 0.14
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 1499.4,
+     "mc": 466793.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 35.8,
+     "mc": 467069.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 1.78,
+     "mc": 455507.0,
+     "price_change": -2.2,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 0.02
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 6.32,
+     "mc": 478345.0,
+     "price_change": -2.27,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 0.02
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 0.0,
+     "price_change": -2.83,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 15080.13341595052,
+    "age": null,
     "holders": null,
-    "liquidity": 58140.85,
-    "mc": 458902.0,
-    "price_change": null,
+    "liquidity": null,
+    "mc": 0.0,
+    "price_change": -2.83,
     "social_mentions": null,
-    "ts": 1798351289.0049767,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351289.0049767,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 458902.0,
    "name": "TryNoah.ai",
    "peak_mc": 489457.0,
@@ -50407,21 +51076,32 @@
      "ts": 1798350983.6088428,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": 1077.0639952555339,
+     "holders": null,
+     "liquidity": 1197.06,
+     "mc": 1174.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351583.8397362,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 1067.0601471150717,
+    "age": 1077.0639952555339,
     "holders": null,
     "liquidity": 1197.06,
     "mc": 1174.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798350983.6088428,
+    "ts": 1798351583.8397362,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798350983.6088428,
+   "last_seen_at": 1798351583.8397362,
    "mc_at_discovery": 1174.0,
    "name": "Santa Haaland",
    "peak_mc": 43089.0,
@@ -50591,24 +51271,35 @@
      "ts": 1798350983.6161299,
      "tweet_views": null,
      "volume": 5617282.17
+    },
+    {
+     "age": 219.8973483968099,
+     "holders": null,
+     "liquidity": 191101.6,
+     "mc": 146636.0,
+     "price_change": 19.5,
+     "social_mentions": null,
+     "ts": 1798351583.8409195,
+     "tweet_views": null,
+     "volume": 5414783.61
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 209.89360193684897,
+    "age": 219.8973483968099,
     "holders": null,
-    "liquidity": 186804.61,
-    "mc": 142894.0,
-    "price_change": 21.0,
+    "liquidity": 191101.6,
+    "mc": 146636.0,
+    "price_change": 19.5,
     "social_mentions": null,
-    "ts": 1798350983.6161299,
+    "ts": 1798351583.8409195,
     "tweet_views": null,
-    "volume": 5617282.17
+    "volume": 5414783.61
    },
-   "last_seen_at": 1798350983.6161299,
+   "last_seen_at": 1798351583.8409195,
    "mc_at_discovery": 135811.0,
    "name": "Ryfinite",
-   "peak_mc": 142894.0,
+   "peak_mc": 146636.0,
    "sym": "RFN"
   },
   "6nLrsD9ZePwjwHUehb5xJawHVhqcnPpgRayWBaSy6qq8": {
@@ -51653,21 +52344,32 @@
      "ts": 1798350983.6184084,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": 939.930888671875,
+     "holders": null,
+     "liquidity": 1172.83,
+     "mc": 1164.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351583.85334,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 929.9269732014974,
+    "age": 939.930888671875,
     "holders": null,
     "liquidity": 1172.83,
     "mc": 1164.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798350983.6184084,
+    "ts": 1798351583.85334,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798350983.6184084,
+   "last_seen_at": 1798351583.85334,
    "mc_at_discovery": 1164.0,
    "name": "Folio",
    "peak_mc": 83714.0,
@@ -51947,6 +52649,17 @@
      "ts": 1798351198.0621798,
      "tweet_views": null,
      "volume": 0.96
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 1674.76,
+     "price_change": -0.96,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 0.96
     }
    ],
    "kind": "narrative",
@@ -51957,11 +52670,11 @@
     "mc": 1674.76,
     "price_change": -0.96,
     "social_mentions": null,
-    "ts": 1798351198.0621798,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": 0.96
    },
-   "last_seen_at": 1798351198.0621798,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1674.76,
    "name": "ark",
    "peak_mc": 1674.76,
@@ -52269,41 +52982,6 @@
    "name": "Trump $250",
    "peak_mc": 170661.0,
    "sym": "$250"
-  },
-  "8Q22HzXSsF5NKtAtHQhiefQPvcJXsxrTNHuqRV9Pdh2n": {
-   "alerted": false,
-   "ca": "8Q22HzXSsF5NKtAtHQhiefQPvcJXsxrTNHuqRV9Pdh2n",
-   "first_seen_at": 1798349781.6241724,
-   "history": [
-    {
-     "age": 8.360402616373698,
-     "holders": null,
-     "liquidity": 29639.7,
-     "mc": 18311.0,
-     "price_change": 52.77,
-     "social_mentions": null,
-     "ts": 1798349781.6241724,
-     "tweet_views": null,
-     "volume": 281776.75
-    }
-   ],
-   "kind": "discovered",
-   "last": {
-    "age": 8.360402616373698,
-    "holders": null,
-    "liquidity": 29639.7,
-    "mc": 18311.0,
-    "price_change": 52.77,
-    "social_mentions": null,
-    "ts": 1798349781.6241724,
-    "tweet_views": null,
-    "volume": 281776.75
-   },
-   "last_seen_at": 1798349781.6241724,
-   "mc_at_discovery": 18311.0,
-   "name": "Baby Grok",
-   "peak_mc": 18311.0,
-   "sym": "BabyGrok"
   },
   "8TzYbTvCe587j3dxpcx8ZvMgaaLKMWY9q7AqV4S2pump": {
    "alerted": false,
@@ -52814,21 +53492,32 @@
      "ts": 1798350983.6097586,
      "tweet_views": null,
      "volume": 544940.87
+    },
+    {
+     "age": 34.313865690104166,
+     "holders": null,
+     "liquidity": null,
+     "mc": 196255270.0,
+     "price_change": 3234431.0,
+     "social_mentions": null,
+     "ts": 1798351583.8319585,
+     "tweet_views": null,
+     "volume": 544940.87
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 24.310162443033853,
+    "age": 34.313865690104166,
     "holders": null,
     "liquidity": null,
     "mc": 196255270.0,
     "price_change": 3234431.0,
     "social_mentions": null,
-    "ts": 1798350983.6097586,
+    "ts": 1798351583.8319585,
     "tweet_views": null,
     "volume": 544940.87
    },
-   "last_seen_at": 1798350983.6097586,
+   "last_seen_at": 1798351583.8319585,
    "mc_at_discovery": 18483.0,
    "name": "Baby Grok",
    "peak_mc": 196255270.0,
@@ -52926,21 +53615,32 @@
      "ts": 1798351288.8084414,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 1685.51,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 821.2968070678711,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 1685.51,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.8084414,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.8084414,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1685.51,
    "name": "Yes Coins",
    "peak_mc": 1685.51,
@@ -53565,21 +54265,43 @@
      "ts": 1798351289.0315046,
      "tweet_views": null,
      "volume": 9.83
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 3776.68,
+     "price_change": -0.26,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 9.83
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 3776.68,
+     "price_change": -0.26,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 9.83
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 52.13385817464193,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 3776.68,
     "price_change": -0.26,
     "social_mentions": null,
-    "ts": 1798351289.0315046,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": 9.83
    },
-   "last_seen_at": 1798351289.0315046,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 3776.68,
    "name": "Noah's Ark",
    "peak_mc": 3776.68,
@@ -53938,41 +54660,6 @@
    "peak_mc": 431426.0,
    "sym": "486"
   },
-  "A4TRGsMbYkxxQtTRcRsuNVCFJ5K4oUyDBMys4XDtRGDg": {
-   "alerted": false,
-   "ca": "A4TRGsMbYkxxQtTRcRsuNVCFJ5K4oUyDBMys4XDtRGDg",
-   "first_seen_at": 1798349781.6375184,
-   "history": [
-    {
-     "age": 6.027291617838542,
-     "holders": null,
-     "liquidity": null,
-     "mc": 0.15,
-     "price_change": null,
-     "social_mentions": null,
-     "ts": 1798349781.6375184,
-     "tweet_views": null,
-     "volume": 0.02
-    }
-   ],
-   "kind": "discovered",
-   "last": {
-    "age": 6.027291617838542,
-    "holders": null,
-    "liquidity": null,
-    "mc": 0.15,
-    "price_change": null,
-    "social_mentions": null,
-    "ts": 1798349781.6375184,
-    "tweet_views": null,
-    "volume": 0.02
-   },
-   "last_seen_at": 1798349781.6375184,
-   "mc_at_discovery": 0.15,
-   "name": "\u63a8",
-   "peak_mc": 0.15,
-   "sym": "\u63a8"
-  },
   "A5vYLZPwzEKuaGqngkApQSZXH37p67bCwrqkNEpSpump": {
    "alerted": false,
    "ca": "A5vYLZPwzEKuaGqngkApQSZXH37p67bCwrqkNEpSpump",
@@ -54234,21 +54921,43 @@
      "ts": 1798351288.98035,
      "tweet_views": null,
      "volume": 13.84
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 1674.74,
+     "price_change": -0.02,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 16.67
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 1674.74,
+     "price_change": -0.02,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 16.67
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 51.816338916015624,
+    "age": null,
     "holders": null,
     "liquidity": null,
-    "mc": 1678.33,
-    "price_change": 0.2,
+    "mc": 1674.74,
+    "price_change": -0.02,
     "social_mentions": null,
-    "ts": 1798351288.98035,
+    "ts": 1798351502.545063,
     "tweet_views": null,
-    "volume": 13.84
+    "volume": 16.67
    },
-   "last_seen_at": 1798351288.98035,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1678.33,
    "name": "Starship Ark",
    "peak_mc": 1678.33,
@@ -54763,21 +55472,32 @@
      "ts": 1798351288.9986646,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 378.16,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 62026.69997747396,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 378.16,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.9986646,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.9986646,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 378.16,
    "name": "Elon Musk Starship 42",
    "peak_mc": 378.16,
@@ -55057,21 +55777,32 @@
      "ts": 1798350983.6005888,
      "tweet_views": null,
      "volume": 62823.09
+    },
+    {
+     "age": 36.06380626220703,
+     "holders": null,
+     "liquidity": null,
+     "mc": 2593.61,
+     "price_change": 40.77,
+     "social_mentions": null,
+     "ts": 1798351583.828398,
+     "tweet_views": null,
+     "volume": 64444.58
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 26.06000948893229,
+    "age": 36.06380626220703,
     "holders": null,
     "liquidity": null,
-    "mc": 5248.57,
-    "price_change": 185.0,
+    "mc": 2593.61,
+    "price_change": 40.77,
     "social_mentions": null,
-    "ts": 1798350983.6005888,
+    "ts": 1798351583.828398,
     "tweet_views": null,
-    "volume": 62823.09
+    "volume": 64444.58
    },
-   "last_seen_at": 1798350983.6005888,
+   "last_seen_at": 1798351583.828398,
    "mc_at_discovery": 8921.55,
    "name": "Exponential Marketcap",
    "peak_mc": 8921.55,
@@ -55709,21 +56440,32 @@
      "ts": 1798350983.6120565,
      "tweet_views": null,
      "volume": 0.16
+    },
+    {
+     "age": 965.0140641927084,
+     "holders": null,
+     "liquidity": 1220.39,
+     "mc": 1214.0,
+     "price_change": -1.81,
+     "social_mentions": null,
+     "ts": 1798351583.8438692,
+     "tweet_views": null,
+     "volume": 0.16
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 955.0102007161458,
+    "age": 965.0140641927084,
     "holders": null,
     "liquidity": 1220.39,
     "mc": 1214.0,
     "price_change": -1.81,
     "social_mentions": null,
-    "ts": 1798350983.6120565,
+    "ts": 1798351583.8438692,
     "tweet_views": null,
     "volume": 0.16
    },
-   "last_seen_at": 1798350983.6120565,
+   "last_seen_at": 1798351583.8438692,
    "mc_at_discovery": 1236.0,
    "name": "Variational",
    "peak_mc": 90467.0,
@@ -55774,6 +56516,41 @@
    "name": "\u683c\u52d2\u666e\u6b63\u5ff5\u4e4b\u57ce",
    "peak_mc": 23863.0,
    "sym": "GMC"
+  },
+  "Bna3ci4NBhwpoJ78PNjGjT8q3ZdK3HhjpMTPHMsepump": {
+   "alerted": false,
+   "ca": "Bna3ci4NBhwpoJ78PNjGjT8q3ZdK3HhjpMTPHMsepump",
+   "first_seen_at": 1798351583.8115575,
+   "history": [
+    {
+     "age": 2.680192195638021,
+     "holders": null,
+     "liquidity": 12315.27,
+     "mc": 42288.0,
+     "price_change": 69.44,
+     "social_mentions": null,
+     "ts": 1798351583.8115575,
+     "tweet_views": null,
+     "volume": 4544.72
+    }
+   ],
+   "kind": "discovered",
+   "last": {
+    "age": 2.680192195638021,
+    "holders": null,
+    "liquidity": 12315.27,
+    "mc": 42288.0,
+    "price_change": 69.44,
+    "social_mentions": null,
+    "ts": 1798351583.8115575,
+    "tweet_views": null,
+    "volume": 4544.72
+   },
+   "last_seen_at": 1798351583.8115575,
+   "mc_at_discovery": 42288.0,
+   "name": "\u91cf\u5b50\u732b",
+   "peak_mc": 42288.0,
+   "sym": "\u91cf\u5b50\u732b"
   },
   "BtjokmbgS8xdpJVB1t3eyh45f5FzmyVy3m9f5XeZsumm": {
    "alerted": false,
@@ -56837,21 +57614,32 @@
      "ts": 1798351289.0248113,
      "tweet_views": null,
      "volume": 0.01
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 1673.9,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 0.01
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 52.133746606445314,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 1673.9,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351289.0248113,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": 0.01
    },
-   "last_seen_at": 1798351289.0248113,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1673.9,
    "name": "Noah Ark",
    "peak_mc": 1673.9,
@@ -57050,21 +57838,32 @@
      "ts": 1798351288.9941697,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 0.8,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 61991.866569217935,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 0.8,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.9941697,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.9941697,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 0.8,
    "name": "Starship X Elon Musk",
    "peak_mc": 0.8,
@@ -57162,21 +57961,32 @@
      "ts": 1798351289.0117555,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 1069.56,
+     "mc": 1058.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 7130.850195658366,
+    "age": null,
     "holders": null,
     "liquidity": 1069.56,
     "mc": 1058.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351289.0117555,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351289.0117555,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1058.0,
    "name": "TryNoah.ai",
    "peak_mc": 1058.0,
@@ -57842,21 +58652,32 @@
      "ts": 1798351288.9511979,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 1679.51,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 921135.8158529948,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 1679.51,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.9511979,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.9511979,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1679.51,
    "name": "Starship",
    "peak_mc": 1679.51,
@@ -58059,21 +58880,32 @@
      "ts": 1798350983.5890312,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": 202.74700052490235,
+     "holders": null,
+     "liquidity": 1270.97,
+     "mc": 1204.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351583.8200526,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 192.74315009358725,
+    "age": 202.74700052490235,
     "holders": null,
     "liquidity": 1270.97,
     "mc": 1204.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798350983.5890312,
+    "ts": 1798351583.8200526,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798350983.5890312,
+   "last_seen_at": 1798351583.8200526,
    "mc_at_discovery": 1204.0,
    "name": "Eat Children",
    "peak_mc": 44191.0,
@@ -58474,21 +59306,43 @@
      "ts": 1798351289.037066,
      "tweet_views": null,
      "volume": 336.22
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 3082.72,
+     "price_change": -16.39,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 336.22
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 3082.72,
+     "price_change": -16.39,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 336.22
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 52.133950850423176,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 3082.72,
     "price_change": -16.39,
     "social_mentions": null,
-    "ts": 1798351289.037066,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": 336.22
    },
-   "last_seen_at": 1798351289.037066,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 3082.72,
    "name": "Noah's Ark",
    "peak_mc": 3082.72,
@@ -58823,21 +59677,32 @@
      "ts": 1798351288.9707768,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 2069.33,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 181173.9661793213,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 2069.33,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.9707768,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.9707768,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 2069.33,
    "name": "Starship Flight 15",
    "peak_mc": 2069.33,
@@ -58935,21 +59800,32 @@
      "ts": 1798351288.9148557,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 1685.2,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 1422.3152473225912,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 1685.2,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.9148557,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.9148557,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1685.2,
    "name": "STARSHIP",
    "peak_mc": 1685.2,
@@ -59277,24 +60153,35 @@
      "ts": 1798350983.6152258,
      "tweet_views": null,
      "volume": 3739.24
+    },
+    {
+     "age": 3805.347476529948,
+     "holders": null,
+     "liquidity": 1065098.04,
+     "mc": 268959739.0,
+     "price_change": 1.96,
+     "social_mentions": null,
+     "ts": 1798351583.8486178,
+     "tweet_views": null,
+     "volume": 3829.28
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 3795.3435868937177,
+    "age": 3805.347476529948,
     "holders": null,
-    "liquidity": 1064012.24,
-    "mc": 268368113.0,
-    "price_change": 1.47,
+    "liquidity": 1065098.04,
+    "mc": 268959739.0,
+    "price_change": 1.96,
     "social_mentions": null,
-    "ts": 1798350983.6152258,
+    "ts": 1798351583.8486178,
     "tweet_views": null,
-    "volume": 3739.24
+    "volume": 3829.28
    },
-   "last_seen_at": 1798350983.6152258,
+   "last_seen_at": 1798351583.8486178,
    "mc_at_discovery": 266386958.0,
    "name": "National Banking Currency",
-   "peak_mc": 268368113.0,
+   "peak_mc": 268959739.0,
    "sym": "NBC"
   },
   "EwYNDbnBQnvtaLUBKT5BN5gk2vfWL1ghyPTXbZbCpump": {
@@ -59413,21 +60300,32 @@
      "ts": 1798350983.602456,
      "tweet_views": null,
      "volume": 128616.0
+    },
+    {
+     "age": 17.264241735839843,
+     "holders": null,
+     "liquidity": null,
+     "mc": 256928571429.0,
+     "price_change": 4271148583.0,
+     "social_mentions": null,
+     "ts": 1798351583.8545203,
+     "tweet_views": null,
+     "volume": 128616.0
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 7.260040706380209,
+    "age": 17.264241735839843,
     "holders": null,
     "liquidity": null,
     "mc": 256928571429.0,
     "price_change": 4271148583.0,
     "social_mentions": null,
-    "ts": 1798350983.602456,
+    "ts": 1798351583.8545203,
     "tweet_views": null,
     "volume": 128616.0
    },
-   "last_seen_at": 1798350983.602456,
+   "last_seen_at": 1798351583.8545203,
    "mc_at_discovery": 256928571429.0,
    "name": "FIEND",
    "peak_mc": 256928571429.0,
@@ -59724,6 +60622,41 @@
    "name": "S0L",
    "peak_mc": 0.0,
    "sym": "S0L"
+  },
+  "FK7BJW292VrzA4WCYTZo54MPHHvhMzc9AU3qNusud3eh": {
+   "alerted": false,
+   "ca": "FK7BJW292VrzA4WCYTZo54MPHHvhMzc9AU3qNusud3eh",
+   "first_seen_at": 1798351583.824813,
+   "history": [
+    {
+     "age": 12.497079911295573,
+     "holders": null,
+     "liquidity": 23369.95,
+     "mc": 13391.0,
+     "price_change": 31.93,
+     "social_mentions": null,
+     "ts": 1798351583.824813,
+     "tweet_views": null,
+     "volume": 36093.02
+    }
+   ],
+   "kind": "discovered",
+   "last": {
+    "age": 12.497079911295573,
+    "holders": null,
+    "liquidity": 23369.95,
+    "mc": 13391.0,
+    "price_change": 31.93,
+    "social_mentions": null,
+    "ts": 1798351583.824813,
+    "tweet_views": null,
+    "volume": 36093.02
+   },
+   "last_seen_at": 1798351583.824813,
+   "mc_at_discovery": 13391.0,
+   "name": "Pilly",
+   "peak_mc": 13391.0,
+   "sym": "Pilly"
   },
   "FYJpLyjZJ37U3JUxuxxRYVTNpx7NNRnD8jRqADTrnUxH": {
    "alerted": false,
@@ -60883,116 +61816,6 @@
      "mc": 14752.0,
      "price_change": null,
      "social_mentions": null,
-     "ts": 1798350601.9050307,
-     "tweet_views": null,
-     "volume": null
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 11.28,
-     "mc": 14758.0,
-     "price_change": null,
-     "social_mentions": null,
-     "ts": 1798350601.9050307,
-     "tweet_views": null,
-     "volume": null
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 8.89,
-     "mc": 14656.0,
-     "price_change": null,
-     "social_mentions": null,
-     "ts": 1798350601.9050307,
-     "tweet_views": null,
-     "volume": null
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 20.75,
-     "mc": 14714.0,
-     "price_change": null,
-     "social_mentions": null,
-     "ts": 1798350601.9050307,
-     "tweet_views": null,
-     "volume": null
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 105.72,
-     "mc": 78610.0,
-     "price_change": null,
-     "social_mentions": null,
-     "ts": 1798350902.3554075,
-     "tweet_views": null,
-     "volume": null
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 6679.8,
-     "mc": 14388.0,
-     "price_change": null,
-     "social_mentions": null,
-     "ts": 1798350902.3554075,
-     "tweet_views": null,
-     "volume": null
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 699.36,
-     "mc": 14991.0,
-     "price_change": 0.08,
-     "social_mentions": null,
-     "ts": 1798350902.3554075,
-     "tweet_views": null,
-     "volume": 0.02
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 39.64,
-     "mc": 78309.0,
-     "price_change": null,
-     "social_mentions": null,
-     "ts": 1798350902.3554075,
-     "tweet_views": null,
-     "volume": null
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 22.28,
-     "mc": 78379.0,
-     "price_change": null,
-     "social_mentions": null,
-     "ts": 1798350902.3554075,
-     "tweet_views": null,
-     "volume": null
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 7.93,
-     "mc": 77973.0,
-     "price_change": null,
-     "social_mentions": null,
-     "ts": 1798350902.3554075,
-     "tweet_views": null,
-     "volume": null
-    },
-    {
-     "age": null,
-     "holders": null,
-     "liquidity": 13.16,
-     "mc": 14752.0,
-     "price_change": null,
-     "social_mentions": null,
      "ts": 1798350902.3554075,
      "tweet_views": null,
      "volume": null
@@ -61137,6 +61960,116 @@
      "price_change": null,
      "social_mentions": null,
      "ts": 1798351198.0621798,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 105.72,
+     "mc": 78610.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 6679.8,
+     "mc": 14388.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 699.36,
+     "mc": 14991.0,
+     "price_change": 0.08,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": 0.02
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 39.64,
+     "mc": 78309.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 22.28,
+     "mc": 78379.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 7.93,
+     "mc": 77973.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 13.16,
+     "mc": 14752.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 11.28,
+     "mc": 14758.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 8.89,
+     "mc": 14656.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 20.75,
+     "mc": 14714.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
      "tweet_views": null,
      "volume": null
     }
@@ -61149,11 +62082,11 @@
     "mc": 14714.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351198.0621798,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351198.0621798,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 78610.0,
    "name": "ARKive",
    "peak_mc": 78610.0,
@@ -61253,21 +62186,32 @@
      "ts": 1798350983.5852573,
      "tweet_views": null,
      "volume": 102908.01
+    },
+    {
+     "age": 437.2301165120443,
+     "holders": null,
+     "liquidity": 27359.57,
+     "mc": 165893.0,
+     "price_change": 121.0,
+     "social_mentions": null,
+     "ts": 1798351583.8070328,
+     "tweet_views": null,
+     "volume": 132471.87
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 427.22642031656903,
+    "age": 437.2301165120443,
     "holders": null,
-    "liquidity": 15509.48,
-    "mc": 56721.0,
-    "price_change": -22.08,
+    "liquidity": 27359.57,
+    "mc": 165893.0,
+    "price_change": 121.0,
     "social_mentions": null,
-    "ts": 1798350983.5852573,
+    "ts": 1798351583.8070328,
     "tweet_views": null,
-    "volume": 102908.01
+    "volume": 132471.87
    },
-   "last_seen_at": 1798350983.5852573,
+   "last_seen_at": 1798351583.8070328,
    "mc_at_discovery": 76062.0,
    "name": "$1 Trillion Dollar",
    "peak_mc": 1576473.0,
@@ -61365,21 +62309,32 @@
      "ts": 1798351288.9426322,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 3094.8,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 7372.482376900228,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 3094.8,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.9426322,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.9426322,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 3094.8,
    "name": "Starship",
    "peak_mc": 3094.8,
@@ -61534,21 +62489,32 @@
      "ts": 1798351288.965889,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": 10162.05,
+     "mc": 18705.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 1584842.1660977784,
+    "age": null,
     "holders": null,
     "liquidity": 10162.05,
     "mc": 18705.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351288.965889,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351288.965889,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 18705.0,
    "name": "StarShip\ud83d\ude80",
    "peak_mc": 18705.0,
@@ -61769,21 +62735,32 @@
      "ts": 1798350983.5969205,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": 947.7137267211914,
+     "holders": null,
+     "liquidity": null,
+     "mc": 107351.0,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351583.8236244,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 937.7099484171549,
+    "age": 947.7137267211914,
     "holders": null,
     "liquidity": null,
     "mc": 107351.0,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798350983.5969205,
+    "ts": 1798351583.8236244,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798350983.5969205,
+   "last_seen_at": 1798351583.8236244,
    "mc_at_discovery": 107351.0,
    "name": "FreenetOrg",
    "peak_mc": 107351.0,
@@ -64001,21 +64978,32 @@
      "ts": 1798351289.0018203,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 3.17,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
    "last": {
-    "age": 62119.13336342773,
+    "age": null,
     "holders": null,
     "liquidity": null,
     "mc": 3.17,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351289.0018203,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351289.0018203,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 3.17,
    "name": "Elon Musk STARSHIP 42",
    "peak_mc": 3.17,
@@ -64359,6 +65347,41 @@
    "peak_mc": 492074.0,
    "sym": "ZANT"
   },
+  "eHFUpF9cGu8EqkDN1VpoYfA787cX2XQFYi1vJimAhG1": {
+   "alerted": false,
+   "ca": "eHFUpF9cGu8EqkDN1VpoYfA787cX2XQFYi1vJimAhG1",
+   "first_seen_at": 1798351583.8498127,
+   "history": [
+    {
+     "age": 8.96416328531901,
+     "holders": null,
+     "liquidity": 34252.41,
+     "mc": 23289.0,
+     "price_change": 80.68,
+     "social_mentions": null,
+     "ts": 1798351583.8498127,
+     "tweet_views": null,
+     "volume": 461418.4
+    }
+   ],
+   "kind": "discovered",
+   "last": {
+    "age": 8.96416328531901,
+    "holders": null,
+    "liquidity": 34252.41,
+    "mc": 23289.0,
+    "price_change": 80.68,
+    "social_mentions": null,
+    "ts": 1798351583.8498127,
+    "tweet_views": null,
+    "volume": 461418.4
+   },
+   "last_seen_at": 1798351583.8498127,
+   "mc_at_discovery": 23289.0,
+   "name": "HELP SOMEBODY",
+   "peak_mc": 23289.0,
+   "sym": "HELP"
+  },
   "gQt7BuxmGWmUPPF1qoQ2eC4vqRj47QNwVM6CVTNpump": {
    "alerted": false,
    "ca": "gQt7BuxmGWmUPPF1qoQ2eC4vqRj47QNwVM6CVTNpump",
@@ -64453,6 +65476,17 @@
      "ts": 1798351198.0621798,
      "tweet_views": null,
      "volume": null
+    },
+    {
+     "age": null,
+     "holders": null,
+     "liquidity": null,
+     "mc": 1673.9,
+     "price_change": null,
+     "social_mentions": null,
+     "ts": 1798351502.545063,
+     "tweet_views": null,
+     "volume": null
     }
    ],
    "kind": "narrative",
@@ -64463,11 +65497,11 @@
     "mc": 1673.9,
     "price_change": null,
     "social_mentions": null,
-    "ts": 1798351198.0621798,
+    "ts": 1798351502.545063,
     "tweet_views": null,
     "volume": null
    },
-   "last_seen_at": 1798351198.0621798,
+   "last_seen_at": 1798351502.545063,
    "mc_at_discovery": 1673.9,
    "name": "Ark",
    "peak_mc": 1673.9,
@@ -64894,24 +65928,35 @@
      "ts": 1798350983.6129742,
      "tweet_views": null,
      "volume": 683613.91
+    },
+    {
+     "age": 9977.263617036946,
+     "holders": null,
+     "liquidity": 146979.0,
+     "mc": 4323492.0,
+     "price_change": 69.85,
+     "social_mentions": null,
+     "ts": 1798351583.8170419,
+     "tweet_views": null,
+     "volume": 852390.43
     }
    ],
    "kind": "discovered",
    "last": {
-    "age": 9967.260216011557,
+    "age": 9977.263617036946,
     "holders": null,
-    "liquidity": 125116.37,
-    "mc": 3157687.0,
-    "price_change": 49.07,
+    "liquidity": 146979.0,
+    "mc": 4323492.0,
+    "price_change": 69.85,
     "social_mentions": null,
-    "ts": 1798350983.6129742,
+    "ts": 1798351583.8170419,
     "tweet_views": null,
-    "volume": 683613.91
+    "volume": 852390.43
    },
-   "last_seen_at": 1798350983.6129742,
+   "last_seen_at": 1798351583.8170419,
    "mc_at_discovery": 2922310.0,
    "name": "The Lord of the Chips",
-   "peak_mc": 3934260.0,
+   "peak_mc": 4323492.0,
    "sym": "PRECIOUS"
   },
   "yXTfwHhD1eUQtzp6yNnEKFtzBZPdUh5ACbd6fW5pump": {
@@ -64991,5 +66036,5 @@
   "pin_ok": true,
   "update_offset": 291519281
  },
- "x_empty_streak": 0
+ "x_empty_streak": 1
 }
