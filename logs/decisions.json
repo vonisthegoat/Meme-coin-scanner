@@ -1,51 +1,285 @@
 [
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:22Z",
+  "lane": "main",
+  "ca": "0x5ecc050c0c97316fe5f10c8ad15f6acc4e18ffff",
+  "sym": "",
+  "verdict": "fail",
+  "reason": "odd quote token",
+  "score": null
+ },
+ {
+  "ts": "2026-12-28T05:36:22Z",
+  "lane": "main",
+  "ca": "0x15a778c53fc307b3ad7fad0fffe541114b624444",
+  "sym": "",
+  "verdict": "fail",
+  "reason": "odd quote token",
+  "score": null
+ },
+ {
+  "ts": "2026-12-28T05:36:23Z",
+  "lane": "main",
+  "ca": "DStYWTNHoPUnQs1y7C3Ge4WQ2hD5GSja2x1NsKZ4mzEW",
+  "sym": "UNREDACTED",
+  "verdict": "fail",
+  "reason": "LP not locked (0% on meteora_damm_v2)",
+  "score": null
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "DfjXPZWHhYem1Rd7FZgPxKkrU9YDjEpsyXDMHC8buEEE",
+  "sym": "",
+  "verdict": "fail",
+  "reason": "no pair data",
+  "score": null
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "RushcAuD4DiwCoTmcbtwg17a9NMjyxthaA7LCfTr8GP",
+  "sym": "",
+  "verdict": "fail",
+  "reason": "no pair data",
+  "score": null
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "EqfSD47XKaURieEn2JNSD5Tpa9hvL9KhcMSaHv8pump",
+  "sym": "GOAT",
+  "verdict": "fail",
+  "reason": "odd quote token; liq $9,771 under social floor $100,000; buy count not accelerating; price -44% off the h1 window; price -44% off the h6 window; 5m spike +61%",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "FeLqiGuEe4sFdyTeTd4Y2yMmuNHwjLE69vvcdfaSpepe",
+  "sym": "PEPAD",
+  "verdict": "fail",
+  "reason": "liq $77,660 under social floor $100,000; m5 sells missing; h1 buys/sells 0.00 < 1.2; h6 buys/sells 0.00 < 1.2; volume not rising; no h1 buys; m5 price change missing; price -25% off the h6 window",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "XmuwZpg7Atzuo3V5uqEyfpftEf9g9qG5zVH4ekBpump",
+  "sym": "eCash 2.0",
+  "verdict": "fail",
+  "reason": "liq $32,967 under social floor $100,000; m5 sells missing; volume not rising; buy count not accelerating; m5 price change missing",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "5kaXfQUep7LDEueG5emg2EwFyD6PaBCh2PRq3vcTpump",
+  "sym": "PCT",
+  "verdict": "fail",
+  "reason": "liq $30,985 under social floor $100,000; volume not rising; price -33% off the h1 window",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "7AT9ebkVYYDW2e7ySDbHMYzM839uXNYBVM4UvNGnpump",
+  "sym": "Eidos",
+  "verdict": "fail",
+  "reason": "liq $5,033 under social floor $100,000; m5 buys/sells 0.95 < 1.2; h6 buys/sells 1.10 < 1.2; buy count not accelerating; price -17% off the h1 window; price -67% off the h6 window",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "61wm5dWia4dpkzsi21z21q9BzbExGLuE7XCXcgp6RdSo",
+  "sym": "Accrue",
+  "verdict": "fail",
+  "reason": "incomplete market data",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "CWwULHy2ufWBMVhYV9NJADwjVbzBFouou2KgyzgXcPCT",
+  "sym": "PCTPAD",
+  "verdict": "fail",
+  "reason": "incomplete market data",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "3Ky4tHxpiaFrSwE3uM9Am4zTBCHf8rRU1LSrrp32pump",
+  "sym": "TROLLCLAWD",
+  "verdict": "fail",
+  "reason": "liq $32,539 under social floor $100,000; m5 sells missing; h1 buys/sells 0.92 < 1.2; volume not rising; buy count not accelerating; m5 price change missing",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "8LfGm2V7n27JRxdNuJsWoWJxHCwtDGZUxU3SU1wpump",
+  "sym": "2027",
+  "verdict": "fail",
+  "reason": "liq $43,896 under social floor $100,000; 5m spike +32%",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "3kVus756VCrmwBV3grikConRnuuD8zUicbCgiV7dZVCH",
+  "sym": "VOUCH",
+  "verdict": "fail",
+  "reason": "liq $1,367 under social floor $100,000; m5 buys/sells 0.33 < 1.2; h1 buys/sells 0.41 < 1.2; h6 buys/sells 0.88 < 1.2; buy count not accelerating; price -88% off the h1 window; price -94% off the h6 window",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "24aMy53nxLhqFMXo9i6muXADSehGDtvvi3Uw2s8wpump",
+  "sym": "ALP",
+  "verdict": "fail",
+  "reason": "incomplete market data",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "kwD1EmJwCxw7McLoQ3ayQh4zjBHZzXBqULGQGtJpump",
+  "sym": "HOGWARTS",
+  "verdict": "fail",
+  "reason": "liq $16,964 under social floor $100,000; m5 sells missing; volume not rising; buy count not accelerating; m5 price change missing",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "DUdYZPtLy21N9WHWKAEpXhs1gyYFMgYc4ZJmSkgdpump",
+  "sym": "SIF",
+  "verdict": "fail",
+  "reason": "incomplete market data",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "3LrN399dr2Xg4SXXvFAikZ2zsTZohjnaoT8sM1J8drip",
+  "sym": "DRIPWARTS",
+  "verdict": "fail",
+  "reason": "odd quote token; incomplete market data",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "SNKYX2Lf3g146FMDXri48Cqi9cWi3SStbno74Ndpump",
+  "sym": "BLOOD",
+  "verdict": "fail",
+  "reason": "liq $11,666 under social floor $100,000; m5 buys/sells 0.96 < 1.2; h1 buys/sells 1.10 < 1.2; h6 buys/sells 0.97 < 1.2; price -30% off the m5 window; sells accelerating",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "ipsGZkpobfRjRLvvsQveE8THgya4HfW7Wi3M7qUoTED",
+  "sym": "QUOTED",
+  "verdict": "fail",
+  "reason": "incomplete market data",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "FTQzweCNMW3pcR8trY9Z8T41ecqFnAMPePXqicFLpump",
+  "sym": "SPERM",
+  "verdict": "fail",
+  "reason": "liq $1,420 under social floor $100,000; m5 sells missing; h1 buys/sells 0.00 < 1.2; h6 buys/sells 0.75 < 1.2; volume not rising; no h1 buys; m5 price change missing; price -94% off the h6 window",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "7gABPUUYQDJyiQNuxHSxdEjqsqKmLesV6hibkwe4pump",
+  "sym": "ZOMX",
+  "verdict": "fail",
+  "reason": "liq $2,703 under social floor $100,000; m5 buys/sells 0.00 < 1.2; h1 buys/sells 0.54 < 1.2; volume not rising; buy count not accelerating; price -88% off the h6 window",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "F9fuJwk8dTJwKB8FoMrhcunFiHp2wrYeqZnTJuCipump",
+  "sym": "POTTER",
+  "verdict": "fail",
+  "reason": "liq $1,526 under social floor $100,000; m5 buys/sells 0.00 < 1.2; h1 buys/sells 0.50 < 1.2; volume not rising; buy count not accelerating; price -98% off the h6 window",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "9wGnuTnCHEvjcEQNBDtAmvGEZYDcuijBezcM2UghdGjL",
+  "sym": "Compute",
+  "verdict": "fail",
+  "reason": "liq $6 under social floor $100,000; m5 sells missing; h1 sells missing; h6 buys/sells 0.00 < 1.2; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; price -50% off the h6 window",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "H96Pspqez1yvHVuHymAJsqyoayQEpuonc8N31wzQpump",
+  "sym": "Quant",
+  "verdict": "fail",
+  "reason": "liq $1,473 under dex floor $150,000; m5 sells missing; h1 sells missing; h6 buys/sells 0.94 < 1.2; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; price -94% off the h6 window",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "Gz2GAi6dPxRTqCz6AEHJkTS2Ddohp4s4JAKtEgPwpump",
   "sym": "CLAVICULAR",
   "verdict": "fail",
-  "reason": "liq $67,756 under social floor $100,000; volume not rising; buy count not accelerating",
+  "reason": "liq $69,260 under social floor $100,000; volume not rising; buy count not accelerating",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "61ZExsqwkQdbSBDjkPYya4UFHGvCtDCTAzz34iYuf4A4",
   "sym": "ZOGE",
   "verdict": "fail",
-  "reason": "odd quote token; liq $95,708 under social floor $100,000; volume not rising; buy count not accelerating",
+  "reason": "odd quote token; liq $95,863 under social floor $100,000; volume not rising; buy count not accelerating",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "CPgNjbH6tEYMUVBBKYWm8KJgfJct8A4baGWVLWZvpump",
   "sym": "RUSHMINE",
   "verdict": "fail",
-  "reason": "liq $48,791 under social floor $100,000; volume not rising; buy count not accelerating",
+  "reason": "liq $52,851 under social floor $100,000; volume not rising; buy count not accelerating",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "7SqL35iVZWKK2kKQBMAZXekUYTFG59Wjz9gvUcQpump",
   "sym": "3DDAMIEN",
   "verdict": "fail",
-  "reason": "liq $13,117 under social floor $100,000; m5 buys/sells 0.00 < 1.2; h1 buys/sells 1.05 < 1.2; volume not rising; buy count not accelerating; price -24% off the h6 window; sells accelerating",
+  "reason": "liq $13,473 under social floor $100,000; m5 buys/sells 0.00 < 1.2; h1 buys/sells 1.11 < 1.2; volume not rising; buy count not accelerating; price -16% off the h6 window",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "AmsnMFqhEYSVVzpVvf4GyXHcoUq1M5AJrWL1TE4Q5uat",
   "sym": "Peccy",
   "verdict": "fail",
-  "reason": "odd quote token; liq $11,300 under social floor $100,000; m5 sells missing; h1 buys/sells 1.17 < 1.2; volume not rising",
+  "reason": "odd quote token; liq $10,959 under social floor $100,000; m5 buys/sells 1.00 < 1.2; h1 buys/sells 1.14 < 1.2; volume not rising; sells accelerating",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "AijQzrxz3z86hgxd43kdcvuCT3eoEBYrVL8R4hMAcoin",
   "sym": "RAKKO",
@@ -54,52 +288,52 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "3D4zGXQFAsnLpY3uKVtfsG1ru3HqRZeFBmsrBTyhpump",
   "sym": "Pumba",
   "verdict": "fail",
-  "reason": "liq $2,585 under dex floor $150,000; m5 buys/sells 0.00 < 1.2; h1 buys/sells 0.05 < 1.2; volume not rising; buy count not accelerating; price -22% off the h1 window; price -88% off the h6 window",
+  "reason": "liq $2,525 under dex floor $150,000; m5 buys/sells 0.50 < 1.2; h1 buys/sells 0.11 < 1.2; volume not rising; price -22% off the h1 window; price -89% off the h6 window",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "CFXVoFq9sTkPeFcbnV37ZHhizhf4BH7EwQvTiLfpump",
   "sym": "POTTER",
   "verdict": "fail",
-  "reason": "liq $7,152 under social floor $100,000; h1 buys/sells 0.95 < 1.2; h6 buys/sells 1.15 < 1.2; sells accelerating",
+  "reason": "liq $7,102 under social floor $100,000; h1 buys/sells 1.00 < 1.2; h6 buys/sells 1.19 < 1.2",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "2XBwY3vvdxQJnAUEgrAfDscHaVDyjNYMijdvYGf5pump",
   "sym": "HP",
   "verdict": "fail",
-  "reason": "odd quote token; liq $5,225 under social floor $100,000; m5 sells missing; volume not rising; buy count not accelerating; price -71% off the h6 window",
+  "reason": "odd quote token; liq $4,933 under social floor $100,000; m5 buys/sells 0.00 < 1.2; volume not rising; buy count not accelerating; price -74% off the h6 window; sells accelerating",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "7RR31uurbcFKZLRhCnBh9cmwE4XZJDzHrfwaymqdpump",
   "sym": "NEWYEARINU",
   "verdict": "fail",
-  "reason": "liq $8,927 under social floor $100,000; volume not rising; buy count not accelerating",
+  "reason": "liq $8,961 under social floor $100,000; volume not rising; sells accelerating",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "7jfEeTqdvaTg3WQ561gKRj5fvw1ACrHj1vzEoe1Dpump",
   "sym": "BABYZOGE",
   "verdict": "fail",
-  "reason": "odd quote token; liq $24,492 under social floor $100,000; h1 buys/sells 1.11 < 1.2; h6 buys/sells 1.15 < 1.2; volume not rising; price -17% off the h1 window",
+  "reason": "odd quote token; liq $24,664 under social floor $100,000; m5 sells missing; h1 buys/sells 1.17 < 1.2; h6 buys/sells 1.16 < 1.2; volume not rising; price -16% off the h1 window",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "CP2kMmXoJ5xVsZZpAXX7gj5ZBWbFWwqGXjqnGNnQpump",
   "sym": "DOOMGROK",
@@ -108,34 +342,34 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "6uhpRe8UnSPxEBPu1N5ryPeztcPjNxRMS7pAvoW9pump",
   "sym": "LITT",
   "verdict": "fail",
-  "reason": "liq $29,977 under social floor $100,000; m5 buys/sells 1.00 < 1.2; h1 buys/sells 0.60 < 1.2; volume not rising",
+  "reason": "liq $29,943 under social floor $100,000; m5 buys/sells 1.00 < 1.2; h1 buys/sells 0.64 < 1.2; volume not rising",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "ACpzkGJV3DDU8HXy8yjab7RL9qNmDGym2GwLkzNppump",
   "sym": "SON",
   "verdict": "fail",
-  "reason": "liq $12,879 under social floor $100,000; m5 buys/sells 0.00 < 1.2; buy count not accelerating; sells accelerating",
+  "reason": "liq $12,879 under social floor $100,000; m5 sells missing; buy count not accelerating; m5 price change missing",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
   "sym": "PUMP",
   "verdict": "fail",
-  "reason": "m5 buys/sells 0.00 < 1.2; h1 buys/sells 0.74 < 1.2; h6 buys/sells 0.50 < 1.2; volume not rising; buy count not accelerating",
-  "score": 0.3565
+  "reason": "m5 buys/sells 0.00 < 1.2; h1 buys/sells 0.33 < 1.2; h6 buys/sells 0.49 < 1.2; volume not rising; buy count not accelerating; sells accelerating",
+  "score": 0.3562
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "9593dFjsLKKRAaz4LX1eK2DDEgrzfu3idb6yvMysD6A1",
   "sym": "PUMP",
@@ -144,241 +378,241 @@
   "score": 0.312
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "Hu7o93UsaRNPFR6VYwBTZKbthdd9Yw3GgcWwZbCtpump",
   "sym": "Hedwig",
   "verdict": "fail",
-  "reason": "liq $29,101 under social floor $100,000; m5 buys/sells 1.00 < 1.2; volume not rising; buy count not accelerating; price -54% off the h6 window",
+  "reason": "liq $27,593 under social floor $100,000; volume not rising; buy count not accelerating; price -57% off the h6 window",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "DSenzxKkwWvsV1AFCmTuLVs6M5oiv1KUBkfvrmogpump",
-  "sym": "TESTNET",
-  "verdict": "fail",
-  "reason": "liq $19,699 under social floor $100,000; m5 buys/sells 0.81 < 1.2; h1 buys/sells 0.90 < 1.2; volume not rising; price -20% off the h1 window; price -47% off the h6 window; sells accelerating",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "4xiJeoxuZxuHURTLWfWtvbNdbhz1kEAPjPh7s7Zcpump",
   "sym": "Snape",
   "verdict": "fail",
-  "reason": "liq $42,122 under dex floor $150,000; h6 buys/sells 1.19 < 1.2; volume not rising",
+  "reason": "liq $41,736 under dex floor $150,000; h6 buys/sells 1.19 < 1.2",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "svd6AfM6VTQdQWvF81YXBGy1cSNYunPwdpxdUA9pump",
   "sym": "PRECIOUS",
   "verdict": "fail",
-  "reason": "liq $51,507 under social floor $100,000; m5 buys/sells 0.67 < 1.2; h1 buys/sells 0.54 < 1.2; h6 buys/sells 0.76 < 1.2; buy count not accelerating",
+  "reason": "liq $51,763 under social floor $100,000; m5 sells missing; h1 buys/sells 0.58 < 1.2; h6 buys/sells 0.76 < 1.2; buy count not accelerating",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "Hg5Ja55T5wESq4vyFoiVCMeHXtGyVA69X2UHq8hgpump",
   "sym": "baton",
   "verdict": "fail",
-  "reason": "odd quote token; m5 sells missing; h1 buys/sells 1.00 < 1.2; h6 buys/sells 0.44 < 1.2; volume not rising; buy count not accelerating; m5 price change missing",
-  "score": 0.4479
+  "reason": "odd quote token; m5 buys/sells 0.00 < 1.2; h1 buys/sells 0.50 < 1.2; h6 buys/sells 0.41 < 1.2; volume not rising; buy count not accelerating; sells accelerating",
+  "score": 0.4064
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "9AvytnUKsLxPxFHFqS6VLxaxt5p6BhYNr53SD2Chpump",
   "sym": "67",
   "verdict": "fail",
-  "reason": "m5 sells missing; h6 buys/sells 1.04 < 1.2; volume not rising; buy count not accelerating; m5 price change missing",
-  "score": 0.5023
+  "reason": "m5 buys/sells 0.00 < 1.2; h6 buys/sells 1.01 < 1.2; volume not rising; buy count not accelerating; sells accelerating",
+  "score": 0.5587
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "HmCxqpgxaQng3A73F7vLgJjc9sr6ACFt8CEJwWY2hMGR",
   "sym": "OpiumBird",
   "verdict": "fail",
-  "reason": "liq $92,590 under social floor $100,000; h6 buys/sells 1.14 < 1.2; volume not rising; price -22% off the h6 window",
+  "reason": "liq $91,516 under social floor $100,000; m5 buys/sells 0.58 < 1.2; h1 buys/sells 1.11 < 1.2; h6 buys/sells 1.14 < 1.2; volume not rising; buy count not accelerating; price -24% off the h6 window; sells accelerating",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "9Dhqtqn6CbMobNBcEZVDD6MUNJjsxdx4RNrtKWAUSoLC",
   "sym": "SOLC",
   "verdict": "fail",
-  "reason": "liq $79,345 under social floor $100,000; h1 buys/sells 1.20 < 1.2; volume not rising; price -34% off the h6 window",
+  "reason": "liq $77,718 under social floor $100,000; m5 buys/sells 0.29 < 1.2; h1 buys/sells 0.98 < 1.2; volume not rising; buy count not accelerating; price -35% off the h6 window; sells accelerating",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump",
   "sym": "mihao",
   "verdict": "fail",
-  "reason": "h1 buys/sells 0.39 < 1.2; volume not rising",
-  "score": 0.4645
+  "reason": "m5 sells missing; h1 buys/sells 0.36 < 1.2; volume not rising; buy count not accelerating; m5 price change missing",
+  "score": 0.3539
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "CBXQ4kVPitBUFARjv2MnaN3G8XwDsP3Jhpo3tbrfpump",
   "sym": "BONNIE",
   "verdict": "fail",
-  "reason": "liq $74,736 under social floor $100,000; volume not rising; buy count not accelerating",
+  "reason": "liq $74,209 under social floor $100,000; volume not rising; buy count not accelerating",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump",
   "sym": "neet",
   "verdict": "fail",
-  "reason": "m5 buys/sells 0.50 < 1.2; h1 buys/sells 0.16 < 1.2; volume not rising",
-  "score": 0.3527
+  "reason": "m5 buys/sells 0.00 < 1.2; h1 buys/sells 0.16 < 1.2; volume not rising; buy count not accelerating",
+  "score": 0.339
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2",
   "sym": "TROLL",
   "verdict": "fail",
-  "reason": "m5 buys/sells 0.08 < 1.2; h1 buys/sells 0.55 < 1.2; h6 buys/sells 0.68 < 1.2; volume not rising; buy count not accelerating; sells accelerating",
-  "score": 0.4727
+  "reason": "m5 buys/sells 0.23 < 1.2; h1 buys/sells 0.45 < 1.2; h6 buys/sells 0.62 < 1.2; sells accelerating",
+  "score": 0.5626
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM",
-  "sym": "CLAUDIA",
-  "verdict": "fail",
-  "reason": "m5 buys/sells 0.38 < 1.2; h1 buys/sells 0.82 < 1.2; volume not rising; buy count not accelerating; sells accelerating",
-  "score": 0.3769
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "7c7ztKGreYR7fYyQQDeK2EHFNmyJjydqeZBtcymSpump",
   "sym": "MEOWZILLA",
   "verdict": "fail",
-  "reason": "liq $65,533 under social floor $100,000; volume not rising; buy count not accelerating; price -34% off the h1 window",
+  "reason": "liq $65,143 under social floor $100,000; volume not rising; buy count not accelerating; price -35% off the h1 window",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM",
+  "sym": "CLAUDIA",
+  "verdict": "fail",
+  "reason": "m5 buys/sells 1.00 < 1.2; h1 buys/sells 0.85 < 1.2; volume not rising",
+  "score": 0.3903
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "9pxxZhzPLxn8ANm5oYd5zeMMBnW6K6uLWqHTTwGCpump",
   "sym": "INSTAR",
   "verdict": "fail",
-  "reason": "liq $50,265 under social floor $100,000; m5 buys/sells 0.00 < 1.2; h1 buys/sells 0.58 < 1.2; h6 buys/sells 0.69 < 1.2; volume not rising; buy count not accelerating; sells accelerating",
+  "reason": "liq $49,676 under social floor $100,000; h6 buys/sells 0.76 < 1.2; volume not rising; sells accelerating",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
   "sym": "Punch",
   "verdict": "fail",
-  "reason": "m5 buys/sells 0.00 < 1.2; h6 buys/sells 0.96 < 1.2; volume not rising; buy count not accelerating",
-  "score": 0.4604
+  "reason": "h6 buys/sells 0.99 < 1.2; volume not rising",
+  "score": 0.5639
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "2DJHA6raumg7j1t5GFxzyYLij3sGoEBBsvs1wSs3pump",
   "sym": "TAPP",
   "verdict": "fail",
-  "reason": "liq $31,855 under social floor $100,000; h6 buys/sells 1.11 < 1.2; volume not rising; buy count not accelerating; price -20% off the h6 window",
+  "reason": "liq $33,943 under social floor $100,000; m5 buys/sells 0.26 < 1.2; h1 buys/sells 0.83 < 1.2; h6 buys/sells 1.06 < 1.2; volume not rising; sells accelerating",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "EpFTb2XcGiMyGLykZ9VYmyPWz2AHEwAggqSbwJpypump",
   "sym": "Imagine",
   "verdict": "fail",
-  "reason": "m5 sells missing; h1 buys/sells 1.11 < 1.2; h6 buys/sells 1.09 < 1.2; volume not rising; buy count not accelerating",
-  "score": 0.4857
+  "reason": "m5 buys/sells 0.29 < 1.2; h1 buys/sells 1.03 < 1.2; h6 buys/sells 1.09 < 1.2; volume not rising; buy count not accelerating; sells accelerating",
+  "score": 0.3742
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
   "sym": "TWO",
   "verdict": "fail",
-  "reason": "liq $76,645 under social floor $100,000; m5 sells missing; h6 buys/sells 1.19 < 1.2; volume not rising; buy count not accelerating; m5 price change missing; price -30% off the h6 window",
+  "reason": "liq $76,544 under social floor $100,000; m5 sells missing; h6 buys/sells 1.18 < 1.2; volume not rising; buy count not accelerating; price -27% off the h6 window",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump",
   "sym": "three",
   "verdict": "fail",
-  "reason": "m5 sells missing; h6 buys/sells 1.08 < 1.2; volume not rising; buy count not accelerating",
-  "score": 0.6338
+  "reason": "m5 sells missing; h6 buys/sells 1.08 < 1.2; volume not rising; buy count not accelerating; m5 price change missing",
+  "score": 0.5682
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "9tVxVhKDmWLsG29CcfsAhLfgcZEkvemjB8TUDb4Wpump",
   "sym": "486",
   "verdict": "fail",
-  "reason": "liq $39,542 under social floor $100,000; m5 buys/sells 0.00 < 1.2; h1 buys/sells 1.16 < 1.2; h6 buys/sells 0.77 < 1.2; volume not rising; buy count not accelerating",
+  "reason": "liq $39,461 under social floor $100,000; m5 buys/sells 0.00 < 1.2; h1 buys/sells 1.06 < 1.2; h6 buys/sells 0.77 < 1.2; volume not rising; buy count not accelerating",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "5b5prUum7FHfEhbsAkv2Y5SLxNu8xsg9p6PNhJ2kpump",
   "sym": "Pilly",
   "verdict": "fail",
-  "reason": "odd quote token; liq $133,420 under dex floor $150,000; h1 buys/sells 0.45 < 1.2; h6 buys/sells 1.08 < 1.2",
+  "reason": "odd quote token; liq $131,776 under dex floor $150,000; h1 buys/sells 0.48 < 1.2; h6 buys/sells 1.10 < 1.2",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "F1GWmp725bKSEuMkc2sqiMyrzR3WqdbsGsmYoR1mpump",
   "sym": "Qavvi",
   "verdict": "fail",
-  "reason": "liq $39,382 under social floor $100,000; m5 buys/sells 0.33 < 1.2; h1 buys/sells 0.56 < 1.2; volume not rising; buy count not accelerating",
+  "reason": "liq $39,480 under social floor $100,000; m5 buys/sells 0.67 < 1.2; h1 buys/sells 0.57 < 1.2; volume not rising",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump",
   "sym": "ANSEM",
   "verdict": "fail",
-  "reason": "m5 buys/sells 0.00 < 1.2; h1 buys/sells 0.74 < 1.2; volume not rising; buy count not accelerating",
-  "score": 0.3695
+  "reason": "m5 buys/sells 0.00 < 1.2; h1 buys/sells 0.72 < 1.2; volume not rising; buy count not accelerating",
+  "score": 0.3679
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump",
-  "sym": "LOOKSMAX",
-  "verdict": "fail",
-  "reason": "liq $60,768 under social floor $100,000; m5 buys/sells 1.00 < 1.2; h1 buys/sells 1.14 < 1.2; volume not rising; buy count not accelerating; price -20% off the h1 window; price -18% off the h6 window",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "Bc7KjEZYsECE3hRap6srVfdHEDneQtQn1bxQewEUETCH",
   "sym": "RUNES",
   "verdict": "fail",
-  "reason": "odd quote token; liq $29,521 under social floor $100,000; m5 buys/sells 1.00 < 1.2; buy count not accelerating; price -24% off the h6 window",
+  "reason": "odd quote token; liq $29,613 under social floor $100,000; m5 buys/sells 1.00 < 1.2; buy count not accelerating; price -18% off the h6 window",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump",
+  "sym": "LOOKSMAX",
+  "verdict": "fail",
+  "reason": "liq $59,625 under social floor $100,000; m5 buys/sells 0.37 < 1.2; h1 buys/sells 0.99 < 1.2; volume not rising; buy count not accelerating; price -18% off the h6 window",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "3umHFkiMHyphCkLxtbf8Aabie8r5hxn86QeBAovTpump",
+  "sym": "HUSS",
+  "verdict": "fail",
+  "reason": "liq $52,548 under social floor $100,000; h1 buys/sells 1.06 < 1.2; volume not rising",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "FeAQaPgYiaAHnHbuSfGqVFF8eao5hTgwjXdzmSfbMTw3",
   "sym": "MEME",
@@ -387,7 +621,7 @@
   "score": 0.3869
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "H2PGKdeAJLz2cKtv3bgrQiHSsyPxqpYR4z7G8woUpump",
   "sym": "MEME",
@@ -396,7 +630,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "6HdJCPgYFmkCMZXD4Y9h9f8gkR1j4x4jn4iwrWXdpump",
   "sym": "meme",
@@ -405,34 +639,25 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "FT6bnAW3LrEeDVAJtvWJSPK6XNJ4M4RRiApV4fbar6ea",
   "sym": "MEME",
   "verdict": "fail",
-  "reason": "liq $19,457 under social floor $100,000; m5 sells missing; volume not rising; buy count not accelerating; m5 price change missing",
+  "reason": "liq $19,349 under social floor $100,000; m5 buys/sells 0.00 < 1.2; volume not rising; buy count not accelerating; sells accelerating",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "GdDxA3QZ3xs8rLrapx2Xo5WtV358ZrHx9yHysYGupump",
-  "sym": "meme",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "B5WTLaRwaUQpKk7ir1wniNB6m5o8GgMrimhKMYan2R6B",
   "sym": "Pepe",
   "verdict": "fail",
-  "reason": "m5 buys/sells 0.00 < 1.2; h1 buys/sells 0.01 < 1.2; h6 buys/sells 0.01 < 1.2; volume not rising; buy count not accelerating",
-  "score": 0.3684
+  "reason": "m5 sells missing; h1 buys/sells 0.00 < 1.2; h6 buys/sells 0.01 < 1.2; volume not rising; buy count not accelerating; m5 price change missing",
+  "score": 0.2728
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "F9CpWoyeBJfoRB8f2pBe2ZNPbPsEE76mWZWme3StsvHK",
   "sym": "PEPE",
@@ -441,7 +666,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "3Dqb9PytTmkjvf9AGus1m2brGoc2VcVxBULTcHRaMPPn",
   "sym": "PEPE",
@@ -450,7 +675,7 @@
   "score": 0.312
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "7nfd3f4sxQcMgxEbvNFu3UJstmLXcWUywAsts5xuiFF3",
   "sym": "PEPE",
@@ -459,7 +684,7 @@
   "score": 0.262
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "FapHHLT2Log3nX1RQynuYbTWPx5kwxswaJuYLxiwy8ir",
   "sym": "PEPE",
@@ -468,7 +693,7 @@
   "score": 0.312
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "7rwt1qNyj2nax6XduUFpQBn48aoS4UttSMcxhwxPEgwa",
   "sym": "PEPE",
@@ -477,7 +702,7 @@
   "score": 0.312
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "EGK2NLMyBy4ijKKT2LWxaR5j3iVdYL6BF8hvSM2Cp5Qe",
   "sym": "PEPE",
@@ -486,7 +711,7 @@
   "score": 0.312
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "BktN8iz9mV9MEPwLDZKMSCzqwZQ5kXt5QM4z6DjSDXen",
   "sym": "PEPE",
@@ -495,7 +720,7 @@
   "score": 0.312
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "C79TGDN6JEsfrrHTYJZGvkyRC1wJCuoJdFNstNFieJ64",
   "sym": "PEPE",
@@ -504,7 +729,7 @@
   "score": 0.262
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "A8GrJxTqxk5Tz8TbHjstMyWs2iHVfNRggvbDE4Xeu51K",
   "sym": "PEPE",
@@ -513,7 +738,7 @@
   "score": 0.312
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "5uknyGXgAra7dQLBWC2HQsLLb64agvsxfJ1s2PojSXeM",
   "sym": "PEPE",
@@ -522,7 +747,7 @@
   "score": 0.312
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "CZ33Vfc7bWWv14dnmUBvS1dptPH83NYVkoHMRbWjVkno",
   "sym": "PEPE",
@@ -531,25 +756,7 @@
   "score": 0.312
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "PEProWjM816kLQgJjnYGGudBeA2GgcEogjYJqXjqYFx",
-  "sym": "PEPE",
-  "verdict": "fail",
-  "reason": "m5 sells missing; h1 sells missing; h6 sells missing; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
-  "score": 0.252
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "A1DBHWmtuYZMpLNXE9xr4B7crD8FAxwHSDnqnk8NwAKS",
-  "sym": "PEPE",
-  "verdict": "fail",
-  "reason": "m5 sells missing; h1 sells missing; h6 sells missing; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
-  "score": 0.252
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "PE85tFDe19MhGLE7FrJEEEiFWPFsD2Zr16dGkhWgmQh",
   "sym": "PEPE",
@@ -558,25 +765,43 @@
   "score": 0.252
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "PEProWjM816kLQgJjnYGGudBeA2GgcEogjYJqXjqYFx",
+  "sym": "PEPE",
+  "verdict": "fail",
+  "reason": "m5 sells missing; h1 sells missing; h6 sells missing; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
+  "score": 0.252
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "A1DBHWmtuYZMpLNXE9xr4B7crD8FAxwHSDnqnk8NwAKS",
+  "sym": "PEPE",
+  "verdict": "fail",
+  "reason": "m5 sells missing; h1 sells missing; h6 sells missing; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
+  "score": 0.252
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "PEPEqnuuCDbBC89p1u9vpnP1KQ2oj1xTcQBsjt9X55m",
   "sym": "PEPE",
   "verdict": "fail",
-  "reason": "liq $54,315 under dex floor $150,000; m5 buys/sells 0.00 < 1.2; buy count not accelerating; sells accelerating",
+  "reason": "liq $54,315 under dex floor $150,000; m5 sells missing; buy count not accelerating; m5 price change missing",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
   "sym": "Bonk",
   "verdict": "fail",
-  "reason": "h1 buys/sells 1.08 < 1.2; h6 buys/sells 0.78 < 1.2; volume not rising; buy count not accelerating",
-  "score": 0.4893
+  "reason": "m5 buys/sells 1.14 < 1.2; h1 buys/sells 0.96 < 1.2; h6 buys/sells 0.77 < 1.2; volume not rising",
+  "score": 0.3828
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "BonkUg9t46HnxF4erZzmnB4Ae6oEcDS4V66zqUoUhwWY",
   "sym": "Bonk",
@@ -585,7 +810,7 @@
   "score": 0.252
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "DkJsaEfuZbZtsfR8LqkN9ShJsisikiMUtJhjPLZypump",
   "sym": "BONK",
@@ -594,7 +819,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "9hdsdZGfRY3xpV2zX9PfTgWL9ZR9puzF6e5BMFLkpump",
   "sym": "inu",
@@ -603,7 +828,7 @@
   "score": 0.252
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "E28eQFoCPndfLUPnxYgEWHhbnEVqSpyNPgAacoAEpump",
   "sym": "inu",
@@ -612,7 +837,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "5YUS8kiB5wvdor1xcsMaezuhCL3XmCKw6CBY2Utxpump",
   "sym": "Inu",
@@ -621,7 +846,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "6LrDt7nBiHraUuk9PZoUL8Qy9WX6pnSpDz1RkWWRR7hN",
   "sym": "INU",
@@ -630,16 +855,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "3RoCgPiozpKCJw6BsFowJ3E4onHphCNMvVWxAChbpump",
-  "sym": "Inu",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "ExoA74hEH7Bjby9X5VPsj3xtUgVzZCLXr1AvJMMRKVj1",
   "sym": "iNu",
@@ -648,7 +864,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "AuySAJ2hczkYGuwLkCY2b7jC9ASDWeRvkaqGLQtUpump",
   "sym": "INU",
@@ -657,7 +873,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "455xmRQk5p2vienKE4yaDLTZZKisfNRUtc8R2kUApump",
   "sym": "INU",
@@ -666,7 +882,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "A6WYcrCCxb1vFxZ2SMju9YUFMcnhtkwQC8vFDYLpnL6A",
   "sym": "INU",
@@ -675,7 +891,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "AKsbftbzsHUjryUc967dsjsH4m7WrspeWVEDyAF2pump",
   "sym": "INU",
@@ -684,7 +900,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "93DJp8zaBvokqLSvxWzEC92p8JpvrMvLmyJyjyoQpump",
   "sym": "Inu",
@@ -693,7 +909,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "5BafLMQB3XDhSZSwLnw4R2f487Z2GuS8vdtDx1ETpump",
   "sym": "INU",
@@ -702,7 +918,16 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "3RoCgPiozpKCJw6BsFowJ3E4onHphCNMvVWxAChbpump",
+  "sym": "Inu",
+  "verdict": "fail",
+  "reason": "incomplete market data",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "456Qt4nc2tLMd9Ds6XguLSCLsWfaXm9aQcAjQH38pump",
   "sym": "INU",
@@ -711,7 +936,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "smRxVkExdbdfDmHsHdRSNxroPehg47Mfibby7PGpump",
   "sym": "INU",
@@ -720,7 +945,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "4579XUxqPowoGe7ouFiekhQxfasRAoD4vHsbzFp1pump",
   "sym": "INU",
@@ -729,7 +954,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "G4LFsdYSCMqzzZVQ4rcjmqsW6Cf7m7DrR3YUv6aapump",
   "sym": "SAMURAI",
@@ -738,7 +963,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "B9u8h65uM1oifqmP82VyUDb68iG2fKfZiyubmNMtu3h7",
   "sym": "DOG",
@@ -747,16 +972,16 @@
   "score": 0.452
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "dog1viwbb2vWDpER5FrJ4YFG6gq6XuyFohUe9TXN65u",
   "sym": "DOG",
   "verdict": "fail",
-  "reason": "liq $23,024 under social floor $100,000; m5 sells missing; h1 sells missing; h6 buys/sells 0.73 < 1.2; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing",
+  "reason": "liq $23,024 under social floor $100,000; m5 sells missing; h1 sells missing; h6 buys/sells 0.67 < 1.2; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "EXkaLWE88Z651qBjmVY4uaCDMgv13xYSmgCDkqSwAXH2",
   "sym": "DOG",
@@ -765,7 +990,7 @@
   "score": 0.312
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "21CnrFRqvEVkQZUTFmTXjcsJTLZhRY51ohoaCPwRpump",
   "sym": "DOG",
@@ -774,7 +999,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "EMosd6v1gwzDaWbtTFAJYwpU3cQJQsYkcDALLE7rpump",
   "sym": "DOG",
@@ -783,7 +1008,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "5kfP2KSzWzKynV5RPqArWRye74Thf94CLt8g9Egzpump",
   "sym": "DOG",
@@ -792,7 +1017,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "61uiuu5aAc2HG1ZQaHd3opfLnK6cM4FQnE1jRi28pump",
   "sym": "Dog",
@@ -801,7 +1026,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "3joMReCCSESngJEpFLoKR2dNcChjSRCDtybQet5uSpse",
   "sym": "CAT",
@@ -810,16 +1035,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "4Uk27DJKPMY9WMYWf2bKX9v3Zu8B8RoBuuDPeRkppump",
-  "sym": "Cat",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "7hWcHohzwtLddDUG81H2PkWq6KEkMtSDNkYXsso18Fy3",
   "sym": "CAT",
@@ -828,7 +1044,16 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "Bwivtx4Ev8EWVkLG1WYEduXQy4mfFZgEaFseiMd6ZMzi",
+  "sym": "CAT",
+  "verdict": "fail",
+  "reason": "incomplete market data",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "47fwKU1UvbtatYoFYp7ThLkYjqBudAv8UbuhBLf2CK4G",
   "sym": "AI",
@@ -837,7 +1062,7 @@
   "score": 0.312
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "57b6Hmc9FFPFfvG3wwBTuKmrW7enxyubxHGFztCXpump",
   "sym": "WIF",
@@ -846,7 +1071,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "DVee9B1Ja8pRWRLLruUAaN4Q7zHMh1x5CzdFat98iYv",
   "sym": "WIF",
@@ -855,7 +1080,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "F1vDwZApmH3ipLa3ZXwW1Ten9BumdYAeXfgrY4DxEogH",
   "sym": "WIF",
@@ -864,7 +1089,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "FXY7wYo5N5BhXFsJ8izNgiScQatuUgHHbdgbvLfppump",
   "sym": "WIF",
@@ -873,7 +1098,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "5ifzBEowLWqqVwF9YHBFf9X9Ac7j78G1tRQ1qwropump",
   "sym": "solwif",
@@ -882,7 +1107,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "8ReG9RVJdw7WSeeQ4HwNaD4SG5MYddZFAfV225k4pump",
   "sym": "wif",
@@ -891,7 +1116,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "4Erypp8bEHpHpAAT9h4JLe1wy3R8gnvpB3pL9VvApump",
   "sym": "wif",
@@ -900,7 +1125,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "FnzZqs4QXuEtF3WJeo7rnjZKk68qY5ayee9GYGHtNBfQ",
   "sym": "WIF",
@@ -909,7 +1134,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "GeLFesNhC16utYbLJwRwKCoanvdeTKMn7GkcN3LSpump",
   "sym": "WIF",
@@ -918,7 +1143,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "8hPGZquUNCbofXSvrQQPvUx5vnQgi1vc7r3HLnCrpump",
   "sym": "WIF",
@@ -927,7 +1152,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "BrSSzvhmVKicSWFuen1jEAcV3ySWjHxiurnjwsHi5eBJ",
   "sym": "WIF",
@@ -936,7 +1161,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "7kDxdX1ZArSe2EHnZEE8jbisFi6pijHksRkjkHvfpump",
   "sym": "WIF",
@@ -945,7 +1170,16 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "poS9CYB3ebVK8GTCcU7V8hmuVaGdhoQJwkYKJXRuuf1",
+  "sym": "FROG",
+  "verdict": "fail",
+  "reason": "incomplete market data",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "8Gw8rhJpCZArAt7FkURLG7tpttKzzjNj12BbDyKTpump",
   "sym": "frog",
@@ -954,7 +1188,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "8UnMGQnWF5zD6cERqySAhP5G6gJKsLK5xmXetY6Npump",
   "sym": "Frog",
@@ -963,7 +1197,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "49dee3XRVopouvWdqqyPo1Cm9nWiiodPmE6qP755pump",
   "sym": "FROG",
@@ -972,7 +1206,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "Akp6aNMNZgf4mxME7hJWZQ4PG9NAna4CyJxBzXXwrX9t",
   "sym": "FROG",
@@ -981,7 +1215,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "EBQqsV9tDiywJsfpGYbzi6Qh7Fn2yToiFVo7aQCtmUWM",
   "sym": "FROG",
@@ -990,7 +1224,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "ENTWDzxjfGFq1ZzU6mzcdMtnjhaqv5gRsoJctxAUpump",
   "sym": "FROG",
@@ -999,7 +1233,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "BXmT928Tt7bmqs3XKzH5K5RaRH2cAr7FfurxQebBpump",
   "sym": "FROG",
@@ -1008,7 +1242,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "3U4gKMHcqh1Wu9t3eFe6TdPzDsauSbwpx9J7brunpump",
   "sym": "0.000001",
@@ -1017,7 +1251,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "3xbXybenMgJMnQshWf2NCpqkfT5MstmJdJ64QCHPNkex",
   "sym": "FROG",
@@ -1026,7 +1260,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "8QYG7EWnidVCSL8m1CzvZD4yauPiMEvy7h19oQGQ4spZ",
   "sym": "FROG",
@@ -1035,7 +1269,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "548djyJnkw5Sxi6pRkgddjQw7ZXchrYgtYAdK9gcVRgJ",
   "sym": "FROG",
@@ -1044,7 +1278,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "2AQNvVXm6zkuggwNgeuhZG1GRExaNgpUyQvBcDcr4mS6",
   "sym": "FROG",
@@ -1053,7 +1287,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "BFjiNB3kDbcK7pd5D9cHuwLg3bBK2G1yfDQVwJpbieaT",
   "sym": "FROG",
@@ -1062,25 +1296,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "H65LexRKPX4opKg2asRieZnwegzeyUgujitvVEUupump",
-  "sym": "Frog",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "Gh6f1fePNiK54NxTLbneBB48sDg2Pfsv6qR41zwupump",
-  "sym": "moon",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "C73qskCXGDMHsMj82WPb1gzGGU1GSnARUXqtfa7Kpump",
   "sym": "moon",
@@ -1089,7 +1305,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "3gJwMNUjJ33hLEjRGNH1nmRWdYLtm3ga3AUWWiuZ6EsH",
   "sym": "MOON",
@@ -1098,7 +1314,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "6VKotcke3f7761JBxZmp3RHMbGWKPdvXSzXrq5b6moon",
   "sym": "MOON",
@@ -1107,7 +1323,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "A3GjdaBGypomThyrTui6A12tvoH6y4eJEVq9hU4umoon",
   "sym": "moon",
@@ -1116,16 +1332,16 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
-  "ca": "9ebMj3ypGDD4Pjn4PLoV4P3V8av9pxfKKGR9HaEMpump",
+  "ca": "Gh6f1fePNiK54NxTLbneBB48sDg2Pfsv6qR41zwupump",
   "sym": "moon",
   "verdict": "fail",
   "reason": "incomplete market data",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "FJ5tePPt781LhbmuzG6m1Cxa3DhaEBkG6Yx924Drpump",
   "sym": "MOON CAT$",
@@ -1134,7 +1350,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "83qZhkkvVEAUBDtGSESJtXyNTSatMg6qDgPGdrtzHhRo",
   "sym": "MOON",
@@ -1143,7 +1359,16 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "9ebMj3ypGDD4Pjn4PLoV4P3V8av9pxfKKGR9HaEMpump",
+  "sym": "moon",
+  "verdict": "fail",
+  "reason": "incomplete market data",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "AgPyqWRRb9cymvYsNt4BKSz4MMUdJ5wi8VVAqwVspump",
   "sym": "MOON",
@@ -1152,7 +1377,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "5rGpf4i49o7qz2dtKZRGRymc1rYZmueMsKhGPWM9pump",
   "sym": "MOON CAT$",
@@ -1161,16 +1386,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "Gzsz28orh7mRUmcoBYRS4NBCN1HUUz9ixZdn24B6KjG2",
-  "sym": "DOGE",
-  "verdict": "fail",
-  "reason": "m5 sells missing; h1 sells missing; h6 buys/sells 1.00 < 1.2; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
-  "score": 0.312
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "Ci11wAJVj4tMeBo4EJUUKNnejAvHorcktcMSHmSLQdx4",
   "sym": "DOGE",
@@ -1179,16 +1395,7 @@
   "score": 0.262
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "EhD6AjTzgpBVVc9aAdVFU7ar52gAymFCYhFkMWDubCJW",
-  "sym": "DOGE",
-  "verdict": "fail",
-  "reason": "m5 sells missing; h1 sells missing; h6 buys/sells 1.00 < 1.2; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
-  "score": 0.312
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "7jLnAzioUb6Qh9uMq6AC4AUH9LdNKudRrdPkCXC39vE9",
   "sym": "DOGE",
@@ -1197,7 +1404,25 @@
   "score": 0.312
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "EhD6AjTzgpBVVc9aAdVFU7ar52gAymFCYhFkMWDubCJW",
+  "sym": "DOGE",
+  "verdict": "fail",
+  "reason": "m5 sells missing; h1 sells missing; h6 buys/sells 1.00 < 1.2; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
+  "score": 0.312
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "Gzsz28orh7mRUmcoBYRS4NBCN1HUUz9ixZdn24B6KjG2",
+  "sym": "DOGE",
+  "verdict": "fail",
+  "reason": "m5 sells missing; h1 sells missing; h6 buys/sells 1.00 < 1.2; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
+  "score": 0.312
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "DogePMoL8zXQtYbvAYNFTFST9pewYi6uHWpZvFUtnBBz",
   "sym": "DOGE",
@@ -1206,34 +1431,7 @@
   "score": 0.312
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "DogesYEofkdNd6FqbqoBRPBBj3gZzTgnTL5gDK5qx4rG",
-  "sym": "DOGE",
-  "verdict": "fail",
-  "reason": "m5 sells missing; h1 sells missing; h6 sells missing; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
-  "score": 0.332
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "2EoYDJcvMTrqJso1pamyR6a5WeWdzxZsfM1PoaZyxrh7",
-  "sym": "DOGE",
-  "verdict": "fail",
-  "reason": "m5 sells missing; h1 sells missing; h6 sells missing; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
-  "score": 0.252
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "DogeP1Hzndj6KMyB2DggL6ghrVwpC4VvPAJAuNis9KWQ",
-  "sym": "DOGE",
-  "verdict": "fail",
-  "reason": "m5 sells missing; h1 sells missing; h6 sells missing; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
-  "score": 0.252
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "DogeyzGPdHNXFpiHLrAECCAxb23sT1XcthNRru9bMh5E",
   "sym": "DOGE",
@@ -1242,25 +1440,7 @@
   "score": 0.252
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "DogewfbhSBW9GazMZnbYXqS7uzmY5eHKTrCwGudvm8Te",
-  "sym": "DOGE",
-  "verdict": "fail",
-  "reason": "m5 sells missing; h1 sells missing; h6 sells missing; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
-  "score": 0.252
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "6YK6JLBb81EnxsCNumsPR6PjCCeAbWC6n1FzqFMyz7Kj",
-  "sym": "DOGE",
-  "verdict": "fail",
-  "reason": "m5 sells missing; h1 sells missing; h6 sells missing; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
-  "score": 0.252
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "FhAAYqBPwnJ5CQrNxzMMkgDMaYRArjy943kq4hC1orQ4",
   "sym": "DOGE",
@@ -1269,7 +1449,52 @@
   "score": 0.252
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "6YK6JLBb81EnxsCNumsPR6PjCCeAbWC6n1FzqFMyz7Kj",
+  "sym": "DOGE",
+  "verdict": "fail",
+  "reason": "m5 sells missing; h1 sells missing; h6 sells missing; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
+  "score": 0.252
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "DogewfbhSBW9GazMZnbYXqS7uzmY5eHKTrCwGudvm8Te",
+  "sym": "DOGE",
+  "verdict": "fail",
+  "reason": "m5 sells missing; h1 sells missing; h6 sells missing; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
+  "score": 0.252
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "DogeP1Hzndj6KMyB2DggL6ghrVwpC4VvPAJAuNis9KWQ",
+  "sym": "DOGE",
+  "verdict": "fail",
+  "reason": "m5 sells missing; h1 sells missing; h6 sells missing; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
+  "score": 0.252
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "DogesYEofkdNd6FqbqoBRPBBj3gZzTgnTL5gDK5qx4rG",
+  "sym": "DOGE",
+  "verdict": "fail",
+  "reason": "m5 sells missing; h1 sells missing; h6 sells missing; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
+  "score": 0.332
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "2EoYDJcvMTrqJso1pamyR6a5WeWdzxZsfM1PoaZyxrh7",
+  "sym": "DOGE",
+  "verdict": "fail",
+  "reason": "m5 sells missing; h1 sells missing; h6 sells missing; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing; h6 price change missing",
+  "score": 0.252
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "Dm7XMhbucwQd7BHWmP9DJavk594UREzXcs9TbgpeLym2",
   "sym": "DOGE",
@@ -1278,7 +1503,7 @@
   "score": 0.252
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "BftUiGB2iDkNDa8AKdhtLuJHHXiUfqLvTNmiXaSopump",
   "sym": "ELON",
@@ -1287,7 +1512,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "2akXpuyFXAVN5YofZpZMfBp2Vxognpmv9NooBMuHpump",
   "sym": "ELON",
@@ -1296,25 +1521,25 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "7ZCm8WBN9aLa3o47SoYctU6iLdj7wkGG5SV2hE5CgtD5",
   "sym": "ELON",
   "verdict": "fail",
-  "reason": "liq $34,859 under social floor $100,000; m5 sells missing; h1 sells missing",
+  "reason": "liq $34,859 under social floor $100,000; m5 sells missing; h1 sells missing; buy count not accelerating; m5 price change missing",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "GY9mZfyPpxXxBXBxS2hB2XjhP3kfUsywTvgveozxpump",
   "sym": "ELON",
   "verdict": "fail",
-  "reason": "liq $25,456 under dex floor $150,000; m5 sells missing; h1 sells missing; volume incomplete; no h1 buys; m5 price change missing; h1 price change missing",
+  "reason": "liq $25,376 under dex floor $150,000; m5 buys/sells 0.00 < 1.2; h1 buys/sells 0.00 < 1.2; h6 buys/sells 1.00 < 1.2; no h1 buys; sells accelerating",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "ELon2AbN3GZkhERj1DiZe74uJnjZ8ncVu45qjb1jmUSk",
   "sym": "ELON",
@@ -1323,7 +1548,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "Fa1Uqysy2s6UwpcMQhjwpn49dp7oHPvxq8FrBqKqpump",
   "sym": "Elon",
@@ -1332,7 +1557,7 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "2dKvaDDYs7n2H2uFKq9x9Q7pGX87os4noF2wqjicpump",
   "sym": "ELON",
@@ -1341,16 +1566,16 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
   "sym": "TRUMP",
   "verdict": "fail",
-  "reason": "liq $97,870 under social floor $100,000; h1 buys/sells 0.95 < 1.2; volume not rising",
+  "reason": "liq $97,668 under social floor $100,000; h1 buys/sells 1.15 < 1.2; volume not rising",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "TMPKzJfNTHAUYz7QsaB51pb6Dap5diwTxbUDksj7n8G",
   "sym": "TRUMP",
@@ -1359,7 +1584,7 @@
   "score": 0.252
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "3MKY29HnXQGDwrWNbyG4mUVt2WTzLxt2yyvcLZJ1pump",
   "sym": "TRUMP",
@@ -1368,151 +1593,133 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump",
   "sym": "pippin",
   "verdict": "fail",
-  "reason": "h1 buys/sells 0.62 < 1.2; h6 buys/sells 0.95 < 1.2; buy count not accelerating",
-  "score": 0.7121
+  "reason": "h1 buys/sells 0.62 < 1.2; h6 buys/sells 0.96 < 1.2; buy count not accelerating",
+  "score": 0.6167
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "SATqS9DYpLQsM2z51P4QCoqJRHa5wboV4qjJerJRUSH",
   "sym": "RUSH",
   "verdict": "fail",
-  "reason": "m5 buys/sells 0.33 < 1.2; h1 buys/sells 0.86 < 1.2; volume not rising; buy count not accelerating",
-  "score": 0.4551
+  "reason": "m5 buys/sells 0.33 < 1.2; h1 buys/sells 0.90 < 1.2; volume not rising; buy count not accelerating",
+  "score": 0.5513
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "GHichsGq8aPnqJyz6Jp1ASTK4PNLpB5KrD6XrfDjpump",
   "sym": "$1",
   "verdict": "fail",
-  "reason": "h6 buys/sells 1.17 < 1.2; volume not rising",
-  "score": 0.5896
+  "reason": "h6 buys/sells 1.19 < 1.2; volume not rising",
+  "score": 0.5875
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "2egvfkeDNvEShcRkRCyWitcm7eR5pRxJaarHyyXRperc",
   "sym": "PERC",
   "verdict": "fail",
-  "reason": "liq $24,389 under social floor $100,000; m5 buys/sells 0.67 < 1.2; h1 buys/sells 0.89 < 1.2; volume not rising; buy count not accelerating; price -44% off the h6 window",
+  "reason": "liq $24,363 under social floor $100,000; m5 buys/sells 0.50 < 1.2; h1 buys/sells 0.90 < 1.2; volume not rising; buy count not accelerating; price -50% off the h6 window",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
+  "lane": "phantom",
+  "ca": "DSenzxKkwWvsV1AFCmTuLVs6M5oiv1KUBkfvrmogpump",
+  "sym": "TESTNET",
+  "verdict": "fail",
+  "reason": "liq $18,753 under social floor $100,000; m5 buys/sells 1.10 < 1.2; h1 buys/sells 0.97 < 1.2; volume not rising; price -29% off the h1 window; price -51% off the h6 window; sells accelerating",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
   "sym": "USELESS",
   "verdict": "fail",
-  "reason": "m5 buys/sells 0.00 < 1.2; buy count not accelerating",
-  "score": 0.4873
+  "reason": "m5 buys/sells 0.50 < 1.2; buy count not accelerating",
+  "score": 0.4937
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "5yC9BM8KUsJTPbWPLfA2N8qH1s9V8DQ3Vcw1G6Jdpump",
   "sym": "AgenC",
   "verdict": "fail",
-  "reason": "m5 buys/sells 0.00 < 1.2; h1 buys/sells 0.68 < 1.2; h6 buys/sells 0.79 < 1.2; volume not rising; buy count not accelerating; sells accelerating",
-  "score": 0.4248
+  "reason": "m5 sells missing; h1 buys/sells 0.72 < 1.2; h6 buys/sells 0.79 < 1.2; volume not rising; buy count not accelerating",
+  "score": 0.5357
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
   "sym": "CARDS",
   "verdict": "fail",
-  "reason": "m5 buys/sells 1.00 < 1.2; h1 buys/sells 0.22 < 1.2; h6 buys/sells 0.31 < 1.2; volume not rising",
-  "score": 0.4283
+  "reason": "m5 sells missing; h1 buys/sells 0.29 < 1.2; h6 buys/sells 0.31 < 1.2; volume not rising; buy count not accelerating; m5 price change missing",
+  "score": 0.3231
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "9Pq7aLAbhDG2tTnS22cm6kuysZVcZpLFE368HWuypump",
   "sym": "JOB",
   "verdict": "fail",
-  "reason": "liq $45,745 under social floor $100,000; h1 buys/sells 0.87 < 1.2; h6 buys/sells 0.88 < 1.2; volume not rising; price -31% off the h6 window",
+  "reason": "liq $45,020 under social floor $100,000; m5 buys/sells 0.72 < 1.2; h1 buys/sells 0.86 < 1.2; h6 buys/sells 0.87 < 1.2; volume not rising; price -32% off the h6 window",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "EbbzMssyRya4DK25vS7pGuSTg9VFVFhXVCNvErkoCgrP",
   "sym": "DEX",
   "verdict": "fail",
-  "reason": "liq $11,615 under dex floor $150,000; m5 buys/sells 1.00 < 1.2; h1 buys/sells 0.36 < 1.2; h6 buys/sells 1.11 < 1.2; volume not rising; sells accelerating",
+  "reason": "liq $11,615 under dex floor $150,000; m5 sells missing; h1 buys/sells 0.36 < 1.2; h6 buys/sells 1.11 < 1.2; volume not rising; buy count not accelerating; m5 price change missing",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "FYgaJcuqXyL7RWdpgUHcxc2Lx74hDUyhuvEAAMv8pump",
   "sym": "JELLYT",
   "verdict": "fail",
-  "reason": "liq $19,359 under social floor $100,000; volume not rising; buy count not accelerating; price -29% off the h6 window",
+  "reason": "liq $19,712 under social floor $100,000; m5 buys/sells 0.71 < 1.2; h1 buys/sells 1.19 < 1.2; volume not rising; buy count not accelerating; price -24% off the h6 window",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "2bcKjAZC6PmNe9qBzZzifs6S3MDAb6Sm6Umv9DtXpump",
   "sym": "clark",
   "verdict": "fail",
-  "reason": "liq $4,362 under dex floor $150,000; m5 buys/sells 0.00 < 1.2; h6 buys/sells 0.98 < 1.2; buy count not accelerating; price -29% off the h6 window",
+  "reason": "liq $4,345 under dex floor $150,000; m5 buys/sells 0.00 < 1.2; h6 buys/sells 0.98 < 1.2; buy count not accelerating; price -30% off the h6 window",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "8vNF7pyB33EyUn6fJVi2j6RimGtV7DUaDYojRzmLpump",
-  "sym": "FlyTrader",
-  "verdict": "fail",
-  "reason": "liq $12,560 under social floor $100,000; m5 buys/sells 1.00 < 1.2; h6 buys/sells 1.11 < 1.2; buy count not accelerating; price -19% off the h1 window; price -34% off the h6 window",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
   "sym": "WETH",
   "verdict": "fail",
-  "reason": "liq $109,947 under dex floor $150,000; m5 sells missing; h1 buys/sells 0.44 < 1.2; h6 buys/sells 0.93 < 1.2; volume not rising; buy count not accelerating",
+  "reason": "liq $109,785 under dex floor $150,000; h1 buys/sells 0.81 < 1.2; h6 buys/sells 0.97 < 1.2; volume not rising",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
-  "ca": "3umHFkiMHyphCkLxtbf8Aabie8r5hxn86QeBAovTpump",
-  "sym": "HUSS",
+  "ca": "8vNF7pyB33EyUn6fJVi2j6RimGtV7DUaDYojRzmLpump",
+  "sym": "FlyTrader",
   "verdict": "fail",
-  "reason": "liq $51,631 under social floor $100,000; m5 sells missing; h1 buys/sells 0.88 < 1.2; volume not rising; buy count not accelerating; m5 price change missing; price -17% off the h6 window",
+  "reason": "liq $12,376 under social floor $100,000; m5 buys/sells 0.00 < 1.2; h6 buys/sells 1.09 < 1.2; buy count not accelerating; price -18% off the h1 window; price -35% off the h6 window",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "6oC6iDrZ5E1q2VepEtfTCAuPWmSqjuUEZZJ1rqhNpump",
-  "sym": "BridgePad",
-  "verdict": "fail",
-  "reason": "liq $2,252 under social floor $100,000; m5 buys/sells 0.00 < 1.2; h1 buys/sells 0.00 < 1.2; h6 buys/sells 0.43 < 1.2; volume not rising; no h1 buys; sells accelerating",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "6d9fD5SxvN4DAG4SHQD8pebm8TM6XeSbYezPDjdapump",
-  "sym": "PINO",
-  "verdict": "fail",
-  "reason": "m5 sells missing; h1 buys/sells 1.10 < 1.2; volume not rising",
-  "score": 0.4939
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
   "sym": "SPCX",
@@ -1521,223 +1728,25 @@
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
-  "ca": "H8q3rZSP3RUJZGyq7oztkGJnpdgvxhBtC1RXaqbfN2c",
-  "sym": "RUSHPAD",
+  "ca": "6oC6iDrZ5E1q2VepEtfTCAuPWmSqjuUEZZJ1rqhNpump",
+  "sym": "BridgePad",
   "verdict": "fail",
-  "reason": "liq $11,725 under dex floor $150,000; sells accelerating",
+  "reason": "liq $2,252 under social floor $100,000; m5 sells missing; h1 buys/sells 0.00 < 1.2; h6 buys/sells 0.41 < 1.2; volume not rising; no h1 buys; m5 price change missing",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
-  "ca": "GQRLzL4P7TrToVX8VvhYweTPvdfiaBe5t5WtDN66pump",
-  "sym": "INUX",
+  "ca": "6d9fD5SxvN4DAG4SHQD8pebm8TM6XeSbYezPDjdapump",
+  "sym": "PINO",
   "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
+  "reason": "m5 buys/sells 1.00 < 1.2; h1 buys/sells 1.08 < 1.2; volume not rising; sells accelerating",
+  "score": 0.3962
  },
  {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "5A6vJQu3DQpN5Yejd9ACnyVraVq1MXrEf9NZP7Jppump",
-  "sym": "CHIMP",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "6xxfX8cmHE9s2GoqWbgi6wEXf5M8gT3nTETimE8vPYbJ",
-  "sym": "WOMBO",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "6124CXBpV4fwiMeYbeXEzqVCgMLc62iiZJkLXQgqpump",
-  "sym": "SI",
-  "verdict": "fail",
-  "reason": "odd quote token; incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "GZYnEsrSR35eGwrUyKb48HvP2X2Kb8ycFmNzg6g3pump",
-  "sym": "MONY",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "9TeVGzDo5pUp6oDcA2ufrSN5CytwoJcdvKiAoCbepump",
-  "sym": "SI",
-  "verdict": "fail",
-  "reason": "odd quote token; liq $37,843 under dex floor $150,000; m5 buys/sells 0.89 < 1.2; h1 buys/sells 0.89 < 1.2; h6 buys/sells 0.89 < 1.2; 5m spike +318%; sells accelerating",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "25AkcejFAXDhMBCyRJs4JjDux63QeQeWt6KnqTqiZTe3",
-  "sym": "SI",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "E5bXjHVbSEDFXpZcJnBik8wkzn4yGFoU5J7wgFqppump",
-  "sym": "SNX",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "6UbVsmruUgPmpHJnyZ4SwuWrbksHQqTNqHy64t3Jpump",
-  "sym": "NYSM",
-  "verdict": "fail",
-  "reason": "odd quote token; incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "BknrTRCf4ujR28G9fqsqQjj8CHPtMBF8UaErnvAWR8d9",
-  "sym": "PeaceCat",
-  "verdict": "fail",
-  "reason": "liq $0 under dex floor $150,000; 5m spike +105%; sells accelerating",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "Czc6KdLgY49nBg9ENN7n54weR34vgAVwq6i1frU1WyeQ",
-  "sym": "SI",
-  "verdict": "fail",
-  "reason": "liq $14,136 under dex floor $150,000; 5m spike +67%; sells accelerating",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "FBVDKM7MMWpbmZQejo1wirKhvJvxre6y6QmjGDuppump",
-  "sym": "\u8be5\u7528\u6237",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "ED4wgG6YhvuE9adgrM3i7gQGEYAYGkRt8Zpu3DaSpump",
-  "sym": "Lone",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "LJPZ5p4qoNPSmT4XwkLgxHGRFUWiyGSVGtG36MsSMpN",
-  "sym": "DEER",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "MMD1VjLaVAMpMbTpFXsUJwoBe4AhGSHXJtwdRyRQUyp",
-  "sym": "JOOZZO",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "HbsktPSpwHqkdhJriK9CWYvdf92fbNtQkbtdS2yPpump",
-  "sym": "SAVPIR",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "G9nU9wEW4X4ju3gkW2SwH5XSjZTTQyjacPerPwrdpump",
-  "sym": "LiveCoin",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "q7LtStMWHJMcLzyzMHnnwcbSNjrMUcGG5QDFbJQpump",
-  "sym": "USMS",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "HjU8zrGHUJiKFs8Qgh9X1GMQrwynRKCJtmyqyZzqM1AC",
-  "sym": "CUPBOARD",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "BEZMQozuxqpq2mq6eAb6r9DuSSMaoNrbSkrWSbDFpump",
-  "sym": "neyp",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "Dr6fS9BLYgg5CtN7ViQDKpi144pL1szkskpNQ273pump",
-  "sym": "jew",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "3XU3v1Ng2ibh49rMpywQ8zq6MxLZikuXHEHqKJRepump",
-  "sym": "SI",
-  "verdict": "fail",
-  "reason": "odd quote token; incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
-  "lane": "phantom",
-  "ca": "C6m6VfbUqWwRwUaC5JzVVBHoVWEtXRLc12AAhHje2ca5",
-  "sym": "SI",
-  "verdict": "fail",
-  "reason": "incomplete market data",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:24Z",
+  "ts": "2026-12-28T05:36:48Z",
   "lane": "phantom",
   "ca": "",
   "sym": "",
@@ -1746,358 +1755,358 @@
   "score": null
  },
  {
-  "ts": "2026-12-28T05:32:28Z",
+  "ts": "2026-12-28T05:36:52Z",
   "lane": "early",
   "ca": "DUdYZPtLy21N9WHWKAEpXhs1gyYFMgYc4ZJmSkgdpump",
   "sym": "SIF",
   "verdict": "fail",
   "reason": "top 10 hold 29.3% > 25%",
-  "score": 3.0632
+  "score": 1.6125
  },
  {
-  "ts": "2026-12-28T05:32:29Z",
-  "lane": "early",
-  "ca": "BMpQiVuGHnc4tMapd6xnUTgV33HYaQJn8SpAP6WSpump",
-  "sym": "FREN",
-  "verdict": "fail",
-  "reason": "danger risk: Creator history of rugged tokens",
-  "score": 2.3557
- },
- {
-  "ts": "2026-12-28T05:32:29Z",
-  "lane": "early",
-  "ca": "CX9TeQCuW99EL34LkA7GWivPDiGNCQHuqNmjg26Qpump",
-  "sym": "BiTerminal",
-  "verdict": "fail",
-  "reason": "no socials; fill rate too low",
-  "score": 1.1326
- },
- {
-  "ts": "2026-12-28T05:32:30Z",
-  "lane": "early",
-  "ca": "29FzeD86LVYkFZdZmLKGGVWumJczoMmG9ri8643Fpump",
-  "sym": "XLaunch",
-  "verdict": "fail",
-  "reason": "top 10 hold 27.7% > 25%",
-  "score": 2.1707
- },
- {
-  "ts": "2026-12-28T05:32:30Z",
-  "lane": "early",
-  "ca": "7ZrkeMaUjv1XfLU962SPxCHVztpFSbVtT71cBPEzpump",
-  "sym": "2027",
-  "verdict": "fail",
-  "reason": "mc out of band; no socials; fill rate unknown",
-  "score": 0.8621
- },
- {
-  "ts": "2026-12-28T05:32:30Z",
+  "ts": "2026-12-28T05:36:52Z",
   "lane": "early",
   "ca": "ipsGZkpobfRjRLvvsQveE8THgya4HfW7Wi3M7qUoTED",
   "sym": "QUOTED",
   "verdict": "pass",
   "reason": "ok",
-  "score": 2.2252
+  "score": 1.6976
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:53Z",
   "lane": "early",
-  "ca": "WULWtbqATWbVhSqKBxwb7EN8MPgPkwU7oduhbqjpump",
-  "sym": "UNREDACTED",
-  "verdict": "fail",
-  "reason": "top 10 hold 25.6% > 25%",
-  "score": 1.8061
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "FH8YRpppHgxSoc2xqygqWSQG9cfufj4NsDGjhGfCpump",
+  "ca": "Djv25ju7D8pNkWGzj1ps4aLwXqmhCH1Ah9bmWgWyYMoA",
   "sym": "SI",
   "verdict": "fail",
-  "reason": "younger than the minimum age; no socials; fill rate unknown",
-  "score": 1.4756
+  "reason": "fill rate too low",
+  "score": 1.4985
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:53Z",
   "lane": "early",
-  "ca": "44tjaRVGtUWtwXhg8gxVDM5j8wkND7U26jczg5DWpump",
-  "sym": "freeuni",
+  "ca": "29FzeD86LVYkFZdZmLKGGVWumJczoMmG9ri8643Fpump",
+  "sym": "XLaunch",
   "verdict": "fail",
-  "reason": "no socials",
-  "score": 0.8355
+  "reason": "no fast buy pressure",
+  "score": 1.1949
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "Gw5Dcn4GmHvm6cfufpwBJP8gb1Yymvz1G1oJc573pump",
-  "sym": "SOUPER",
-  "verdict": "fail",
-  "reason": "mc out of band; no socials; fill rate unknown",
-  "score": 0.6459
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "EmKsrXaesjcJuwTnSsUz9QqLUFBFgDXL83KAWvHSpump",
-  "sym": "HAT",
-  "verdict": "fail",
-  "reason": "mc out of band; younger than the minimum age; no fast buy pressure; no socials; fill rate unknown",
-  "score": 0.2121
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "6vwVz5KAsyj4Ce5veKbzQ6Y5gEgULZb2VV7TNNPRETCH",
-  "sym": "VTC",
-  "verdict": "fail",
-  "reason": "older than the early window; no fast buy pressure; fill rate unknown",
-  "score": 0.8851
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "GXXP9HAbRmVwo7abe3rvDTa9REUGRX1fmLmdbtRFt2W7",
-  "sym": "ELEPHANTV",
-  "verdict": "fail",
-  "reason": "no socials",
-  "score": 1.6065
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "6sjb6s8foMo6Dzc9Eh1L9uDTzd4VQxapAUy8aTvEpump",
-  "sym": "GOAT",
-  "verdict": "fail",
-  "reason": "no fast buy pressure; no socials; fill rate unknown",
-  "score": 0.9252
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "48bZEXMXgsBHFeKDhrQD1f6r23z1oNaqWcv22WSQpump",
-  "sym": "HAMSDAY",
-  "verdict": "fail",
-  "reason": "mc out of band; no socials; fill rate unknown",
-  "score": 0.7707
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "DbiKS4EJmBLk1kdTaXH1PCgrXgFzx7f8yhdHnLURpump",
-  "sym": "SOUPER",
-  "verdict": "fail",
-  "reason": "mc out of band; no socials; fill rate unknown",
-  "score": 0.7911
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "49EmxKLJaG3LsVgbMAhu8B39qN7WJQuhckihh2c3pump",
-  "sym": "$GOAT",
-  "verdict": "fail",
-  "reason": "mc out of band; no fast buy pressure; no socials; fill rate unknown",
-  "score": 0.007
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "5yvZTH1BcGUKmNMCyLJfC6NzuPaKW2wgpBhsx1K2pump",
-  "sym": "SI",
-  "verdict": "fail",
-  "reason": "mc out of band; younger than the minimum age; no fast buy pressure; no socials; fill rate unknown",
-  "score": 0.2958
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "cy6ZpCYothH3WkTbfWw8pAEe7FFhbwmzXzuD5HEpump",
-  "sym": "MOODY",
-  "verdict": "fail",
-  "reason": "mc out of band; no socials; fill rate unknown",
-  "score": 1.2848
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "JAdvCGMYmoRGWTBkhr3wQ3QXVaoU3sL4MFTWTMaVwBBR",
-  "sym": "SI",
-  "verdict": "fail",
-  "reason": "mc out of band; younger than the minimum age; no socials; fill rate unknown",
-  "score": 0.9744
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "4NmXFRtLvX2TQ96jgkkQoLwbGxwAmahCGuY1EGn7pump",
-  "sym": "UORE",
-  "verdict": "fail",
-  "reason": "market cap missing; no fast buy pressure; mc not rising; no socials; fill rate unknown",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:53Z",
   "lane": "early",
   "ca": "CRidBgLt7fZ1x7wycoGcwopQwjQMWyx1RvDsC9NMpump",
   "sym": "Mamegoma",
   "verdict": "fail",
-  "reason": "no fast buy pressure; fill rate unknown",
-  "score": 0.9297
+  "reason": "no fast buy pressure",
+  "score": 1.129
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:54Z",
   "lane": "early",
-  "ca": "41NKPQsTeDcbveWFkN29U8BqdDdsEdN6yCLbf192pump",
-  "sym": "HIRENOVA",
+  "ca": "nAmfrfH1dedvjddZZrB97R9xKkarArHFJVaK2uWpump",
+  "sym": "tangent",
+  "verdict": "fail",
+  "reason": "top 10 hold 25.9% > 25%",
+  "score": 2.8172
+ },
+ {
+  "ts": "2026-12-28T05:36:54Z",
+  "lane": "early",
+  "ca": "BMpQiVuGHnc4tMapd6xnUTgV33HYaQJn8SpAP6WSpump",
+  "sym": "FREN",
+  "verdict": "fail",
+  "reason": "no fast buy pressure",
+  "score": 1.5494
+ },
+ {
+  "ts": "2026-12-28T05:36:54Z",
+  "lane": "early",
+  "ca": "48EEoPTS4CwxvZHrE4iFuiNDsLn2J77LqePvwvC2pump",
+  "sym": "SOUP",
+  "verdict": "fail",
+  "reason": "younger than the minimum age; no socials; fill rate unknown",
+  "score": 1.3932
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "CP2kMmXoJ5xVsZZpAXX7gj5ZBWbFWwqGXjqnGNnQpump",
+  "sym": "DOOMGROK",
+  "verdict": "fail",
+  "reason": "creator holds 8.6% > 3%",
+  "score": 1.4308
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "CX9TeQCuW99EL34LkA7GWivPDiGNCQHuqNmjg26Qpump",
+  "sym": "BiTerminal",
   "verdict": "fail",
   "reason": "no fast buy pressure; no socials; fill rate unknown",
-  "score": 0.3433
+  "score": 0.4239
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
-  "ca": "7tz7y4Ew5mcMAre1nwUMBGTqK6ZU5cgxEVURXtcapump",
-  "sym": "Bee",
-  "verdict": "fail",
-  "reason": "mc out of band; no fast buy pressure; fill rate unknown",
-  "score": 0.5439
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "9oijxK7S89VrbbqycxxY8ZNHvyJDmJQco32grH8Spump",
-  "sym": "$1ZOLLAR",
-  "verdict": "fail",
-  "reason": "older than the early window; no fast buy pressure; fill rate unknown",
-  "score": 1.3006
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "3zGeQwFh5S6RDw2dW7kd3aScnE8Aq4aG3yCKLN5jpump",
-  "sym": "CROWN",
-  "verdict": "fail",
-  "reason": "older than the early window; no fast buy pressure; fill rate unknown",
-  "score": 1.0772
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "2UZuRrgZsxqeVwXRd7CyiWuVwvHQfmpPxZJMEHcCMtxQ",
-  "sym": "GRUG",
-  "verdict": "fail",
-  "reason": "no socials; fill rate unknown",
-  "score": 1.302
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "GCnAA9wrquBy9qvitQvxaZBaJ2s28bgE8pBJ4VrJpump",
-  "sym": "ECHO",
-  "verdict": "fail",
-  "reason": "no fast buy pressure; no socials; fill rate unknown",
-  "score": 0.3577
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "DzjwjZrWQzsu4G99w9oAW58Y2CXMb4mbfSMG45iVKdvQ",
-  "sym": "PEEP",
+  "ca": "7ZrkeMaUjv1XfLU962SPxCHVztpFSbVtT71cBPEzpump",
+  "sym": "2027",
   "verdict": "fail",
   "reason": "mc out of band; no fast buy pressure; no socials; fill rate unknown",
-  "score": 0.1549
+  "score": 0.1654
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "WULWtbqATWbVhSqKBxwb7EN8MPgPkwU7oduhbqjpump",
+  "sym": "UNREDACTED",
+  "verdict": "fail",
+  "reason": "no socials; fill rate unknown",
+  "score": 0.8713
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "HuLXApeYsxWGgo9ibPrrBwp454xRtkrRWHXRyeUxpump",
   "sym": "benchcoin",
   "verdict": "fail",
   "reason": "older than the early window; no fast buy pressure; fill rate unknown",
-  "score": 1.2619
+  "score": 1.2513
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "2DJMYXVxYfJU71nyAXyVoHuryCaks8eUp3A1UFiopump",
+  "sym": "GOAT",
+  "verdict": "fail",
+  "reason": "mc out of band; younger than the minimum age; no socials; fill rate unknown",
+  "score": 1.0118
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "B9TL3YGmpn1rA3J3ypvUZUBDvdPRXgb7PcjEwSbJpump",
+  "sym": "Ragecat",
+  "verdict": "fail",
+  "reason": "mc out of band; no socials; fill rate unknown",
+  "score": 0.7886
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "9fbt2LARiA87rs8J6v2TiDAZipo8mgAtHSHVufb7pump",
+  "sym": "SI",
+  "verdict": "fail",
+  "reason": "younger than the minimum age; no socials; fill rate unknown",
+  "score": 0.8403
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "DBfDumHUZ4yzR2K6L6JoGvzzC6Rx7tBncpNneD5Dpump",
+  "sym": "SI",
+  "verdict": "fail",
+  "reason": "mc out of band; no fast buy pressure; no socials; fill rate unknown",
+  "score": 0.2629
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "3U1fXfKPWwMV5JLAJ6ZS42aisC4LqggpgLx1cY5Gpump",
+  "sym": "jigga",
+  "verdict": "fail",
+  "reason": "mc out of band; younger than the minimum age; no socials; fill rate unknown",
+  "score": 0.8858
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "44tjaRVGtUWtwXhg8gxVDM5j8wkND7U26jczg5DWpump",
+  "sym": "freeuni",
+  "verdict": "fail",
+  "reason": "mc out of band; no socials; fill rate unknown",
+  "score": 0.5214
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "DbiKS4EJmBLk1kdTaXH1PCgrXgFzx7f8yhdHnLURpump",
+  "sym": "SOUPER",
+  "verdict": "fail",
+  "reason": "mc out of band; no socials; fill rate unknown",
+  "score": 0.6094
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "6sjb6s8foMo6Dzc9Eh1L9uDTzd4VQxapAUy8aTvEpump",
+  "sym": "GOAT",
+  "verdict": "fail",
+  "reason": "no fast buy pressure; no socials; fill rate unknown",
+  "score": 0.9999
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "2aaMZmXq8kqHq4w3eyYPSiWqptyy4vYLTLCnsvcNpump",
+  "sym": "Platinum",
+  "verdict": "fail",
+  "reason": "mc out of band; younger than the minimum age; no socials; fill rate unknown",
+  "score": 0.6646
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "GrQJ56Y7yKDtTk6NNDYCdWSMWRKVm5xB1JJtfypCpump",
+  "sym": "SOUPERINU",
+  "verdict": "fail",
+  "reason": "mc out of band; no socials; fill rate unknown",
+  "score": 0.6309
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "5XVXuyG8C1BBEnPXJ7Ntv3AnSUJsqF9Qpd6mmX1spump",
+  "sym": "HUB+",
+  "verdict": "fail",
+  "reason": "mc out of band; no socials; fill rate unknown",
+  "score": 0.3866
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "2DB8Mn2pyFwh8D2Gynqz8r1PypnLmymTVJtp9dh1pump",
+  "sym": "TVEIL",
+  "verdict": "fail",
+  "reason": "older than the early window; fill rate unknown",
+  "score": 1.1002
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "GcK66aEsZzaaHevo2c77RpS85EnWZep6S725EoaGpump",
+  "sym": "USMS",
+  "verdict": "fail",
+  "reason": "mc out of band; no socials; fill rate unknown",
+  "score": 0.4586
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "3zGeQwFh5S6RDw2dW7kd3aScnE8Aq4aG3yCKLN5jpump",
+  "sym": "CROWN",
+  "verdict": "fail",
+  "reason": "older than the early window; no fast buy pressure; fill rate unknown",
+  "score": 1.0684
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "41NKPQsTeDcbveWFkN29U8BqdDdsEdN6yCLbf192pump",
+  "sym": "HIRENOVA",
+  "verdict": "fail",
+  "reason": "no socials; fill rate unknown",
+  "score": 1.2542
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "986E6FyQVjZQwrML98QrpnUH6Mfsd6uQHi7119FcCVfQ",
+  "sym": "SI",
+  "verdict": "fail",
+  "reason": "mc out of band; younger than the minimum age; no socials; fill rate unknown",
+  "score": 0.7661
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "FH8YRpppHgxSoc2xqygqWSQG9cfufj4NsDGjhGfCpump",
+  "sym": "SI",
+  "verdict": "fail",
+  "reason": "mc out of band; no socials; fill rate unknown",
+  "score": 0.5655
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "Hu7o93UsaRNPFR6VYwBTZKbthdd9Yw3GgcWwZbCtpump",
   "sym": "Hedwig",
   "verdict": "fail",
-  "reason": "mc out of band; older than the early window; no fast buy pressure",
-  "score": 0.9
+  "reason": "mc out of band; older than the early window",
+  "score": 1.5951
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "DSenzxKkwWvsV1AFCmTuLVs6M5oiv1KUBkfvrmogpump",
-  "sym": "TESTNET",
-  "verdict": "pass",
-  "reason": "ok",
-  "score": 1.2
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "4xiJeoxuZxuHURTLWfWtvbNdbhz1kEAPjPh7s7Zcpump",
   "sym": "Snape",
   "verdict": "fail",
   "reason": "mc out of band; age unknown",
-  "score": 1.4083
+  "score": 1.3414
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "Gz2GAi6dPxRTqCz6AEHJkTS2Ddohp4s4JAKtEgPwpump",
   "sym": "CLAVICULAR",
   "verdict": "fail",
   "reason": "mc out of band",
-  "score": 1.5032
+  "score": 1.8626
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "svd6AfM6VTQdQWvF81YXBGy1cSNYunPwdpxdUA9pump",
   "sym": "PRECIOUS",
+  "verdict": "fail",
+  "reason": "mc out of band; older than the early window; no fast buy pressure",
+  "score": 0.9
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "Hg5Ja55T5wESq4vyFoiVCMeHXtGyVA69X2UHq8hgpump",
+  "sym": "baton",
   "verdict": "fail",
   "reason": "mc out of band; older than the early window",
   "score": 1.2
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "Hg5Ja55T5wESq4vyFoiVCMeHXtGyVA69X2UHq8hgpump",
-  "sym": "baton",
-  "verdict": "fail",
-  "reason": "mc out of band; older than the early window; no fast buy pressure",
-  "score": 0.9
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "9AvytnUKsLxPxFHFqS6VLxaxt5p6BhYNr53SD2Chpump",
   "sym": "67",
   "verdict": "fail",
-  "reason": "mc out of band; older than the early window; no fast buy pressure",
-  "score": 0.9
+  "reason": "mc out of band; older than the early window",
+  "score": 1.2
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "HmCxqpgxaQng3A73F7vLgJjc9sr6ACFt8CEJwWY2hMGR",
   "sym": "OpiumBird",
   "verdict": "fail",
   "reason": "mc out of band; older than the early window",
-  "score": 1.5667
+  "score": 1.2
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "8LfGm2V7n27JRxdNuJsWoWJxHCwtDGZUxU3SU1wpump",
+  "sym": "2027",
+  "verdict": "fail",
+  "reason": "mc out of band",
+  "score": 1.6915
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "9Dhqtqn6CbMobNBcEZVDD6MUNJjsxdx4RNrtKWAUSoLC",
   "sym": "SOLC",
   "verdict": "fail",
-  "reason": "mc out of band; older than the early window",
-  "score": 1.6667
+  "reason": "mc out of band; older than the early window; no fast buy pressure",
+  "score": 0.9
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump",
   "sym": "mihao",
@@ -2106,34 +2115,25 @@
   "score": 0.9
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "8LfGm2V7n27JRxdNuJsWoWJxHCwtDGZUxU3SU1wpump",
-  "sym": "2027",
-  "verdict": "fail",
-  "reason": "mc out of band",
-  "score": 1.5843
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "CBXQ4kVPitBUFARjv2MnaN3G8XwDsP3Jhpo3tbrfpump",
   "sym": "BONNIE",
   "verdict": "fail",
   "reason": "mc out of band",
-  "score": 1.4857
+  "score": 1.7459
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "CPgNjbH6tEYMUVBBKYWm8KJgfJct8A4baGWVLWZvpump",
   "sym": "RUSHMINE",
   "verdict": "fail",
   "reason": "mc out of band",
-  "score": 1.4057
+  "score": 1.6251
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump",
   "sym": "neet",
@@ -2142,7 +2142,7 @@
   "score": 0.9
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2",
   "sym": "TROLL",
@@ -2151,7 +2151,16 @@
   "score": 1.2
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "7c7ztKGreYR7fYyQQDeK2EHFNmyJjydqeZBtcymSpump",
+  "sym": "MEOWZILLA",
+  "verdict": "fail",
+  "reason": "mc out of band",
+  "score": 2.0246
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM",
   "sym": "CLAUDIA",
@@ -2160,70 +2169,61 @@
   "score": 1.2
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "7c7ztKGreYR7fYyQQDeK2EHFNmyJjydqeZBtcymSpump",
-  "sym": "MEOWZILLA",
-  "verdict": "fail",
-  "reason": "mc out of band",
-  "score": 1.5932
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "5kaXfQUep7LDEueG5emg2EwFyD6PaBCh2PRq3vcTpump",
-  "sym": "PCT",
-  "verdict": "fail",
-  "reason": "mc out of band",
-  "score": 1.8222
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "9pxxZhzPLxn8ANm5oYd5zeMMBnW6K6uLWqHTTwGCpump",
   "sym": "INSTAR",
   "verdict": "fail",
   "reason": "mc out of band; older than the early window",
-  "score": 1.2
+  "score": 2.2
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "5kaXfQUep7LDEueG5emg2EwFyD6PaBCh2PRq3vcTpump",
+  "sym": "PCT",
+  "verdict": "fail",
+  "reason": "mc out of band",
+  "score": 1.6906
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
   "sym": "Punch",
   "verdict": "fail",
   "reason": "mc out of band; older than the early window",
-  "score": 1.2
+  "score": 2.2
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "2DJHA6raumg7j1t5GFxzyYLij3sGoEBBsvs1wSs3pump",
   "sym": "TAPP",
   "verdict": "fail",
   "reason": "mc out of band; older than the early window",
-  "score": 1.5667
+  "score": 1.2
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "EpFTb2XcGiMyGLykZ9VYmyPWz2AHEwAggqSbwJpypump",
   "sym": "Imagine",
   "verdict": "fail",
-  "reason": "mc out of band; older than the early window; no fast buy pressure",
-  "score": 0.9
+  "reason": "mc out of band; older than the early window",
+  "score": 1.2
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
   "sym": "TWO",
   "verdict": "fail",
-  "reason": "mc out of band; older than the early window; no fast buy pressure",
-  "score": 0.9
+  "reason": "mc out of band; older than the early window",
+  "score": 1.2
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump",
   "sym": "three",
@@ -2232,34 +2232,34 @@
   "score": 0.9
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "9tVxVhKDmWLsG29CcfsAhLfgcZEkvemjB8TUDb4Wpump",
   "sym": "486",
   "verdict": "fail",
-  "reason": "mc out of band; older than the early window; no fast buy pressure",
-  "score": 0.9
+  "reason": "mc out of band; older than the early window",
+  "score": 1.2
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "5b5prUum7FHfEhbsAkv2Y5SLxNu8xsg9p6PNhJ2kpump",
   "sym": "Pilly",
   "verdict": "fail",
   "reason": "mc out of band; older than the early window",
-  "score": 1.8167
+  "score": 1.7
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "F1GWmp725bKSEuMkc2sqiMyrzR3WqdbsGsmYoR1mpump",
   "sym": "Qavvi",
   "verdict": "fail",
-  "reason": "mc out of band; older than the early window; no fast buy pressure",
-  "score": 0.9
+  "reason": "mc out of band; older than the early window",
+  "score": 1.2
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump",
   "sym": "ANSEM",
@@ -2268,187 +2268,178 @@
   "score": 0.9
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump",
-  "sym": "LOOKSMAX",
-  "verdict": "fail",
-  "reason": "mc out of band; older than the early window",
-  "score": 1.2
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "Bc7KjEZYsECE3hRap6srVfdHEDneQtQn1bxQewEUETCH",
   "sym": "RUNES",
   "verdict": "fail",
-  "reason": "older than the early window; no fast buy pressure",
+  "reason": "older than the early window",
+  "score": 1.2
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump",
+  "sym": "LOOKSMAX",
+  "verdict": "fail",
+  "reason": "mc out of band; older than the early window; no fast buy pressure",
   "score": 0.9
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
-  "ca": "H8q3rZSP3RUJZGyq7oztkGJnpdgvxhBtC1RXaqbfN2c",
-  "sym": "RUSHPAD",
+  "ca": "3umHFkiMHyphCkLxtbf8Aabie8r5hxn86QeBAovTpump",
+  "sym": "HUSS",
   "verdict": "fail",
-  "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials",
+  "reason": "mc out of band; older than the early window; no fast buy pressure",
+  "score": 0.9
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "8sF5VfEWWAiqoQ8QCfoj3cbL1fZMF8viWf7SWiaVpump",
+  "sym": "SI",
+  "verdict": "fail",
+  "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "DmMkaSe4oMNsouJqTK6smw9bUW7kF1FdbNgBYpxZpump",
+  "sym": "$GOAT",
+  "verdict": "fail",
+  "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "HgTn8MKCwbvQa6fmBfStg2MNS7Vj2R93npSuE28fenNL",
+  "sym": "PUMA",
+  "verdict": "fail",
+  "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "7g7WCBH9GxWUgMDQzSB8M1fUis9QqAN2bP8SphLQpump",
+  "sym": "CRAB",
+  "verdict": "fail",
+  "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "3KW8BrN8cVKZKTrNBpRaiagR2YChcwYvtvyCCQZprShP",
+  "sym": "FLOAT",
+  "verdict": "fail",
+  "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
+  "score": 0.0
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "D8o8WPCRDTpnYeyHQbKPmSPNdxBTSGTXic3bhT6upump",
+  "sym": "USMS",
+  "verdict": "fail",
+  "reason": "market cap missing; younger than the minimum age; mc not rising; no socials; fill rate unknown",
+  "score": 0.8333
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "EEAA8RtCBg34cfFWmC6PvW4jm3sMcUuzkpkfZE5pump",
+  "sym": "SI",
+  "verdict": "fail",
+  "reason": "mc out of band; younger than the minimum age; no fast buy pressure; no socials; fill rate unknown",
+  "score": 0.2046
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "9nMLzQ2DvCArWH36pnpV3bHgbx2a3nqVJohxC6FbSAj8",
+  "sym": "Brmz",
+  "verdict": "fail",
+  "reason": "market cap missing; younger than the minimum age; mc not rising; no socials; fill rate unknown",
+  "score": 0.4167
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "31q1uU8xQMRtmvUCtGaG3BongmfR2cLBx9k7H5Hdpump",
+  "sym": "UGR",
+  "verdict": "fail",
+  "reason": "mc out of band; younger than the minimum age; no fast buy pressure; no socials",
   "score": 0.5
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
-  "ca": "GQRLzL4P7TrToVX8VvhYweTPvdfiaBe5t5WtDN66pump",
-  "sym": "INUX",
+  "ca": "Dhxq3fBnEMFsL2Cqg5xun5XPTDMjzXXGsFQPcTsDpump",
+  "sym": "Eli",
   "verdict": "fail",
-  "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
-  "score": 0.0
+  "reason": "mc out of band; younger than the minimum age; no fast buy pressure; no socials; fill rate too low",
+  "score": 0.1102
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
-  "ca": "5A6vJQu3DQpN5Yejd9ACnyVraVq1MXrEf9NZP7Jppump",
-  "sym": "CHIMP",
+  "ca": "AwyKC2gHmrWwkR7aHGR8sxSknuq5NG1jyxsU54fDpump",
+  "sym": "DERP",
   "verdict": "fail",
-  "reason": "mc out of band; younger than the minimum age; no fast buy pressure; no socials; fill rate unknown",
-  "score": 0.0429
+  "reason": "market cap missing; younger than the minimum age; mc not rising; no socials; fill rate unknown",
+  "score": 0.6458
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
-  "ca": "6xxfX8cmHE9s2GoqWbgi6wEXf5M8gT3nTETimE8vPYbJ",
-  "sym": "WOMBO",
-  "verdict": "fail",
-  "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "6124CXBpV4fwiMeYbeXEzqVCgMLc62iiZJkLXQgqpump",
-  "sym": "SI",
-  "verdict": "fail",
-  "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "GZYnEsrSR35eGwrUyKb48HvP2X2Kb8ycFmNzg6g3pump",
-  "sym": "MONY",
-  "verdict": "fail",
-  "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "25AkcejFAXDhMBCyRJs4JjDux63QeQeWt6KnqTqiZTe3",
-  "sym": "SI",
-  "verdict": "fail",
-  "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "E5bXjHVbSEDFXpZcJnBik8wkzn4yGFoU5J7wgFqppump",
-  "sym": "SNX",
-  "verdict": "fail",
-  "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "6UbVsmruUgPmpHJnyZ4SwuWrbksHQqTNqHy64t3Jpump",
-  "sym": "NYSM",
-  "verdict": "fail",
-  "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "BknrTRCf4ujR28G9fqsqQjj8CHPtMBF8UaErnvAWR8d9",
-  "sym": "PeaceCat",
+  "ca": "4dsLhymoGAwKr5gFi6t97EYxbmgHVAAHHdtj5yw3WPPK",
+  "sym": "Bert",
   "verdict": "fail",
   "reason": "market cap missing; younger than the minimum age; mc not rising; no socials",
   "score": 1.5
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
-  "ca": "Czc6KdLgY49nBg9ENN7n54weR34vgAVwq6i1frU1WyeQ",
-  "sym": "SI",
-  "verdict": "fail",
-  "reason": "market cap missing; younger than the minimum age; mc not rising; no socials",
-  "score": 1.2692
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "FBVDKM7MMWpbmZQejo1wirKhvJvxre6y6QmjGDuppump",
-  "sym": "\u8be5\u7528\u6237",
+  "ca": "poS9CYB3ebVK8GTCcU7V8hmuVaGdhoQJwkYKJXRuuf1",
+  "sym": "FROG",
   "verdict": "fail",
   "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
-  "ca": "ED4wgG6YhvuE9adgrM3i7gQGEYAYGkRt8Zpu3DaSpump",
-  "sym": "Lone",
-  "verdict": "fail",
-  "reason": "market cap missing; younger than the minimum age; mc not rising; no socials; fill rate unknown",
-  "score": 0.5556
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "LJPZ5p4qoNPSmT4XwkLgxHGRFUWiyGSVGtG36MsSMpN",
-  "sym": "DEER",
+  "ca": "6SVp2wXXLKFpbBmw9i2QBcTj3UocUMkMNFsDuR3ppump",
+  "sym": "fg",
   "verdict": "fail",
   "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
-  "ca": "MMD1VjLaVAMpMbTpFXsUJwoBe4AhGSHXJtwdRyRQUyp",
-  "sym": "JOOZZO",
+  "ca": "4teMQSeAW9tabVi7qc9E2CVxhqAY11HvAMh3z3ZfixV9",
+  "sym": "DINOSAUR",
   "verdict": "fail",
   "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
   "score": 0.0
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
-  "ca": "HbsktPSpwHqkdhJriK9CWYvdf92fbNtQkbtdS2yPpump",
-  "sym": "SAVPIR",
+  "ca": "5GVTexTJgLSjfJkqLUmbKNXaaVB7s1UJnvuQJfWfpump",
+  "sym": "Hat King",
   "verdict": "fail",
-  "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
-  "score": 0.0
+  "reason": "mc out of band; older than the early window",
+  "score": 1.5875
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "G9nU9wEW4X4ju3gkW2SwH5XSjZTTQyjacPerPwrdpump",
-  "sym": "LiveCoin",
-  "verdict": "fail",
-  "reason": "market cap missing; younger than the minimum age; no fast buy pressure; mc not rising; no socials; fill rate unknown",
-  "score": 0.0
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "q7LtStMWHJMcLzyzMHnnwcbSNjrMUcGG5QDFbJQpump",
-  "sym": "USMS",
-  "verdict": "fail",
-  "reason": "mc out of band; younger than the minimum age; no fast buy pressure; no socials; fill rate unknown",
-  "score": 0.1382
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "14nWwaPhgQrNYQfKUv36QYb5cPTftZVQWqnymbXNspwn",
   "sym": "SPAWN",
@@ -2457,7 +2448,7 @@
   "score": 0.9
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "AxN8pBJNTN2xEn7MroHeDc6DfqwDZ1jdQY1J7zgspump",
   "sym": "Unemployed",
@@ -2466,16 +2457,16 @@
   "score": 0.6533
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "73kHgX4SwpoWCPXwcs51nQma9otu6oNWziWYTndXpump",
   "sym": "BROOD",
   "verdict": "fail",
-  "reason": "older than the early window",
-  "score": 1.9078
+  "reason": "older than the early window; no fast buy pressure",
+  "score": 1.5901
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "2GqU5XmeXxkkAUWNFYGJSsj9vWup3bybVmRCNz13pump",
   "sym": "KTYPRN",
@@ -2484,7 +2475,7 @@
   "score": 1.6425
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "E3jahqz3Gk3Tc5wzwjzNxGUw2Rs3ZyVkXLwaCtsepump",
   "sym": "STUCK",
@@ -2493,7 +2484,7 @@
   "score": 1.5894
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "8nptENgCiBUz8KqBKMffBMuavc9T5qFbstPmzZmkpump",
   "sym": "KILL",
@@ -2502,16 +2493,7 @@
   "score": 0.691
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
-  "lane": "early",
-  "ca": "5GVTexTJgLSjfJkqLUmbKNXaaVB7s1UJnvuQJfWfpump",
-  "sym": "Hat King",
-  "verdict": "fail",
-  "reason": "mc out of band; older than the early window",
-  "score": 1.0474
- },
- {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "G7PiwoUuinNkPi4RRh1J74Mt93DKHirRR9RtnKs2pump",
   "sym": "Guru",
@@ -2520,25 +2502,25 @@
   "score": 0.598
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "CoYeBk7imU2xQonSwxoPJ29dzjQhHaqs4yGiJAxnpump",
   "sym": "forver",
   "verdict": "fail",
-  "reason": "mc out of band; no fast buy pressure",
-  "score": 0.566
+  "reason": "mc out of band",
+  "score": 0.8574
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "44URqvKTz4DKyiTptBLniBokENtkrmLBYsf7fBzhpump",
   "sym": "BILLY",
   "verdict": "fail",
-  "reason": "mc out of band; no fast buy pressure; no socials",
-  "score": 0.15
+  "reason": "mc out of band; no socials",
+  "score": 0.4544
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "3jSxp7MtG39gBvj5K8Cw8gzwGqZY99PKKvVsKwxEpump",
   "sym": "GetU$Dolly",
@@ -2547,7 +2529,7 @@
   "score": 0.5222
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "Fn5ikZ1VagQTt1B94zBeLP1Gixp2BCxtXVspUk9Vpump",
   "sym": "$J",
@@ -2556,7 +2538,7 @@
   "score": 0.121
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "DN19UoW5dbaN2PM7FPxz66zj7LVLjYFeKXKBFuq4pump",
   "sym": "$R",
@@ -2565,7 +2547,7 @@
   "score": 0.1181
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "HLa1QCJEJh27pgQKecQEMh88eug4mW5EZhYqU3S4pump",
   "sym": "SGI",
@@ -2574,7 +2556,7 @@
   "score": 0.5179
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "5so4kmqqUvgtJdedUueDz64p4nEhJeCmodKbQqeppump",
   "sym": "$mAjor",
@@ -2583,7 +2565,16 @@
   "score": 0.1148
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "3b639YGVXY63SdooxU66pd7RBBaM7q3C4RKX4Hyxpump",
+  "sym": "SNAILRAIL",
+  "verdict": "fail",
+  "reason": "mc out of band; older than the early window; no fast buy pressure; no socials; fill rate unknown",
+  "score": 0.1145
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "25eDKrPdeZWbSVhYjzcpdcuEtBT2RbgsqEyDnRoMpump",
   "sym": "$O",
@@ -2592,7 +2583,7 @@
   "score": 0.1143
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "7bS1mH6MXbw1GnEkKTU6w5YLTywPkQ1w3YVZXWFupump",
   "sym": "$M",
@@ -2601,7 +2592,7 @@
   "score": 0.114
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "6GRtUoFmMfWhM2hFCPFMesuVVG9fVLgjrqN3kmukpump",
   "sym": "S2077",
@@ -2610,7 +2601,7 @@
   "score": 0.1124
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "7Yt8ScfMAvT7VA8NtRvAAhiGghGFcPVj8BbeVhAjpump",
   "sym": "TAPPSTREAM",
@@ -2619,7 +2610,16 @@
   "score": 0.4277
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
+  "lane": "early",
+  "ca": "DSenzxKkwWvsV1AFCmTuLVs6M5oiv1KUBkfvrmogpump",
+  "sym": "TESTNET",
+  "verdict": "pass",
+  "reason": "ok",
+  "score": 1.5761
+ },
+ {
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "38FtKxpwW6tezp5GgSZaBFE5bHGLAN4QdfnMrWCEpump",
   "sym": "Kekius",
@@ -2628,7 +2628,7 @@
   "score": 0.9
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "GYBvUR5YJcupXECftQGjA5KWGr4fJ3uWjA8PhEtaBPKn",
   "sym": "CLAWS",
@@ -2637,7 +2637,7 @@
   "score": 0.82
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "2fsrrCCZWPPYnrFUMbizwoavMAUcLQYkVMaYkqkMpump",
   "sym": "Yard",
@@ -2646,7 +2646,7 @@
   "score": 0.5511
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "3TXpTVzQQkfzmBc5x4rtnezaTSywc6Lc4D3DnaJRpump",
   "sym": "BOB",
@@ -2655,7 +2655,7 @@
   "score": 0.6317
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "8odmAirgN8zjHwb1zNqss5ecU37H2o9i7YVcKvTtpump",
   "sym": "PUNCHMOMMY",
@@ -2664,7 +2664,7 @@
   "score": 0.5348
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "6cCBF9gtyp3c6VmyxUWzETk3yFmxhjvPm15cxicfpump",
   "sym": "ZOMBCASH",
@@ -2673,7 +2673,7 @@
   "score": 0.5143
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "13eBKQcc5dbMTQNiWVvoJVnSrdyXaU1hRZHCmsQRVGSB",
   "sym": "BRIMENK",
@@ -2682,21 +2682,21 @@
   "score": 0.0001
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "13vUn6CWX5wY1PmX4nLwUGv6jWXe8Xp2zojduhLwETCH",
   "sym": "MTGUX",
   "verdict": "fail",
-  "reason": "mc out of band; no socials; fill rate unknown",
-  "score": 0.517
+  "reason": "mc out of band; no fast buy pressure; no socials; fill rate unknown",
+  "score": 0.217
  },
  {
-  "ts": "2026-12-28T05:32:31Z",
+  "ts": "2026-12-28T05:36:58Z",
   "lane": "early",
   "ca": "ipsGZkpobfRjRLvvsQveE8THgya4HfW7Wi3M7qUoTED",
   "sym": "QUOTED",
   "verdict": "fail",
   "reason": "no verifiable reason: risky pump.fun coin without a tweet/catalyst",
-  "score": 2.2252
+  "score": 1.6976
  }
 ]
