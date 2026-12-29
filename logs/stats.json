@@ -1,7 +1,7 @@
 {
  "label": "PAPER",
  "live_execution": false,
- "updated": "2026-12-29T10:52:27Z",
+ "updated": "2026-12-29T23:01:31Z",
  "note": "Returns are market-cap changes on posted calls, or the phantom paper account. No live orders.",
  "alert_performance": {
   "tweet": {
@@ -56,7 +56,7 @@
   },
   "sol_early_trending": {
    "closed_trades": 0,
-   "open": 2,
+   "open": 9,
    "wins": 0,
    "losses": 0,
    "win_rate": null,
@@ -127,12 +127,12 @@
   },
   "bundle_sold": {
    "source": "bundle_sold",
-   "resolved": 0,
+   "resolved": 1,
    "wins": 0,
-   "rugs": 0,
-   "win_rate": null,
-   "avg_peak_mult": null,
-   "rug_rate": null,
+   "rugs": 1,
+   "win_rate": 0.0,
+   "avg_peak_mult": 0.041,
+   "rug_rate": 1.0,
    "claims": 0,
    "claim_accuracy": null,
    "distrusted": false,
@@ -155,14 +155,14 @@
    "source": "early",
    "resolved": 44,
    "wins": 23,
-   "rugs": 29,
+   "rugs": 30,
    "win_rate": 0.5227,
    "avg_peak_mult": 244.201,
-   "rug_rate": 0.6591,
+   "rug_rate": 0.6818,
    "claims": 0,
    "claim_accuracy": null,
    "distrusted": true,
-   "distrust_why": "rug rate 66% over 40%"
+   "distrust_why": "rug rate 68% over 40%"
   },
   "phantom": {
    "source": "phantom",
@@ -211,7 +211,7 @@
   "stop_loss_pct": 15,
   "round_hours": 24,
   "open_position": null,
-  "rejected": 2903,
+  "rejected": 2904,
   "max_drawdown_pct": 0.0,
   "wins": 0,
   "losses": 0,
