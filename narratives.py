@@ -845,11 +845,14 @@ def x_data_unavailable():
 def _require_untweeted_runner(metrics, state, pair, matched, pass_why):
     """Apply the MC cap and runner profile to a non-tweeted path."""
     if x_data_unavailable():
-        # The runner profile and $100K cap stand in for a missing tweet. When X
-        # itself cannot be read, those substitutes would reject every clean coin.
-        if isinstance(metrics, dict):
-            metrics["untweeted_best"] = True
-            metrics["best_coin_of_hour"] = True
+        # X being down skips the tweet requirement only. Momentum and the runner
+        # profile still have to pass. Nothing is labeled best-of-hour.
+        ok, why = untweeted_runner_profile(metrics, state, pair)
+        if not ok:
+            import runner
+            rok, rwhy = runner.check(metrics, pair=pair)
+            if not rok:
+                return False, why, matched
         return True, pass_why, matched
     blocked = _non_catalyst_mc_block(metrics, pair, matched)
     if blocked:
@@ -857,9 +860,6 @@ def _require_untweeted_runner(metrics, state, pair, matched, pass_why):
     ok, why = untweeted_runner_profile(metrics, state, pair)
     if not ok:
         return False, why, matched
-    if isinstance(metrics, dict):
-        metrics["untweeted_best"] = True
-        metrics["best_coin_of_hour"] = True
     return True, pass_why, matched
 
 
@@ -904,11 +904,31 @@ def verifiable_reason(metrics, state=None, pair=None, info=None):
         metrics.get("tweet_url") or metrics.get("catalyst_id") or metrics.get("lane") == "elon_trump"
     ):
         return True, "Elon/Trump catalyst", matched
+    if str(metrics.get("source") or "") == "sol_early_trending" or str(metrics.get("lane") or "") == "sol_early_trending":
+        return True, "SOL Early Trending", matched
+    if str(metrics.get("source") or "") == "terminal_wallets" or str(metrics.get("lane") or "") == "terminal_wallets":
+        return True, "Terminal wallets", matched
     if x_data_unavailable():
-        # Tweet traction, risky-pump tweet requirement, and the untweeted runner
-        # profile all need X. A failed or missing X call is not a coin block.
-        return True, "X data unavailable; tweet and catalyst checks skipped", matched
+        # Tweet requirement is skipped. Momentum and the runner check are not.
+        import runner
+        ok, why = runner.check(metrics, pair=pair, info=info)
+        if ok:
+            if isinstance(metrics, dict):
+                metrics["lane"] = "runner"
+                metrics["runner"] = True
+            return True, "runner", matched
+        profile_ok, profile_why = untweeted_runner_profile(metrics, state, pair)
+        if profile_ok and organic_buying(metrics):
+            return True, "untweeted runner with momentum", matched
+        return False, why or profile_why, matched
     if risky_pumpfun(metrics, pair):
+        import runner
+        ok, why = runner.check(metrics, pair=pair, info=info)
+        if ok:
+            if isinstance(metrics, dict):
+                metrics["lane"] = "runner"
+                metrics["runner"] = True
+            return True, "runner", matched
         return False, "no verifiable reason: risky pump.fun coin without a tweet/catalyst", matched
     if takeover_reason(metrics):
         return _require_untweeted_runner(

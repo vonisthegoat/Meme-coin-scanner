@@ -1658,6 +1658,9 @@ def prefilter(ca, p, limits=None):
              mc=mc, liq=liq, age_min=age_min, m5=m5, h1=h1, b1=b1, s1=s1, b5=b5, s5=s5,
              vol1h=num(vol_h1), pair=p.get("pairAddress"), dex=p.get("dexId"),
              c1=present_num(pc.get("h1")), c5=present_num(pc.get("m5")), v1=present_num(vol_h1),
+             v5=present_num((p.get("volume") or {}).get("m5")),
+             v15=present_num((p.get("volume") or {}).get("m15")),
+             h24=present_num(pc.get("h24")), m15=present_num(pc.get("m15")),
              url=p.get("url") or f"https://dexscreener.com/{chain}/{p.get('pairAddress')}",
              quote=(p.get("quoteToken") or {}).get("address"), price=price, image=image,
              socials=socials, chain=chain, pair_created_at=created,
@@ -1684,7 +1687,18 @@ def prefilter(ca, p, limits=None):
     paid = bool(limits and limits.get("paid"))
     if paid:
         m["paid_twitter"] = True
-    if not paid and not (mc_min <= mc <= mc_max):
+    runner_soft = False
+    try:
+        import runner
+        runner_soft, _runner_why = runner.check(m, pair=p, require_holders=False)
+    except Exception:
+        runner_soft = False
+    if runner_soft:
+        m["runner"] = True
+    # Runners may skip cosmetic MC and max-age windows. Liquidity, min age, and safety stay.
+    if not paid and not runner_soft and not (mc_min <= mc <= mc_max):
+        return False, f"MC ${mc:,.0f} out of range", m
+    if not paid and runner_soft and mc < mc_min:
         return False, f"MC ${mc:,.0f} out of range", m
     if paid:
         if liq < PAID_LIQ_MIN:
@@ -1698,7 +1712,7 @@ def prefilter(ca, p, limits=None):
             return False, f"liq only {liq / mc:.0%} of MC" if mc else "liq only 0% of MC", m
         if age_min is None or age_min < age_min_gate:
             return False, f"too new ({age_min and round(age_min)} min)", m
-        if age_max and age_min > age_max:
+        if age_max and age_min > age_max and not runner_soft:
             return False, f"too old ({round(age_min)} min)", m
         if vol_min and m["vol1h"] < vol_min:
             return False, f"1h volume ${m['vol1h']:,.0f} < ${vol_min:,.0f}", m
@@ -2741,9 +2755,17 @@ def gate_alert(state, m, info=None, pair=None):
 
 def deliver_alert(state, token, chat_id, m, info):
     """Post one VIP card. The photo is the DexScreener image when that URL exists."""
+    try:
+        import source_scorecard
+        lane = str(m.get("lane") or m.get("source") or "")
+        if lane and source_scorecard.is_distrusted(state, lane):
+            log(f"skip {m.get('sym')}: source {lane} auto-distrusted")
+            return False
+    except Exception:
+        pass
     if not gate_alert(state, m, info):
         return False
-    text, preview = _card(m, info)
+    text, preview = _card(m, info, lane_tag=m.get("lane_tag") or "", entry_reason=m.get("entry_reason") or "")
     keyboard = links.vip_keyboard(m["ca"], m.get("url"), m.get("tweet_url"), chain=m.get("chain"))
     photo = m.get("image") if isinstance(m.get("image"), str) and str(m.get("image")).startswith("https://") else ""
     if DRY_RUN:
@@ -2870,12 +2892,12 @@ def run_dex_fallback(state, token, chat_id):
     if not passed:
         log("DexScreener fallback: nothing passed")
         return 0
-    passed.sort(key=lambda t: -combined_pick_score(t[0], t[1]))
-    m, info = passed[0]
-    if deliver_alert(state, token, chat_id, m, info):
-        log(f"DexScreener posted {m['sym']} (combined score, 1 max)")
-        return 1
-    return 0
+    posted = 0
+    for m, info in passed:
+        if deliver_alert(state, token, chat_id, m, info):
+            log(f"DexScreener posted {m['sym']}")
+            posted += 1
+    return posted
 
 
 def persist(state, token, chat_id, checked=None):
@@ -3086,7 +3108,7 @@ def main():
     else:
         log("PASSED none")
     posted = 0
-    for m, info, _ in passed[:MAX_POSTS]:
+    for m, info, _ in passed:
         try:
             if m["ca"] in (state.get("alerted") or {}) and not m.get("lane_tag"):
                 allow, why = narratives.should_alert(state, m["ca"], m)
@@ -3104,8 +3126,6 @@ def main():
     summary["posted"] = posted
     for m, why in blocked:
         log(f"BLOCKED {m['sym']} ${m['mc'] / 1000:.0f}K: {why}")
-    for m, info, _ in passed[MAX_POSTS:]:
-        log(f"passed but not posted (cap): {m['sym']}")
 
     if summary["posted"] > 0:
         state["x_empty_streak"] = 0
@@ -3138,6 +3158,28 @@ def main():
         early_runner.run(state, token, chat_id, DRY_RUN, deadline=lane_deadline + 40)
     except Exception as exc:
         log("early error:", redact(f"{type(exc).__name__}: {exc}", token))
+    try:
+        import sol_early_trending
+        import source_scorecard
+        sol_early_trending.run(
+            state, sys.modules[__name__], token, chat_id, DRY_RUN,
+            deadline=lane_deadline + 55,
+        )
+        source_scorecard.refresh(
+            state,
+            price_fn=lambda cas: sol_early_trending.price_lookup(sys.modules[__name__], cas),
+            printer=log,
+        )
+    except Exception as exc:
+        log("SOL Early Trending error:", redact(f"{type(exc).__name__}: {exc}", token))
+    try:
+        import terminal_wallets
+        terminal_wallets.run(
+            state, sys.modules[__name__], token, chat_id, DRY_RUN,
+            deadline=lane_deadline + 70,
+        )
+    except Exception as exc:
+        log("Terminal wallets error:", redact(f"{type(exc).__name__}: {exc}", token))
     try:
         statsbook.refresh(state)
     except Exception as exc:

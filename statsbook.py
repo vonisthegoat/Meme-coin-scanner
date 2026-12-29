@@ -35,8 +35,12 @@ def lane_of(metrics):
         return "dex_fallback"
     if source == "fresh":
         return "fresh"
-    if source in ("early", "phantom"):
+    if source in ("early", "phantom", "sol_early_trending", "terminal_wallets"):
         return source
+    if lane in ("sol_early_trending", "terminal_wallets", "runner"):
+        return lane
+    if source == "runner" or (metrics or {}).get("runner"):
+        return "runner"
     return lane or "fresh"
 
 
@@ -156,15 +160,19 @@ def build_payload(state):
     book = _book(state) if isinstance(state, dict) else {"open": {}, "closed": []}
     rows = list(book["closed"]) + list(book["open"].values())
     performance = {}
-    for source in ("tweet", "phantom", "early", "fresh", "dex_fallback"):
+    for source in ("tweet", "phantom", "early", "fresh", "dex_fallback", "sol_early_trending", "terminal_wallets"):
         performance[source] = _summary([row for row in rows if row.get("source") == source])
     performance["elon_trump"] = _summary([row for row in rows if row.get("elon_trump")])
+    scorecard = {}
+    if isinstance(state, dict) and isinstance(state.get("source_scorecard"), dict):
+        scorecard = (state.get("source_scorecard") or {}).get("sources") or {}
     return {
         "label": "PAPER",
         "live_execution": False,
         "updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "note": "Returns are market-cap changes on posted calls, or the phantom paper account. No live orders.",
         "alert_performance": performance,
+        "source_scorecard": scorecard,
         "paper_account": _paper_block(state if isinstance(state, dict) else {}),
     }
 

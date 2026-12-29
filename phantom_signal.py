@@ -274,14 +274,16 @@ def choose(pairs, cfg, holder_fn=None, enriched=True, seen=None):
     qualified.sort(key=rank_key)
     if holder_fn is None:
         return (qualified[0] if qualified else None), decisions
+    cleared = []
     for row in qualified:
         ok, why, info = holder_fn(row["ca"])
         if ok:
             row["info"] = info or {}
             decisionlog.record("phantom", row["ca"], row["sym"], "pass", "holder block clear", row["score"])
-            return row, decisions
+            cleared.append(row)
+            continue
         decisionlog.record("phantom", row["ca"], row["sym"], "fail", why or "holder block", row["score"])
-    return None, decisions
+    return cleared, decisions
 
 
 def entry_signals_ok(pair, cfg):
@@ -644,6 +646,13 @@ def run(state, token, chat_id, dry_run, search=True, deadline=None):
     """Update the paper position. Search only when `search` is true. Returns posts (0 or 1)."""
     cfg = settings.section("phantom")
     paper_cfg = settings.section("paper")
+    try:
+        import source_scorecard
+        if source_scorecard.is_distrusted(state, "phantom"):
+            print("phantom lane: source auto-distrusted", flush=True)
+            return 0
+    except Exception:
+        pass
     if paper_cfg.get("live_execution"):
         print("PAPER refused: live_execution is set; this lane does not trade", flush=True)
         return 0
@@ -695,40 +704,40 @@ def run(state, token, chat_id, dry_run, search=True, deadline=None):
         mint = _sol_mint(pair)
         if mint and isinstance(created, (int, float)) and not isinstance(created, bool):
             ages[mint] = (time.time() * 1000 - created) / 60000
-    picked, _final = choose(enriched_pairs, cfg, holder_fn=_holder(deadline, ages), enriched=True, seen=seen)
-    if not picked:
+    picked_rows, _final = choose(enriched_pairs, cfg, holder_fn=_holder(deadline, ages), enriched=True, seen=seen)
+    if not picked_rows:
         print(NO_QUALIFIED, flush=True)
         decisionlog.record("phantom", "", "", "none", NO_QUALIFIED)
         paper["rejected"] = int(paper.get("rejected") or 0) + 1
         return 0
-    if paper.get("open"):
-        print("PAPER already open; not entering a second position", flush=True)
-        decisionlog.record("phantom", picked["ca"], picked["sym"], "skip", "paper position already open", picked["score"])
-        return 0
-    metrics = _metrics_from_pair(picked["pair"], picked, picked.get("info") or {})
-    flags = social_flags(picked["pair"])
-    metrics["socials"] = flags
-    metrics["has_social"] = bool(flags.get("twitter") or flags.get("telegram") or flags.get("website"))
+    posted = 0
     import narratives
-    narratives.attach_narrative_fields(metrics, state, picked.get("pair"))
-    ok, why, _matched = narratives.verifiable_reason(metrics, state, pair=picked.get("pair"), info=picked.get("info"))
-    if not ok:
-        print(f"PHANTOM SIGNAL skipped {metrics.get('sym')}: {why}", flush=True)
-        decisionlog.record("phantom", picked["ca"], picked["sym"], "fail", why, picked.get("score"))
-        return 0
-    allow, why2 = narratives.should_alert(state, metrics.get("ca"), metrics)
-    if not allow:
-        print(f"PHANTOM SIGNAL skipped {metrics.get('sym')}: {why2}", flush=True)
-        return 0
-    if not _send(state, token, chat_id, dry_run, metrics, picked):
-        print("PHANTOM SIGNAL not posted", flush=True)
-        return 0
-    opened, why = open_paper(paper, picked, paper_cfg, now)
-    if not opened:
-        print("PAPER entry skipped:", why, flush=True)
-    else:
-        print(f"PAPER entry {metrics['sym']} ${paper_cfg.get('size_usd')} {picked.get('signal')}", flush=True)
-    return 1
+    for picked in picked_rows:
+        metrics = _metrics_from_pair(picked["pair"], picked, picked.get("info") or {})
+        flags = social_flags(picked["pair"])
+        metrics["socials"] = flags
+        metrics["has_social"] = bool(flags.get("twitter") or flags.get("telegram") or flags.get("website"))
+        narratives.attach_narrative_fields(metrics, state, picked.get("pair"))
+        ok, why, _matched = narratives.verifiable_reason(metrics, state, pair=picked.get("pair"), info=picked.get("info"))
+        if not ok:
+            print(f"PHANTOM SIGNAL skipped {metrics.get('sym')}: {why}", flush=True)
+            decisionlog.record("phantom", picked["ca"], picked["sym"], "fail", why, picked.get("score"))
+            continue
+        allow, why2 = narratives.should_alert(state, metrics.get("ca"), metrics)
+        if not allow:
+            print(f"PHANTOM SIGNAL skipped {metrics.get('sym')}: {why2}", flush=True)
+            continue
+        if not _send(state, token, chat_id, dry_run, metrics, picked):
+            print("PHANTOM SIGNAL not posted", flush=True)
+            continue
+        posted += 1
+        if not paper.get("open"):
+            opened, why = open_paper(paper, picked, paper_cfg, now)
+            if not opened:
+                print("PAPER entry skipped:", why, flush=True)
+            else:
+                print(f"PAPER entry {metrics['sym']} ${paper_cfg.get('size_usd')} {picked.get('signal')}", flush=True)
+    return posted
 
 
 def _holder(deadline, ages=None):

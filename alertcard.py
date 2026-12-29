@@ -208,8 +208,8 @@ def has_verified_tweet(m):
 
 
 def is_untweeted_best(m):
-    """Untweeted runner alerts must be labeled so the channel knows they were not tweeted."""
-    return not has_verified_tweet(m)
+    """Best-of-hour labeling is retired. A runner is tagged on the lane, not as an hourly pick."""
+    return False
 
 
 def tweet_lines(m):

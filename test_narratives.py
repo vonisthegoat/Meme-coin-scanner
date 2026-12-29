@@ -280,11 +280,10 @@ def test_risky_pumpfun_needs_tweet():
     narratives.set_x_data_unavailable(True)
     try:
         ok, why, _ = narratives.verifiable_reason(index, state, info={"top_wallet": 2.0})
-        assert ok is True
-        assert "X data unavailable" in why
+        assert ok is False
         clean = _runner(mc=100_679, name="CLANK", sym="CLANK", c1=-7.8, h1=-7.8, c5=-4.4, m5=-4.4)
         ok, why, _ = narratives.verifiable_reason(clean, state)
-        assert ok is True
+        assert ok is False
         impersonator = dict(index, name="Official Elon", sym="ELON", socials={})
         ok, why, _ = narratives.verifiable_reason(impersonator, state)
         assert ok is False
@@ -439,7 +438,7 @@ def test_untweeted_runner_profile_passes_and_blocks():
     assert ok, why
     ok, why, _ = narratives.verifiable_reason(shan, state)
     assert ok is True
-    assert shan.get("untweeted_best") is True
+    assert shan.get("best_coin_of_hour") is not True
 
     qavvi = _runner(
         name="Qavvi", sym="QAVVI", mc=64_000, c1=181.0, h1=181.0,
@@ -545,13 +544,13 @@ def test_untweeted_runner_telegram_label():
         lp="100% locked/burned (pumpswap)", score=7, score_known=True, dev_sold=False,
     )
     text, preview = alertcard.build_card(metrics, info, confidence=48)
-    assert "🔥 Best Coin of the Hour (Not Tweeted)" in text
-    assert "Not tweeted — best coin of the hour" in text
+    assert "Best Coin of the Hour" not in text
+    assert "best coin of the hour" not in text
     assert "Coin Info" in text
     coin_info = text.split("Coin Info", 1)[-1].split("Market Stats", 1)[0]
-    assert "Best Coin of the Hour (Not Tweeted)" in coin_info
+    assert "Best Coin of the Hour" not in coin_info
     tweet_section = text.split("Tweet", 1)[-1].split("Why It Was Created", 1)[0]
-    assert "Not tweeted — best coin of the hour" in tweet_section
+    assert "best coin of the hour" not in tweet_section
     assert preview == ""
 
     tweeted = dict(

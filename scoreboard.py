@@ -136,7 +136,7 @@ def _line(sym, mc, other, mult):
     return f"${sym} {(mult - 1) * 100:+.0f}% ({links.fmt_money(mc)} → {links.fmt_money(other)})"
 
 
-def vip_text(summary, kind, start, end, all_rows=None):
+def vip_text(summary, kind, start, end, all_rows=None, state=None):
     if summary["n"] == 0:
         return None
     title = "Weekly scoreboard" if kind == "weekly" else "Monthly scoreboard"
@@ -160,6 +160,11 @@ def vip_text(summary, kind, start, end, all_rows=None):
     else:
         lines.append("Worst: not measured yet")
     lines += all_time_lines(all_rows or [])
+    try:
+        import source_scorecard
+        lines += source_scorecard.scoreboard_lines(state)
+    except Exception:
+        pass
     lines += ["", "Not financial advice.", links.trade_line()]
     return "\n".join(lines)
 
@@ -247,7 +252,7 @@ def main():
         summary = summarize(rows)
         lifetime = calls_between(state, 0, now + 1)
         key = period_key(kind, end)
-        vip = vip_text(summary, kind, start, end, lifetime)
+        vip = vip_text(summary, kind, start, end, lifetime, state=state)
         free = free_text(summary, kind, start, end, lifetime)
         if vip is None and free is None:
             log(f"{kind}: no calls, nothing posted")

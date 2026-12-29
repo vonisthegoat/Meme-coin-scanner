@@ -86,14 +86,14 @@ def evaluate(metrics, history, cfg, holder_ok, holder_reason, fill, dev_sold_fla
     if not isinstance(mc, (int, float)) or isinstance(mc, bool):
         reasons.append("market cap missing")
         mc = None
-    elif mc < float(cfg["mc_min"]) or mc > float(cfg["mc_max"]):
+    elif mc < float(cfg["mc_min"]) or (mc > float(cfg["mc_max"]) and not metrics.get("runner")):
         reasons.append("mc out of band")
     age = metrics.get("age_min")
     if not isinstance(age, (int, float)) or isinstance(age, bool):
         reasons.append("age unknown")
     elif age < float(cfg["age_min_minutes"]):
         reasons.append("younger than the minimum age")
-    elif float(cfg["age_max_minutes"]) and age > float(cfg["age_max_minutes"]):
+    elif float(cfg["age_max_minutes"]) and age > float(cfg["age_max_minutes"]) and not metrics.get("runner"):
         reasons.append("older than the early window")
     b5 = metrics.get("b5") or 0
     s5 = metrics.get("s5") or 0
@@ -108,7 +108,7 @@ def evaluate(metrics, history, cfg, holder_ok, holder_reason, fill, dev_sold_fla
     if cfg.get("require_socials") and not metrics.get("has_social"):
         # A measured on-chain trade surge (DMR-style) can stand in for socials.
         # Unknown velocity (None) never does. Holder blocks still apply after this.
-        if not (cfg.get("socials_or_burst") and burst):
+        if not (cfg.get("socials_or_burst") and burst) and not metrics.get("runner"):
             reasons.append("no socials")
     if fill is None:
         reasons.append("fill rate unknown")
@@ -319,6 +319,14 @@ def _gecko_tx(tx):
 def run(state, token, chat_id, dry_run, deadline=None):
     cfg = settings.section("early")
     now = time.time()
+    try:
+        import source_scorecard
+        if source_scorecard.is_distrusted(state, "early"):
+            print("early lane: source auto-distrusted", flush=True)
+            decisionlog.record("early", "", "", "skip", "source auto-distrusted")
+            return 0
+    except Exception:
+        pass
     if day_count(state, now) >= int(cfg["max_posts_per_day"]):
         print("early lane: daily cap reached", flush=True)
         decisionlog.record("early", "", "", "skip", "daily cap")
@@ -332,6 +340,12 @@ def run(state, token, chat_id, dry_run, deadline=None):
     posted_mints = set((state.get("alerted") or {}).keys())
     for pair in pairs:
         metrics = _metrics(pair, now_ms)
+        try:
+            import runner
+            rok, _rwhy = runner.check(metrics, pair=pair, history=list(_history(state, metrics.get("ca"))), require_holders=False)
+            metrics["runner"] = bool(rok)
+        except Exception:
+            metrics["runner"] = False
         ca = metrics.get("ca")
         if not ca:
             continue
@@ -374,23 +388,29 @@ def run(state, token, chat_id, dry_run, deadline=None):
         print(f"early lane: {NO_QUALIFIED}", flush=True)
         return 0
     ranked.sort(key=lambda item: (-item[0], item[1]["ca"]))
-    score, metrics, info, _fill = ranked[0]
     import narratives
-    narratives.attach_narrative_fields(metrics, state)
-    ok, why, _matched = narratives.verifiable_reason(metrics, state, info=info)
-    if not ok:
-        print(f"early lane: {metrics.get('sym')} skipped ({why})", flush=True)
-        decisionlog.record("early", metrics.get("ca"), metrics.get("sym"), "fail", why, score)
-        return 0
-    allow, why2 = narratives.should_alert(state, metrics.get("ca"), metrics)
-    if not allow:
-        print(f"early lane: {metrics.get('sym')} skipped ({why2})", flush=True)
-        return 0
-    if not _send(state, token, chat_id, dry_run, metrics, info, cfg):
-        print("early lane: not posted", flush=True)
-        return 0
-    mark_posted(state, now)
-    return 1
+    posted = 0
+    for score, metrics, info, _fill in ranked:
+        narratives.attach_narrative_fields(metrics, state)
+        ok, why, _matched = narratives.verifiable_reason(metrics, state, info=info)
+        if not ok:
+            print(f"early lane: {metrics.get('sym')} skipped ({why})", flush=True)
+            decisionlog.record("early", metrics.get("ca"), metrics.get("sym"), "fail", why, score)
+            continue
+        allow, why2 = narratives.should_alert(state, metrics.get("ca"), metrics)
+        if not allow:
+            print(f"early lane: {metrics.get('sym')} skipped ({why2})", flush=True)
+            continue
+        if metrics.get("runner"):
+            metrics["lane"] = "runner"
+        if not _send(state, token, chat_id, dry_run, metrics, info, cfg):
+            print("early lane: not posted", flush=True)
+            continue
+        mark_posted(state, now)
+        posted += 1
+        if day_count(state, now) >= int(cfg["max_posts_per_day"]):
+            break
+    return posted
 
 
 ON_CHAIN_FIXABLE = {"no socials", "fill rate unknown", "no fast buy pressure"}

@@ -1,0 +1,448 @@
+"""Free SOL Early Trending source. Public t.me preview only. No Telegram API."""
+from __future__ import annotations
+
+import html as htmlmod
+import re
+import time
+from datetime import datetime, timezone
+from urllib.parse import parse_qs, urlparse
+
+import decisionlog
+import source_scorecard
+
+PREVIEW_URL = "https://t.me/s/solearlytrending"
+SOURCE = "sol_early_trending"
+LANE_TAG = "Source: SOL Early Trending"
+HTTP_TIMEOUT = 8
+SEARCH_CAP = 12
+SAFETY_CAP = 6
+POST_CAP = 1
+RECENT_PAIR_HOURS = 48
+POST_SLACK_SEC = 15 * 60
+VOLUME_LEAD = 1.5
+
+_POST_ID = re.compile(r'data-post="solearlytrending/(\d+)"')
+_TIME = re.compile(r'<time[^>]*datetime="([^"]+)"')
+_TEXT = re.compile(r'<div class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>', re.S)
+_HREF = re.compile(r'href="([^"]+)"')
+_TAG = re.compile(r"<[^>]+>")
+_CA = re.compile(r"\b([1-9A-HJ-NP-Za-km-z]{32,44})\b")
+_PARTIAL = re.compile(r"\b([1-9A-HJ-NP-Za-km-z]{6,31})\b")
+_TICKER = re.compile(r"\$([A-Za-z0-9]{1,20})")
+_CLAIM_X = re.compile(r"(?:up\s+)?(\d+(?:\.\d+)?)\s*[xX]\b")
+_CLAIM_PCT = re.compile(r"(?:up\s+(\d+(?:\.\d+)?)\s*%|(\d+(?:\.\d+)?)\s*%\s*up|\+(\d+(?:\.\d+)?)\s*%)")
+_SKIP_POST = re.compile(r"24hr Early Trending Stats|Join Premium|pinned", re.I)
+
+
+def _clean(text):
+    text = htmlmod.unescape(text or "")
+    text = text.replace("\u200e", "").replace("\u200f", "").replace("\u2060", "")
+    return text
+
+
+def _strip_html(blob):
+    blob = re.sub(r"<br\s*/?>", "\n", blob or "", flags=re.I)
+    return _clean(_TAG.sub("", blob))
+
+
+def _post_ts(value):
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.timestamp()
+
+
+def parse_preview(page):
+    """Return posts oldest-to-newest: id, ts, text, hrefs."""
+    page = page or ""
+    ids = [int(item) for item in _POST_ID.findall(page)]
+    times = _TIME.findall(page)
+    texts = _TEXT.findall(page)
+    posts = []
+    for i, post_id in enumerate(ids):
+        raw = texts[i] if i < len(texts) else ""
+        hrefs = [_clean(htmlmod.unescape(href)) for href in _HREF.findall(raw)]
+        posts.append({
+            "id": post_id,
+            "ts": _post_ts(times[i] if i < len(times) else ""),
+            "text": _strip_html(raw),
+            "hrefs": hrefs,
+        })
+    posts.sort(key=lambda row: row["id"])
+    return posts
+
+
+def _cas_from_href(href):
+    found = []
+    parsed = urlparse(href)
+    host = (parsed.netloc or "").lower()
+    path = parsed.path or ""
+    query = parse_qs(parsed.query or "")
+    blobs = [path, parsed.query or ""]
+    if "start" in query:
+        blobs.extend(query.get("start") or [])
+    if any(key in host for key in ("dexscreener.com", "pump.fun", "soulterminal.ai", "solscan.io")):
+        for blob in blobs:
+            found.extend(_CA.findall(blob.replace("ets_", " ").replace("etb_", " ")))
+    return found
+
+
+def extract_mentions(post):
+    """Pull coin name, ticker, CAs, links, and any claimed gain from one post."""
+    text = post.get("text") or ""
+    hrefs = list(post.get("hrefs") or [])
+    if _SKIP_POST.search(text) and "New Trending" not in text and "is up" not in text:
+        return []
+    cas = []
+    for href in hrefs:
+        cas.extend(_cas_from_href(href))
+    cas.extend(_CA.findall(text))
+    # Keep order, drop duplicates.
+    full = []
+    seen = set()
+    for ca in cas:
+        if ca not in seen:
+            seen.add(ca)
+            full.append(ca)
+    tickers = [item.upper() for item in _TICKER.findall(text)]
+    name = ""
+    new_trend = re.search(r"🔥\s*(.+?)\s+New Trending", text)
+    up = re.search(r"📈\s*(.+?)\s+is up", text)
+    if new_trend:
+        name = new_trend.group(1).strip()
+    elif up:
+        name = up.group(1).strip()
+    claimed = None
+    claimed_raw = ""
+    mx = _CLAIM_X.search(text)
+    mp = _CLAIM_PCT.search(text)
+    if mx and ("is up" in text or "New Trending" not in text):
+        claimed = float(mx.group(1))
+        claimed_raw = mx.group(0)
+    elif mp:
+        pct = next(g for g in mp.groups() if g)
+        claimed = 1.0 + float(pct) / 100.0
+        claimed_raw = mp.group(0)
+    mentions = []
+    if full or name or tickers:
+        if "Top Early Trending" in text:
+            # One mention per ticker on the recap list. CAs in the same order as links.
+            for i, ticker in enumerate(tickers):
+                mentions.append({
+                    "name": "",
+                    "ticker": ticker,
+                    "cas": [full[i]] if i < len(full) else [],
+                    "partials": [],
+                    "links": hrefs,
+                    "claimed_mult": None,
+                    "claimed_raw": "",
+                })
+            return mentions
+        partials = []
+        if not full:
+            for frag in _PARTIAL.findall(text):
+                if frag.upper() in tickers or frag in ("New", "Trending"):
+                    continue
+                if len(frag) >= 8:
+                    partials.append(frag)
+        mentions.append({
+            "name": name,
+            "ticker": tickers[0] if tickers else "",
+            "cas": full,
+            "partials": partials[:3],
+            "links": hrefs,
+            "claimed_mult": claimed,
+            "claimed_raw": claimed_raw,
+        })
+    return mentions
+
+
+def fetch_preview(getter):
+    """Plain HTTP GET of the public preview. Returns (html, error)."""
+    try:
+        page, err = getter(PREVIEW_URL)
+    except Exception as exc:
+        return None, type(exc).__name__
+    if not page:
+        return None, err or "empty"
+    return page, None
+
+
+def _pair_mc(pair):
+    try:
+        return float(pair.get("marketCap") or pair.get("fdv") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _pair_vol(pair):
+    vol = pair.get("volume") if isinstance(pair.get("volume"), dict) else {}
+    try:
+        return float(vol.get("h24") or vol.get("h6") or vol.get("h1") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _pair_created(pair):
+    created = pair.get("pairCreatedAt")
+    if not isinstance(created, (int, float)) or isinstance(created, bool):
+        return None
+    return created / 1000.0 if created > 10_000_000_000 else float(created)
+
+
+def _sol_pairs(pairs):
+    out = []
+    for pair in pairs or []:
+        if not isinstance(pair, dict):
+            continue
+        if str(pair.get("chainId") or "").lower() != "solana":
+            continue
+        out.append(pair)
+    return out
+
+
+def _best_pair(pairs):
+    best = None
+    best_liq = -1
+    for pair in _sol_pairs(pairs):
+        liq = ((pair.get("liquidity") or {}).get("usd") or 0)
+        try:
+            liq = float(liq)
+        except (TypeError, ValueError):
+            liq = 0
+        if best is None or liq > best_liq:
+            best, best_liq = pair, liq
+    return best
+
+
+def resolve_mention(mention, post_ts, lookup_ca, search):
+    """Resolve one mention. Returns (pair, reason). pair is None on skip."""
+    cas = [ca for ca in (mention.get("cas") or []) if ca]
+    if cas:
+        pair = lookup_ca(cas[0])
+        if pair:
+            return pair, "full contract or link"
+        return None, "full contract not found on DexScreener"
+    partials = mention.get("partials") or []
+    ticker = (mention.get("ticker") or "").strip()
+    name = (mention.get("name") or "").strip()
+    query = ticker or name or (partials[0] if partials else "")
+    if not query:
+        return None, "no ticker, name, or contract"
+    pairs = _sol_pairs(search(query))
+    if partials:
+        frag = partials[0]
+        matched = []
+        for pair in pairs:
+            addr = str((pair.get("baseToken") or {}).get("address") or "")
+            if frag in addr:
+                matched.append(pair)
+        mints = {str((p.get("baseToken") or {}).get("address") or "") for p in matched}
+        if len(mints) == 1:
+            return _best_pair(matched), "partial contract match"
+        if not matched:
+            return None, "partial contract matched no pair"
+        return None, "partial contract matched several pairs"
+    exact = []
+    for pair in pairs:
+        base = pair.get("baseToken") or {}
+        sym = str(base.get("symbol") or "").lstrip("$")
+        nm = str(base.get("name") or "")
+        ticker_ok = ticker and sym.upper() == ticker.upper()
+        name_ok = name and nm.lower() == name.lower()
+        if not (ticker_ok or name_ok):
+            continue
+        created = _pair_created(pair)
+        if created is None:
+            continue
+        if post_ts and created > post_ts + POST_SLACK_SEC:
+            continue
+        if post_ts and (post_ts - created) > RECENT_PAIR_HOURS * 3600:
+            continue
+        exact.append(pair)
+    if not exact:
+        return None, "no clear ticker or name match"
+    exact.sort(key=_pair_vol, reverse=True)
+    winner = exact[0]
+    if len(exact) > 1:
+        second = _pair_vol(exact[1])
+        if second > 0 and _pair_vol(winner) < second * VOLUME_LEAD:
+            return None, "several close matches"
+        # Same ticker, weaker copies are copycats. Keep the highest-volume original.
+    return winner, "exact ticker or name match"
+
+
+def run(state, scanner, token, chat_id, dry_run, deadline=None):
+    """One source pass. Never raises into the scan. Never posts a rejected coin."""
+    log = getattr(scanner, "log", print)
+    source_scorecard.ensure(state)
+    book = state.setdefault("sol_early_trending", {})
+    if not isinstance(book, dict):
+        state["sol_early_trending"] = book = {}
+    last_seen = int(book.get("last_post_id") or 0)
+
+    def get_page(url):
+        # HTML, not JSON. Short timeout, no Telegram token.
+        try:
+            scanner.STATS["http_calls"] = scanner.STATS.get("http_calls", 0) + 1
+            resp = scanner.SESSION.get(url, timeout=HTTP_TIMEOUT, headers=scanner.UA)
+            if resp.status_code != 200:
+                return None, f"HTTP {resp.status_code}"
+            return resp.text, None
+        except Exception as exc:
+            return None, type(exc).__name__
+
+    page, err = fetch_preview(get_page)
+    if not page:
+        log("SOL Early Trending skipped:", err or "unreachable")
+        return {"parsed": 0, "matched": 0, "skipped": 0, "passed": 0, "failed": 0, "posted": 0}
+
+    posts = parse_preview(page)
+    fresh = [post for post in posts if post["id"] > last_seen]
+    stats = {"parsed": len(fresh), "matched": 0, "skipped": 0, "passed": 0, "failed": 0, "posted": 0}
+    searches = 0
+    safety_used = 0
+    posted = 0
+    distrusted = source_scorecard.is_distrusted(state, SOURCE)
+
+    def lookup_ca(ca):
+        data, _err = scanner.get_json(f"https://api.dexscreener.com/tokens/v1/solana/{ca}")
+        if isinstance(data, list):
+            return _best_pair(data)
+        return None
+
+    def search(query):
+        nonlocal searches
+        if searches >= SEARCH_CAP:
+            return []
+        searches += 1
+        data, _err = scanner.get_json(
+            "https://api.dexscreener.com/latest/dex/search",
+            params={"q": query},
+            tries=2,
+        )
+        if isinstance(data, dict):
+            return data.get("pairs") or []
+        return []
+
+    newest = last_seen
+    for post in fresh:
+        newest = max(newest, post["id"])
+        mentions = extract_mentions(post)
+        if not mentions:
+            decisionlog.record(SOURCE, "", "", "skip", f"post {post['id']} has no coin mention")
+            stats["skipped"] += 1
+            continue
+        for mention in mentions:
+            if deadline is not None and time.time() >= deadline:
+                break
+            if getattr(scanner, "over_budget", lambda: False)():
+                break
+            pair, why = resolve_mention(mention, post.get("ts"), lookup_ca, search)
+            ticker = mention.get("ticker") or ""
+            name = mention.get("name") or ""
+            if not pair:
+                stats["skipped"] += 1
+                decisionlog.record(SOURCE, "", ticker or name, "skip", why)
+                source_scorecard.record_mention(state, {
+                    "source": SOURCE,
+                    "post_id": post["id"],
+                    "post_ts": post.get("ts"),
+                    "name": name,
+                    "ticker": ticker,
+                    "ca": None,
+                    "claimed_mult": mention.get("claimed_mult"),
+                    "claimed_raw": mention.get("claimed_raw") or "",
+                    "skip_reason": why,
+                    "posted": False,
+                })
+                continue
+            stats["matched"] += 1
+            ca = scanner.normalize_ca((pair.get("baseToken") or {}).get("address"))
+            mc = _pair_mc(pair)
+            liq = ((pair.get("liquidity") or {}).get("usd") if isinstance(pair.get("liquidity"), dict) else None)
+            source_scorecard.record_mention(state, {
+                "source": SOURCE,
+                "post_id": post["id"],
+                "post_ts": post.get("ts"),
+                "name": (pair.get("baseToken") or {}).get("name") or name,
+                "ticker": (pair.get("baseToken") or {}).get("symbol") or ticker,
+                "ca": ca,
+                "mc_at_post": mc,
+                "liq_at_post": liq,
+                "claimed_mult": mention.get("claimed_mult"),
+                "claimed_raw": mention.get("claimed_raw") or "",
+                "posted": False,
+            })
+            if ca in (state.get("alerted") or {}):
+                decisionlog.record(SOURCE, ca, ticker, "skip", "already called")
+                stats["skipped"] += 1
+                continue
+            if distrusted:
+                decisionlog.record(SOURCE, ca, ticker, "skip", "source auto-distrusted")
+                stats["skipped"] += 1
+                continue
+            ok, pre_why, metrics = scanner.prefilter(ca, pair)
+            metrics["source"] = SOURCE
+            metrics["lane"] = SOURCE
+            metrics["lane_tag"] = LANE_TAG
+            if not ok:
+                stats["failed"] += 1
+                decisionlog.record(SOURCE, ca, metrics.get("sym"), "fail", pre_why)
+                continue
+            if safety_used >= SAFETY_CAP:
+                decisionlog.record(SOURCE, ca, metrics.get("sym"), "skip", "safety cap this run")
+                stats["skipped"] += 1
+                continue
+            safety_used += 1
+            verdict, safe_why, info = scanner.safety_analyze(metrics)
+            if verdict != "pass":
+                stats["failed"] += 1
+                decisionlog.record(SOURCE, ca, metrics.get("sym"), "fail", safe_why)
+                continue
+            stats["passed"] += 1
+            decisionlog.record(SOURCE, ca, metrics.get("sym"), "pass", "ok")
+            if scanner.deliver_alert(state, token, chat_id, metrics, info):
+                posted += 1
+                stats["posted"] += 1
+                # Mark the mention as posted.
+                for row in (state.get("source_scorecard") or {}).get("mentions") or []:
+                    if isinstance(row, dict) and row.get("ca") == ca and row.get("post_id") == post["id"]:
+                        row["posted"] = True
+    if newest > last_seen:
+        book["last_post_id"] = newest
+    book["last_fetch_ok"] = True
+    log(
+        f"SOL Early Trending: parsed {stats['parsed']} new posts, "
+        f"matched {stats['matched']}, skipped {stats['skipped']}, "
+        f"passed {stats['passed']}, failed {stats['failed']}, posted {stats['posted']}"
+    )
+    return stats
+
+
+def price_lookup(scanner, cas):
+    """Batch DexScreener token lookup. Returns {ca: {mc, liq}}."""
+    out = {}
+    cas = [ca for ca in cas or [] if ca]
+    for i in range(0, len(cas), 30):
+        chunk = cas[i:i + 30]
+        data, _err = scanner.get_json("https://api.dexscreener.com/tokens/v1/solana/" + ",".join(chunk))
+        if not isinstance(data, list):
+            continue
+        for pair in data:
+            if not isinstance(pair, dict):
+                continue
+            ca = scanner.normalize_ca((pair.get("baseToken") or {}).get("address"))
+            mc = _pair_mc(pair)
+            liq = None
+            if isinstance(pair.get("liquidity"), dict):
+                liq = pair["liquidity"].get("usd")
+            prev = out.get(ca)
+            if prev is None or (liq or 0) > (prev.get("liq") or 0):
+                out[ca] = {"mc": mc, "liq": liq}
+    return out
