@@ -10,6 +10,7 @@ import time
 
 # Auto-distrust. A source stays on until it has enough resolved coins.
 DISTRUST_MIN_SAMPLES = 20
+BUNDLE_SOLD_MIN_SAMPLES = 10
 DISTRUST_WIN_RATE_MIN = 0.25
 DISTRUST_RUG_RATE_MAX = 0.40
 DISTRUST_CLAIM_ACCURACY_MIN = 0.50
@@ -23,6 +24,7 @@ SOURCES = (
     "sol_early_trending",
     "terminal_wallets",
     "runner",
+    "bundle_sold",
     "tweet",
     "early",
     "phantom",
@@ -243,7 +245,8 @@ def score_source(state, source, now=None):
 def distrust_reason(score):
     if not isinstance(score, dict):
         return ""
-    if int(score.get("resolved") or 0) < DISTRUST_MIN_SAMPLES:
+    need = BUNDLE_SOLD_MIN_SAMPLES if score.get("source") == "bundle_sold" else DISTRUST_MIN_SAMPLES
+    if int(score.get("resolved") or 0) < need:
         return ""
     reasons = []
     win_rate = score.get("win_rate")

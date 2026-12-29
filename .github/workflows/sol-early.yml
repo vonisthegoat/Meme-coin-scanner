@@ -1,0 +1,87 @@
+name: sol-early
+
+"on":
+  schedule:
+    - cron: "11 * * * *"
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sol-early-loop
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: Poll SOL Early Trending every 60 seconds
+        timeout-minutes: 350
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID }}
+          DRY_RUN: ${{ vars.DRY_RUN }}
+        run: |
+          set -u
+          deadline=$(( $(date +%s) + 340 * 60 ))
+          echo "heartbeat: sol-early loop start $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout "${GITHUB_REF_NAME}"
+          set +e
+          export GIT_TERMINAL_PROMPT=0
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" || git rebase --abort 2>/dev/null || true
+            timeout --kill-after=10s 90 python -u sol_early_fast.py || echo "heartbeat: sol-early pass failed"
+            git add state.json sol_early_state.json logs/decisions.json logs/decisions.csv
+            if ! git diff --cached --quiet; then
+              git commit -m "sol early state" || echo "heartbeat: sol-early commit failed"
+              for _try in 1 2 3 4; do
+                if git pull --rebase origin "${GITHUB_REF_NAME}" && git push; then
+                  break
+                fi
+                git rebase --abort 2>/dev/null || true
+                git fetch origin "${GITHUB_REF_NAME}" || true
+                git show "origin/${GITHUB_REF_NAME}:state.json" > /tmp/remote-state.json 2>/dev/null || true
+                if [ -f /tmp/remote-state.json ]; then
+                  cp state.json /tmp/local-state.json
+                  python3 merge_scan_state.py /tmp/remote-state.json /tmp/local-state.json state.json || true
+                  git add state.json sol_early_state.json
+                  git commit -m "sol early state" || true
+                fi
+                sleep 2
+              done
+            fi
+            now=$(date +%s)
+            if [ "$now" -ge "$deadline" ]; then
+              break
+            fi
+            sleep 60
+          done
+          echo "heartbeat: sol-early loop done $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          if [ -n "${GITHUB_TOKEN:-}" ]; then
+            curl -fsS -X POST \
+              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/sol-early.yml/dispatches" \
+              -d "{\"ref\":\"${GITHUB_REF_NAME}\"}" >/dev/null \
+              && echo "heartbeat: dispatched the next sol-early loop" \
+              || echo "heartbeat: next sol-early dispatch failed"
+          fi

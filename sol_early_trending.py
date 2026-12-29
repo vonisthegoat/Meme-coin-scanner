@@ -7,10 +7,14 @@ import time
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlparse
 
+import json
+import os
+
 import decisionlog
 import source_scorecard
 
 PREVIEW_URL = "https://t.me/s/solearlytrending"
+FAST_STATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sol_early_state.json")
 SOURCE = "sol_early_trending"
 LANE_TAG = "Source: SOL Early Trending"
 HTTP_TIMEOUT = 8
@@ -162,6 +166,26 @@ def extract_mentions(post):
     return mentions
 
 
+def _read_fast_state():
+    try:
+        with open(FAST_STATE) as handle:
+            data = json.load(handle)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _write_fast_state(last_post_id):
+    data = _read_fast_state()
+    data["last_post_id"] = int(last_post_id or 0)
+    data["last_poll"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    tmp = FAST_STATE + ".tmp"
+    with open(tmp, "w") as handle:
+        json.dump(data, handle, indent=1)
+        handle.write("\n")
+    os.replace(tmp, FAST_STATE)
+
+
 def fetch_preview(getter):
     """Plain HTTP GET of the public preview. Returns (html, error)."""
     try:
@@ -285,6 +309,8 @@ def run(state, scanner, token, chat_id, dry_run, deadline=None):
     if not isinstance(book, dict):
         state["sol_early_trending"] = book = {}
     last_seen = int(book.get("last_post_id") or 0)
+    fast = _read_fast_state()
+    last_seen = max(last_seen, int(fast.get("last_post_id") or 0))
 
     def get_page(url):
         # HTML, not JSON. Short timeout, no Telegram token.
@@ -417,6 +443,7 @@ def run(state, scanner, token, chat_id, dry_run, deadline=None):
     if newest > last_seen:
         book["last_post_id"] = newest
     book["last_fetch_ok"] = True
+    _write_fast_state(book.get("last_post_id") or last_seen)
     log(
         f"SOL Early Trending: parsed {stats['parsed']} new posts, "
         f"matched {stats['matched']}, skipped {stats['skipped']}, "

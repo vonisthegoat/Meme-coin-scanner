@@ -119,24 +119,23 @@ def scan_run_id(run):
 
 
 def refresh_local_state(path="state.json"):
-    """Replace the checkout's state.json with main's copy. The job checks out once."""
-    repo = os.environ.get("GITHUB_REPOSITORY", "")
-    if not repo or "/" not in repo:
-        return
-    payload, err = gh("GET", f"/repos/{repo}/contents/state.json?ref=main")
-    if err or not isinstance(payload, dict):
-        log("state refresh skipped", err or "bad payload")
-        return
-    content = payload.get("content")
-    if payload.get("encoding") != "base64" or not isinstance(content, str):
-        log("state refresh skipped", "unexpected payload")
-        return
+    """Replace the checkout's state.json with main's copy. The job checks out once.
+
+    The contents API refuses files over 1 MB, and state.json is larger than that.
+    A failed refresh used to leave a hours-old last_run in the checkout, so the
+    watchdog cancelled a live scan about every 20 minutes. Use git show instead.
+    """
+    import subprocess
     try:
-        raw = base64.b64decode(content)
+        subprocess.run(
+            ["git", "fetch", "--depth=1", "origin", "main"],
+            check=True, timeout=25, capture_output=True,
+        )
+        raw = subprocess.check_output(["git", "show", "origin/main:state.json"], timeout=20)
         json.loads(raw)
-    except (ValueError, TypeError):
-        log("state refresh skipped", "unreadable")
-        return
+    except Exception as exc:
+        log("state refresh skipped", type(exc).__name__)
+        return False
     tmp = path + ".tmp"
     try:
         with open(tmp, "wb") as handle:
@@ -144,6 +143,8 @@ def refresh_local_state(path="state.json"):
         os.replace(tmp, path)
     except OSError:
         log("state refresh skipped", "write failed")
+        return False
+    return True
 
 
 def spare_healthy_scan(run, last_run, now, sha=None):
@@ -531,10 +532,14 @@ def maybe_repair(last_run, now):
 
 
 def main():
-    refresh_local_state()
+    refreshed = refresh_local_state()
     now = datetime.now(timezone.utc)
     state = load_state()
     last = state.get("last_run")
+    if not refreshed:
+        # Do not cancel a live loop from a checkout that may be hours old.
+        log("state refresh failed, leaving the scan loop alone")
+        return 0
     repaired = maybe_repair(last, now)
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     runs = list_completed_scan_runs(repo) if repo else []

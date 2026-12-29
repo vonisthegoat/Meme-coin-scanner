@@ -37,8 +37,10 @@ def lane_of(metrics):
         return "fresh"
     if source in ("early", "phantom", "sol_early_trending", "terminal_wallets"):
         return source
-    if lane in ("sol_early_trending", "terminal_wallets", "runner"):
+    if lane in ("sol_early_trending", "terminal_wallets", "runner", "bundle_sold"):
         return lane
+    if source == "bundle_sold" or (metrics or {}).get("bundle_sold"):
+        return "bundle_sold"
     if source == "runner" or (metrics or {}).get("runner"):
         return "runner"
     return lane or "fresh"

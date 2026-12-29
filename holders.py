@@ -136,6 +136,62 @@ def exclusion_set(mint, extra=None):
     return skip
 
 
+def wallet_rows(rows, skip):
+    """(owner, pct) for holders that are not pools, the curve, burn, or programs."""
+    out = []
+    for row in rows or []:
+        if not isinstance(row, dict):
+            continue
+        if row.get("address") in skip or row.get("owner") in skip:
+            continue
+        pct = row.get("pct")
+        owner = row.get("owner") or row.get("address")
+        if not owner or isinstance(pct, bool) or not isinstance(pct, (int, float)):
+            continue
+        out.append((str(owner), float(pct)))
+    return out
+
+
+def live_combined_pct(mint, owners, transport=None, timeout=8):
+    """Current combined holding of these owners. None if the live read fails."""
+    if not mint or not owners:
+        return None
+    supply = None
+    for url in RPC_URLS:
+        supply = _rpc(url, "getTokenSupply", [mint], transport, timeout)
+        if supply:
+            break
+    try:
+        supply_amount = float(((supply or {}).get("value") or {}).get("amount"))
+    except (TypeError, ValueError):
+        return None
+    if supply_amount <= 0:
+        return None
+    total = 0.0
+    for owner in owners:
+        accounts = None
+        for url in RPC_URLS:
+            accounts = _rpc(
+                url,
+                "getTokenAccountsByOwner",
+                [owner, {"mint": mint}, {"encoding": "jsonParsed"}],
+                transport,
+                timeout,
+            )
+            if accounts is not None:
+                break
+        if not isinstance(accounts, dict):
+            return None
+        for row in accounts.get("value") or []:
+            info = (((row or {}).get("account") or {}).get("data") or {}).get("parsed") or {}
+            amount = ((info.get("info") or {}).get("tokenAmount") or {}).get("amount")
+            try:
+                total += float(amount)
+            except (TypeError, ValueError):
+                return None
+    return total / supply_amount * 100.0
+
+
 def wallet_pcts(rows, skip):
     """Percents for holders that are not pools, the curve, burn, or programs."""
     out = []

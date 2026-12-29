@@ -75,6 +75,7 @@ TOP10_MAX_PCT = 25.0         # top 10 non-pool wallets combined
 LP_MIN_LOCKED_PCT = 90.0     # LP locked/burned, only enforced on non-PumpSwap AMMs
 BUNDLE_TOP_N = 19            # how many top non-pool holders to look at
 SAME_BALANCE_COUNT = 6       # 6+ holders within +-5% of each other = bundle
+BUNDLE_SOLD_MAX_PCT = 20.0   # sold-down bundle may pass only under this live combined holding
 SAME_BALANCE_TOL = 0.05
 SAME_BALANCE_MAX_AGE_MIN = 7 * 24 * 60  # same-balance bundle only while the coin is under 7 days old
 DIST_BUNDLE_COUNT = 12       # 12+ holders in a narrow band...
@@ -1815,6 +1816,65 @@ def _same_balance_applies(age_min):
     return age_min < SAME_BALANCE_MAX_AGE_MIN
 
 
+def bundle_wallet_owners(holder_rows, age_min=None):
+    """Owners in the same bundle windows the hard block uses. Empty if none."""
+    rows = [(owner, pct) for owner, pct in (holder_rows or []) if pct and pct > 0]
+    if not rows:
+        return []
+    rows.sort(key=lambda item: item[1], reverse=True)
+    topn = rows[:BUNDLE_TOP_N]
+    owners = []
+    asc = sorted(topn, key=lambda item: item[1])
+    if _same_balance_applies(age_min) and len(asc) >= SAME_BALANCE_COUNT:
+        # Take the densest same-balance window.
+        best = []
+        for i, (_owner, pct) in enumerate(asc):
+            window = [item for item in asc[i:] if item[1] <= pct * (1 + SAME_BALANCE_TOL) / (1 - SAME_BALANCE_TOL)]
+            if len(window) > len(best):
+                best = window
+        if len(best) >= SAME_BALANCE_COUNT:
+            owners.extend(owner for owner, _pct in best)
+    small = [item for item in asc if item[1] < DIST_BUNDLE_EACH_UNDER]
+    if len(small) >= DIST_BUNDLE_COUNT:
+        owners.extend(owner for owner, _pct in small)
+    # Unique, preserve order.
+    out, seen = [], set()
+    for owner in owners:
+        if owner not in seen:
+            seen.add(owner)
+            out.append(owner)
+    return out
+
+
+def bundle_sold_exception(ca, holder_rows, pcts, age_min, info, risks):
+    """Allow a bundled coin only when the bundle has sold down under the live cap.
+
+    Returns (allowed, why). Unmeasured live holdings stay blocked.
+    """
+    try:
+        import source_scorecard
+        state = _LIVE_STATE if isinstance(_LIVE_STATE, dict) else {}
+        if source_scorecard.is_distrusted(state, "bundle_sold"):
+            return False, "bundle_sold exception auto-disabled"
+    except Exception:
+        pass
+    for rk in risks or []:
+        name = str((rk or {}).get("name") or "").lower()
+        if "rug" in name or "creator history" in name:
+            return False, "creator rug history"
+    owners = bundle_wallet_owners(holder_rows, age_min)
+    if not owners:
+        return False, "bundle wallets unknown"
+    live = holders.live_combined_pct(ca, owners)
+    if live is None:
+        return False, "bundle holding unmeasured"
+    if live >= BUNDLE_SOLD_MAX_PCT:
+        return False, f"bundle still holds {live:.1f}%"
+    info["bundle_sold_pct"] = live
+    info["bundle_sold"] = True
+    return True, f"bundle sold down to {live:.1f}%"
+
+
 def bundle_findings(pcts, age_min=None):
     """Bundle strings from the same holder check the filter uses. None if there is nothing to check.
 
@@ -2076,8 +2136,14 @@ def rug_analyze(ca, limits=None, age_min=None):
     if holders_min and (info.get("holders") or 0) < holders_min:
         return "hard", f"holders {info.get('holders') or 0} < {holders_min}", info
 
-    for finding in bundle_findings(pcts, age_min) or []:
-        return "hard", finding, info
+    findings = bundle_findings(pcts, age_min) or []
+    rug_bundle = any("bundle" in str((rk or {}).get("name") or "").lower() for rk in (r.get("risks") or []))
+    if findings or rug_bundle:
+        rows = holders.wallet_rows(r.get("topHolders"), skip)
+        allowed, why = bundle_sold_exception(ca, rows, pcts, age_min, info, r.get("risks"))
+        if not allowed:
+            return "hard", (findings[0] if findings else "bundle risk") + f" ({why})", info
+        info["bundle"] = (info.get("bundle") or "bundle") + f"; sold down, {why}"
     return "pass", "ok", info
 
 
@@ -2094,7 +2160,11 @@ def safety_analyze(m, limits=None):
         return evm_safety.analyze(ca, chain, get_json, liq=m.get("liq"), timeout=HTTP_TIMEOUT)
     if chain != "solana":
         return "hard", f"no safety checker for {chain}", {}
-    return rug_analyze(ca, limits, age_min=m.get("age_min"))
+    verdict, why, info = rug_analyze(ca, limits, age_min=m.get("age_min"))
+    if verdict == "pass" and isinstance(info, dict) and info.get("bundle_sold"):
+        m["lane"] = "bundle_sold"
+        m["bundle_sold"] = True
+    return verdict, why, info
 
 
 # ------------------------------------------------------------------ rank + alert

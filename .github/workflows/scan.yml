@@ -14,6 +14,7 @@ name: scan
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: scanner-loop-v2
@@ -39,6 +40,7 @@ jobs:
       - name: Scan every 5 minutes
         timeout-minutes: 350
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID }}
           TWITTERAPI_IO_KEY: ${{ vars.TWITTERAPI_ENABLED != 'false' && secrets.TWITTERAPI_IO_KEY || '' }}
@@ -86,7 +88,7 @@ jobs:
           commit_state() {
             # state.json plus the decision log and PAPER stats. Same job, same
             # scanner-loop-v2 concurrency group, so nothing else writes these files.
-            git add state.json logs/decisions.json logs/decisions.csv logs/stats.json
+            git add state.json sol_early_state.json logs/decisions.json logs/decisions.csv logs/stats.json
             if git diff --cached --quiet; then
               echo "state unchanged"
               return 0
@@ -96,10 +98,18 @@ jobs:
               return 1
             fi
             for _try in 1 2 3; do
-              if git_limited git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git_limited git push; then
+              if git_limited git pull --rebase origin "${GITHUB_REF_NAME}" && git_limited git push; then
                 return 0
               fi
               git rebase --abort 2>/dev/null || true
+              git fetch origin "${GITHUB_REF_NAME}" || true
+              git show "origin/${GITHUB_REF_NAME}:state.json" > /tmp/remote-state.json 2>/dev/null || true
+              if [ -f /tmp/remote-state.json ]; then
+                cp state.json /tmp/local-state.json
+                python3 merge_scan_state.py /tmp/remote-state.json /tmp/local-state.json state.json || true
+                git add state.json
+                git commit -m "scanner state" || true
+              fi
               sleep 3
             done
             echo "push failed after 3 tries"
@@ -145,3 +155,13 @@ jobs:
             sleep "$sleep_for"
           done
           echo "heartbeat: loop done iterations=${n} $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          # Hand off immediately. Waiting for the next cron left a gap after the loop ended.
+          if [ -n "${GITHUB_TOKEN:-}" ]; then
+            curl -fsS -X POST \
+              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/scan.yml/dispatches" \
+              -d "{\"ref\":\"${GITHUB_REF_NAME}\"}" >/dev/null \
+              && echo "heartbeat: dispatched the next scan loop" \
+              || echo "heartbeat: next scan dispatch failed"
+          fi
