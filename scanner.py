@@ -941,7 +941,7 @@ def _x_user_map(data):
 def _twitterapi_ca_tweets(state):
     """TwitterAPI.io Latest search plus key accounts. None means fall back."""
     if not twitterapi_client.key_configured():
-        twitterapi_client.warn(log, "TwitterAPI.io skipped: TWITTERAPI_IO_KEY is unset; falling back to free X/DexScreener paths")
+        twitterapi_client.warn(log, twitterapi_client.paid_skip_reason())
         return None
     tweets, err, fallback = twitterapi_client.search_tweets(
         _X_QUERY, pages=twitterapi_client.pages_per_query(), printer=log,
@@ -1389,6 +1389,7 @@ def enrich_unique_buyers(survivors):
 
 def pull_candidates(state):
     """Fresh free feeds every run, plus the X search when a key is set. Returns (mints, report)."""
+    global X_SEARCH_FAILED
     sources = {}
     report = {}
     X_HITS.clear()
@@ -1479,6 +1480,7 @@ def pull_candidates(state):
     except Exception as e:
         log("X scan error:", type(e).__name__)
         sources["x_hook"] = []
+        X_SEARCH_FAILED = True
     report["x_hook"] = str(len(sources.get("x_hook") or []))
     for name in ("gecko_pumpswap", "gecko_new_pools", "gecko_trending_5m"):
         report[name] = str(len(sources.get(name) or []))
@@ -2922,6 +2924,9 @@ def main():
         extra = []
     log("heartbeat: phase=sources")
     cands, rep = pull_candidates(state)
+    narratives.set_x_data_unavailable(X_SEARCH_FAILED)
+    if X_SEARCH_FAILED:
+        log("X data unavailable; tweet and catalyst requirements skipped this run")
     log("sources:", json.dumps(rep))
     summary["candidates"] = len(cands)
     if not cands:

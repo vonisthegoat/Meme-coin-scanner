@@ -458,14 +458,11 @@ def collect(cfg, deadline=None, fetcher=None):
     lists = (
         "https://api.dexscreener.com/token-profiles/latest/v1",
         "https://api.dexscreener.com/token-boosts/top/v1",
-        "https://api.dexscreener.com/token-boosts/latest/v1",
     )
     for url in lists:
         if not room() or len(found) >= cap:
             break
-        # token-boosts/latest has hung in the past. One short try, then move on.
-        tries = 1 if "token-boosts/latest" in url else 2
-        data, err = fetch(url, timeout=8, tries=tries)
+        data, err = fetch(url, timeout=8, tries=2)
         if not isinstance(data, list):
             errors.append(f"{url} {err}")
             continue

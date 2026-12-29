@@ -1007,7 +1007,7 @@ def test_watchdog_only_restarts_when_stale():
     here = {"id": 1, "head_sha": sha, "path": ".github/workflows/scan.yml"}
     older = {"id": 2, "head_sha": "b" * 40, "path": ".github/workflows/scan.yml"}
     assert watchdog.spare_healthy_scan(here, fresh, now, sha) is True
-    assert watchdog.spare_healthy_scan(older, fresh, now, sha) is False
+    assert watchdog.spare_healthy_scan(older, fresh, now, sha) is True
     assert watchdog.spare_healthy_scan(here, old, now, sha) is False
     admins = [
         {"status": "administrator", "user": {"id": 5}},

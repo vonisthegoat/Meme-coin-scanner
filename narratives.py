@@ -44,6 +44,9 @@ UNTWEETED_MIN_LIQ = 10_000.0
 UNTWEETED_MIN_LIQ_MC_RATIO = 0.15
 DEAD_CAT_PEAK_MC = 150_000.0
 DEAD_CAT_DRAWDOWN = 0.5
+# Set by the scanner after the X search. When X is down, tweet/catalyst gates
+# must not reject a coin that already passed market and safety checks.
+X_DATA_UNAVAILABLE = False
 PEAK_MC_KEEP_SEC = 48 * 3600
 MAX_PEAK_MC = 2_000
 PUMP_CURVE_DEXES = {"pumpfun", "pump-fun", "pump_fun"}
@@ -829,8 +832,25 @@ def untweeted_runner_profile(metrics, state=None, pair=None):
     return True, "untweeted early-runner breakout"
 
 
+def set_x_data_unavailable(flag):
+    """Remember whether this run could read X. Tests leave the default False."""
+    global X_DATA_UNAVAILABLE
+    X_DATA_UNAVAILABLE = bool(flag)
+
+
+def x_data_unavailable():
+    return bool(X_DATA_UNAVAILABLE)
+
+
 def _require_untweeted_runner(metrics, state, pair, matched, pass_why):
     """Apply the MC cap and runner profile to a non-tweeted path."""
+    if x_data_unavailable():
+        # The runner profile and $100K cap stand in for a missing tweet. When X
+        # itself cannot be read, those substitutes would reject every clean coin.
+        if isinstance(metrics, dict):
+            metrics["untweeted_best"] = True
+            metrics["best_coin_of_hour"] = True
+        return True, pass_why, matched
     blocked = _non_catalyst_mc_block(metrics, pair, matched)
     if blocked:
         return blocked
@@ -884,6 +904,10 @@ def verifiable_reason(metrics, state=None, pair=None, info=None):
         metrics.get("tweet_url") or metrics.get("catalyst_id") or metrics.get("lane") == "elon_trump"
     ):
         return True, "Elon/Trump catalyst", matched
+    if x_data_unavailable():
+        # Tweet traction, risky-pump tweet requirement, and the untweeted runner
+        # profile all need X. A failed or missing X call is not a coin block.
+        return True, "X data unavailable; tweet and catalyst checks skipped", matched
     if risky_pumpfun(metrics, pair):
         return False, "no verifiable reason: risky pump.fun coin without a tweet/catalyst", matched
     if takeover_reason(metrics):
@@ -1247,10 +1271,7 @@ def _twitterapi_narrative_search(scanner, state, queries, now):
         return None
     printer = getattr(scanner, "log", None) if scanner is not None else None
     if not twitterapi_client.key_configured():
-        twitterapi_client.warn(
-            printer,
-            "TwitterAPI.io skipped: TWITTERAPI_IO_KEY is unset; falling back to free X/DexScreener paths",
-        )
+        twitterapi_client.warn(printer, twitterapi_client.paid_skip_reason())
         return None
     tweets = []
     pages = twitterapi_client.pages_per_query()

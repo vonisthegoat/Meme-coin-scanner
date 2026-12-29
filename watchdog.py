@@ -211,12 +211,13 @@ def refresh_local_state(path="state.json"):
 
 
 def spare_healthy_scan(run, last_run, now, sha=None):
-    """True for a scan on this commit while last_run is still fresh. Never cancel that one."""
-    if sha is None:
-        sha = (os.environ.get("GITHUB_SHA") or "").strip()
-    head = str(run.get("head_sha") or "").strip() if isinstance(run, dict) else ""
-    if not sha or head != sha:
-        return False
+    """True while last_run is fresh. Never cancel a live loop just because main moved.
+
+    The watchdog checks out once and then runs for hours. Scan loops restart on
+    newer state commits, so their head SHA often differs from this job's SHA
+    even while last_run is only a few minutes old. Cancelling those runs caused
+    the missed-scan gaps.
+    """
     return not needs_restart(last_run, now)
 
 

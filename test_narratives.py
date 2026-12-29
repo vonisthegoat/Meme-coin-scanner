@@ -277,6 +277,21 @@ def test_risky_pumpfun_needs_tweet():
     ok, why, _ = narratives.verifiable_reason(tweeted, state)
     assert ok is True
 
+    narratives.set_x_data_unavailable(True)
+    try:
+        ok, why, _ = narratives.verifiable_reason(index, state, info={"top_wallet": 2.0})
+        assert ok is True
+        assert "X data unavailable" in why
+        clean = _runner(mc=100_679, name="CLANK", sym="CLANK", c1=-7.8, h1=-7.8, c5=-4.4, m5=-4.4)
+        ok, why, _ = narratives.verifiable_reason(clean, state)
+        assert ok is True
+        impersonator = dict(index, name="Official Elon", sym="ELON", socials={})
+        ok, why, _ = narratives.verifiable_reason(impersonator, state)
+        assert ok is False
+        assert why == "impersonator"
+    finally:
+        narratives.set_x_data_unavailable(False)
+
     big_account = dict(index, tweet_url="https://x.com/whale/status/3", big_fresh=True)
     ok, why, _ = narratives.verifiable_reason(big_account, state)
     assert ok is True
@@ -606,6 +621,7 @@ if __name__ == "__main__":
     test_must_have_a_reason_gate()
     test_non_catalyst_mc_cap()
     test_risky_pumpfun_needs_tweet()
+    narratives.set_x_data_unavailable(False)
     test_tracking_dedupe_and_meaningful_update()
     test_scan_health_records_gaps_and_failures()
     test_dex_defaults_and_overrides()

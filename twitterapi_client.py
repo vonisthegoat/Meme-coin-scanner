@@ -45,6 +45,12 @@ def api_key():
     return os.environ.get("TWITTERAPI_IO_KEY", "").strip()
 
 
+def paid_skip_reason():
+    if PAID_SCANNER_PAUSED:
+        return "TwitterAPI.io paused after the Dec 19 shutdown; falling back to free X/DexScreener paths"
+    return "TwitterAPI.io skipped: TWITTERAPI_IO_KEY is unset; falling back to free X/DexScreener paths"
+
+
 def key_configured():
     return bool(api_key())
 
@@ -436,7 +442,7 @@ def with_lookback(query, now=None, minutes=None):
 def advanced_search(query, query_type="Latest", cursor="", getter=None, printer=None):
     """One advanced_search page. queryType defaults to Latest."""
     if not key_configured():
-        warn(printer, "TwitterAPI.io skipped: TWITTERAPI_IO_KEY is unset; falling back to free X/DexScreener paths")
+        warn(printer, paid_skip_reason())
         return None, "missing key", True
     params = {"query": str(query or ""), "queryType": query_type or "Latest"}
     if cursor:
@@ -450,7 +456,7 @@ def advanced_search(query, query_type="Latest", cursor="", getter=None, printer=
 def last_tweets(user_name, cursor="", getter=None, printer=None):
     """One last_tweets page for a screen name."""
     if not key_configured():
-        warn(printer, "TwitterAPI.io skipped: TWITTERAPI_IO_KEY is unset; falling back to free X/DexScreener paths")
+        warn(printer, paid_skip_reason())
         return None, "missing key", True
     handle = str(user_name or "").strip().lstrip("@")
     if not handle:
@@ -467,7 +473,7 @@ def last_tweets(user_name, cursor="", getter=None, printer=None):
 def search_tweets(query, pages=None, getter=None, printer=None, now=None, lookback=True):
     """Bounded Latest search. Returns (tweets, error, fallback). tweets is None on fallback."""
     if not key_configured():
-        warn(printer, "TwitterAPI.io skipped: TWITTERAPI_IO_KEY is unset; falling back to free X/DexScreener paths")
+        warn(printer, paid_skip_reason())
         return None, "missing key", True
     if _UNAVAILABLE:
         warn(printer, f"TwitterAPI.io unavailable ({_UNAVAILABLE}); falling back to free X/DexScreener paths")
