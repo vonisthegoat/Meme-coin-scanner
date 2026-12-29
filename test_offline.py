@@ -1009,15 +1009,6 @@ def test_watchdog_only_restarts_when_stale():
     assert watchdog.spare_healthy_scan(here, fresh, now, sha) is True
     assert watchdog.spare_healthy_scan(older, fresh, now, sha) is True
     assert watchdog.spare_healthy_scan(here, old, now, sha) is False
-    admins = [
-        {"status": "administrator", "user": {"id": 5}},
-        {"status": "creator", "user": {"id": 42}},
-    ]
-    assert watchdog.creator_user_id(admins) == 42
-    assert watchdog.creator_user_id([{"status": "administrator", "user": {"id": 5}}]) is None
-    assert watchdog.safe_owner_id(42, ["-1006049348166", "@MemeCoinLoungeFree"]) == 42
-    assert watchdog.safe_owner_id(-1005624075350, []) is None
-    assert watchdog.safe_owner_id(42, ["42"]) is None
     scan = open(".github/workflows/scan.yml").read()
     assert "timeout --kill-after=15s 270 python -u scanner.py" in scan
     assert "4m30s" not in scan
@@ -1026,6 +1017,9 @@ def test_watchdog_only_restarts_when_stale():
     assert "group: scanner-loop\n" not in scan
     watch = open(".github/workflows/watchdog.yml").read()
     assert "actions: write" in watch
+    assert "issues: write" in watch
+    assert "TELEGRAM_BOT_TOKEN" not in watch
+    assert "TELEGRAM_CHAT_ID" not in watch
     assert "group: watchdog-loop-v2" in watch
     assert "group: watchdog-loop\n" not in watch
     assert 'cron: "3-59/10 * * * *"' in watch
@@ -1034,6 +1028,57 @@ def test_watchdog_only_restarts_when_stale():
     assert watchdog.scan_run_id({"id": 9, "path": ".github/workflows/watchdog.yml", "name": "watchdog"}) is None
     assert watchdog.scan_run_id({"id": 5, "name": "scan"}) == 5
     assert watchdog.scan_run_id({"id": False, "name": "scan"}) is None
+    stale_30 = (now - timedelta(minutes=31)).isoformat()
+    fresh_20 = (now - timedelta(minutes=20)).isoformat()
+    assert watchdog.needs_restart(fresh_20, now) is True
+    assert watchdog.needs_restart(fresh_20, now, watchdog.HEALTH_STALE_SECONDS) is False
+    assert watchdog.needs_restart(stale_30, now, watchdog.HEALTH_STALE_SECONDS) is True
+    history = []
+    t0 = now.timestamp() - 36 * 60
+    for i in range(7):
+        history.append({"ts": t0 + i * 6 * 60, "warnings": ["X search failed"]})
+    assert watchdog.sustained_api_failures({"history": history}, now=now) == ["x"]
+    short = history[:3]
+    assert watchdog.sustained_api_failures({"history": short}, now=now) == []
+    mixed = list(history)
+    mixed[-1] = {"ts": mixed[-1]["ts"], "warnings": ["scan gap 900s vs 5-minute schedule (2 missed)"]}
+    assert watchdog.sustained_api_failures({"history": mixed}, now=now) == []
+    runs = [
+        {"id": 1, "path": ".github/workflows/scan.yml", "status": "completed",
+         "conclusion": "cancelled", "updated_at": "2026-12-29T08:00:00Z"},
+        {"id": 2, "path": ".github/workflows/scan.yml", "status": "completed",
+         "conclusion": "failure", "updated_at": "2026-12-29T07:00:00Z"},
+        {"id": 3, "path": ".github/workflows/scan.yml", "status": "completed",
+         "conclusion": "timed_out", "updated_at": "2026-12-29T06:00:00Z"},
+        {"id": 4, "path": ".github/workflows/watchdog.yml", "status": "completed",
+         "conclusion": "failure", "updated_at": "2026-12-29T08:10:00Z"},
+    ]
+    assert watchdog.recent_scan_runs_failed(runs) is True
+    runs[1]["conclusion"] = "success"
+    assert watchdog.recent_scan_runs_failed(runs) is False
+    old_call = (now - timedelta(hours=49)).isoformat()
+    recent_call = (now - timedelta(hours=2)).isoformat()
+    silent = {
+        "last_run": fresh,
+        "alerted": {"mint": {"called_at": old_call, "sym": "OLD"}},
+        "scan_health": {"history": []},
+    }
+    findings = watchdog.health_findings(silent, now, runs=[])
+    assert any(item.startswith("(d)") for item in findings)
+    healthy = {
+        "last_run": fresh,
+        "alerted": {"mint": {"called_at": recent_call, "sym": "NEW"}},
+        "call_log": {"mint": {"called_at": recent_call}},
+        "scan_health": {"history": []},
+    }
+    assert watchdog.health_findings(healthy, now, runs=[]) == []
+    stale_state = dict(healthy, last_run=stale_30)
+    stale_findings = watchdog.health_findings(stale_state, now, runs=[])
+    assert any(item.startswith("(a)") for item in stale_findings)
+    src = open("watchdog.py").read()
+    assert "api.telegram.org" not in src
+    assert "notify_owner" not in src
+    assert "scanner-health" in src
 
 
 if __name__ == "__main__":

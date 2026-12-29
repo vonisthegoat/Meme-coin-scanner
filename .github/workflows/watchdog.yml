@@ -10,6 +10,7 @@ name: watchdog
 permissions:
   actions: write
   contents: read
+  issues: write
 
 concurrency:
   group: watchdog-loop-v2
@@ -22,11 +23,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Restart the scan if state is stale
+      - name: Repair the scan and file a GitHub health issue if needed
         env:
           GH_TOKEN: ${{ github.token }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID }}
         run: |
           # One long loop. GitHub often delays the 10-minute cron, and a wedged
           # scan holds the scanner-loop-v2 slot until something cancels it.

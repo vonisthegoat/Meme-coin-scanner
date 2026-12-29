@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
-"""Restart the scan loop when state.json last_run is more than 12 minutes old.
+"""Watch the free scan loop and file a GitHub issue when it stays unhealthy.
 
-Heartbeat lines go to the Actions log only. The only Telegram message is a
-private note to the VIP channel creator, and only after a restart actually
-happens. Channel ids are never used as the destination.
+Heartbeat lines go to the Actions log only. Health never goes to Telegram.
+The VIP and free channels only get coin calls.
+
+Self-repair stays the existing cheap path: if last_run is more than 12 minutes
+old, cancel the wedged scan and dispatch a fresh one. A separate health pass
+opens or updates one `scanner-health` issue when:
+  (a) last_run is more than about 30 minutes old
+  (b) the most recent completed scan runs failed
+  (c) the same API keeps failing in scan_health for a sustained stretch
+  (d) no Telegram coin call has landed for 48 hours
+The issue is closed automatically once every check is clear.
 """
 import base64
 import json
@@ -13,11 +21,16 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
-import links
-
 STALE_SECONDS = 12 * 60
-# Same free-channel id trial.py uses when it reads admin rights. Never a DM target.
-FREE_CHAT_NUMERIC = "-1005624075350"
+HEALTH_STALE_SECONDS = 30 * 60
+NO_CALL_SECONDS = 48 * 3600
+API_FAIL_PASSES = 7
+API_FAIL_SECONDS = 30 * 60
+FAILED_RUNS_NEEDED = 2
+HEALTH_LABEL = "scanner-health"
+HEALTH_TITLE = "Scanner health"
+FAILED_CONCLUSIONS = frozenset({"failure", "timed_out", "startup_failure"})
+SKIP_CONCLUSIONS = frozenset({"cancelled", "skipped", "neutral", "stale", ""})
 
 
 def log(*parts):
@@ -46,47 +59,17 @@ def needs_restart(last_run, now, limit=STALE_SECONDS):
     return (now - dt).total_seconds() > limit
 
 
-def load_last_run(path="state.json"):
+def load_state(path="state.json"):
     try:
         with open(path) as f:
             data = json.load(f)
     except (OSError, ValueError):
-        return None
-    if not isinstance(data, dict):
-        return None
-    return data.get("last_run")
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
-def creator_user_id(members):
-    if not isinstance(members, list):
-        return None
-    for member in members:
-        if not isinstance(member, dict) or member.get("status") != "creator":
-            continue
-        user = member.get("user") or {}
-        uid = user.get("id")
-        if isinstance(uid, bool) or not isinstance(uid, int):
-            continue
-        return uid
-    return None
-
-
-def safe_owner_id(user_id, blocked):
-    """A private user id. Channel ids and non-positive ids are not safe."""
-    if isinstance(user_id, bool) or not isinstance(user_id, int) or user_id <= 0:
-        return None
-    blocked_ids = {str(item).strip() for item in blocked if str(item).strip()}
-    if str(user_id) in blocked_ids:
-        return None
-    return user_id
-
-
-def blocked_chats():
-    return [
-        os.environ.get("TELEGRAM_CHAT_ID", ""),
-        links.FREE_CHAT_ID,
-        FREE_CHAT_NUMERIC,
-    ]
+def load_last_run(path="state.json"):
+    return load_state(path).get("last_run")
 
 
 def _token():
@@ -118,53 +101,6 @@ def gh(method, path, body=None):
         return None, f"HTTP {exc.code}"
     except Exception as exc:
         return None, type(exc).__name__
-
-
-def tg(token, method, payload):
-    url = f"https://api.telegram.org/bot{token}/{method}"
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            body = json.loads(resp.read().decode())
-    except Exception as exc:
-        return False, {}, type(exc).__name__
-    if isinstance(body, dict) and body.get("ok"):
-        return True, body.get("result"), ""
-    return False, {}, "telegram error"
-
-
-def notify_owner():
-    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-    vip = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-    if not token or not vip:
-        log("owner DM skipped, no bot token or VIP chat to look up the creator")
-        return
-    ok, result, err = tg(token, "getChatAdministrators", {"chat_id": vip})
-    if not ok:
-        log("owner DM skipped, could not read VIP admins", err)
-        return
-    owner = safe_owner_id(creator_user_id(result), blocked_chats())
-    if owner is None:
-        log("owner DM skipped, no safe owner chat id")
-        return
-    text = (
-        "Scanner watchdog restarted the GitHub Actions scan loop because "
-        "state.json last_run was more than 12 minutes old. "
-        "This note goes only to the VIP channel owner."
-    )
-    sent, _result, send_err = tg(token, "sendMessage", {
-        "chat_id": owner,
-        "text": text,
-        "disable_web_page_preview": True,
-    })
-    if sent:
-        log("told the VIP channel owner the loop was restarted")
-    else:
-        log("owner DM failed", send_err)
 
 
 def scan_run_id(run):
@@ -251,7 +187,7 @@ def _scan_runs(repo):
 
 
 def restart_scan(last_run=None, now=None):
-    """Cancel wedged scans. A fresh scan on this commit stays. Dispatch only when stale."""
+    """Cancel wedged scans. A fresh scan stays. Dispatch only when stale."""
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     if not repo or "/" not in repo:
         log("GITHUB_REPOSITORY missing")
@@ -262,7 +198,7 @@ def restart_scan(last_run=None, now=None):
     for run in _scan_runs(repo):
         run_id = scan_run_id(run)
         if spare_healthy_scan(run, last_run, now):
-            log(f"leaving scan run {run_id} alone (fresh last_run on this commit)")
+            log(f"leaving scan run {run_id} alone (fresh last_run)")
             continue
         _result, cancel_err = gh("POST", f"/repos/{repo}/actions/runs/{run_id}/cancel")
         if cancel_err:
@@ -300,27 +236,321 @@ def mark_dispatched(path="/tmp/meme-scanner-watchdog-dispatch"):
         pass
 
 
+def _as_unix(value):
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        ts = float(value)
+        if ts > 10_000_000_000:
+            ts /= 1000.0
+        return ts
+    dt = parse_last_run(value) if isinstance(value, str) else None
+    if dt is None:
+        return None
+    return dt.timestamp()
+
+
+def last_call_unix(state):
+    """Newest coin-call time from alerted or call_log. None if nothing was posted."""
+    newest = None
+    for bucket_name in ("alerted", "call_log"):
+        bucket = (state or {}).get(bucket_name)
+        if not isinstance(bucket, dict):
+            continue
+        for rec in bucket.values():
+            if not isinstance(rec, dict):
+                ts = _as_unix(rec)
+            else:
+                ts = _as_unix(rec.get("called_at")) or _as_unix(rec.get("ts"))
+            if ts is None:
+                continue
+            if newest is None or ts > newest:
+                newest = ts
+    return newest
+
+
+def warning_api_name(text):
+    """Map a scan_health warning onto the API that failed. Gaps are not APIs."""
+    raw = str(text or "").strip()
+    low = raw.lower()
+    if not raw or low.startswith("scan gap"):
+        return ""
+    if "x search failed" in low or low.startswith("x ") or "narrative x search failed" in low:
+        return "x"
+    if "rugcheck" in low:
+        return "rugcheck"
+    if " failed" in low:
+        name = raw.split(" failed", 1)[0].strip().lower().replace(" ", "_")
+        return name
+    return ""
+
+
+def sustained_api_failures(health, now=None):
+    """APIs whose scan_health warnings rose on every recent pass for a sustained time."""
+    health = health if isinstance(health, dict) else {}
+    history = [row for row in (health.get("history") or []) if isinstance(row, dict)]
+    if len(history) < API_FAIL_PASSES:
+        return []
+    window = history[-API_FAIL_PASSES:]
+    names = []
+    seen = set()
+    for row in window:
+        for warning in row.get("warnings") or []:
+            name = warning_api_name(warning)
+            if name and name not in seen:
+                seen.add(name)
+                names.append(name)
+    failing = []
+    for name in names:
+        hits = []
+        for row in window:
+            warnings = row.get("warnings") or []
+            if any(warning_api_name(item) == name for item in warnings):
+                hits.append(row)
+        if len(hits) < API_FAIL_PASSES:
+            continue
+        start = _as_unix(hits[0].get("ts"))
+        end = _as_unix(hits[-1].get("ts"))
+        if start is None or end is None:
+            continue
+        if (end - start) < API_FAIL_SECONDS and len(history) >= API_FAIL_PASSES:
+            # Seven 5-minute passes span about 30 minutes; allow a couple of minutes of jitter.
+            if (end - start) < (API_FAIL_SECONDS - 120):
+                continue
+        failing.append(name)
+    return failing
+
+
+def completed_scan_runs(runs):
+    """Completed scan.yml runs, newest first, ignoring cancelled waiters."""
+    out = []
+    for run in runs or []:
+        if scan_run_id(run) is None:
+            continue
+        if str(run.get("status") or "") != "completed":
+            continue
+        conclusion = str(run.get("conclusion") or "")
+        if conclusion in SKIP_CONCLUSIONS:
+            continue
+        out.append(run)
+    out.sort(key=lambda run: str(run.get("updated_at") or run.get("created_at") or ""), reverse=True)
+    return out
+
+
+def recent_scan_runs_failed(runs, needed=FAILED_RUNS_NEEDED):
+    done = completed_scan_runs(runs)
+    if len(done) < needed:
+        return False
+    recent = done[:needed]
+    return all(str(run.get("conclusion") or "") in FAILED_CONCLUSIONS for run in recent)
+
+
+def list_completed_scan_runs(repo):
+    payload, err = gh(
+        "GET",
+        f"/repos/{repo}/actions/workflows/scan.yml/runs?status=completed&per_page=15",
+    )
+    if err or not isinstance(payload, dict):
+        log("could not list completed scan runs", err or "bad payload")
+        return []
+    return [run for run in (payload.get("workflow_runs") or []) if scan_run_id(run)]
+
+
+def health_findings(state, now, runs=None):
+    """Return plain-language problems for the four health cases. Empty means healthy."""
+    state = state if isinstance(state, dict) else {}
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    findings = []
+    last = state.get("last_run")
+    if needs_restart(last, now, HEALTH_STALE_SECONDS):
+        findings.append(
+            f"(a) state.json last_run is stale: {last!r} is more than about 30 minutes old"
+        )
+    if recent_scan_runs_failed(runs or []):
+        findings.append("(b) the most recent completed scan runs failed")
+    apis = sustained_api_failures(state.get("scan_health"), now=now)
+    if apis:
+        findings.append(
+            "(c) the same API kept failing in scan_health for a sustained time: "
+            + ", ".join(apis)
+        )
+    called = last_call_unix(state)
+    if called is None or (now.timestamp() - called) > NO_CALL_SECONDS:
+        if called is None:
+            findings.append("(d) no Telegram coin call is recorded in state.json")
+        else:
+            age_h = (now.timestamp() - called) / 3600.0
+            findings.append(
+                f"(d) no Telegram coin call for {age_h:.1f} hours (limit 48)"
+            )
+    return findings
+
+
+def issue_body(findings, last_run):
+    lines = [
+        "The free scanner watchdog found a health problem.",
+        "",
+        "This issue is automatic. It updates in place and closes when every check recovers.",
+        "Health alerts stay on GitHub. Telegram channels only get coin calls.",
+        "",
+        f"last_run: {last_run or 'missing'}",
+        "",
+        "Open checks:",
+    ]
+    for item in findings:
+        lines.append(f"- {item}")
+    lines.extend([
+        "",
+        "Checks:",
+        "- (a) last_run older than about 30 minutes",
+        "- (b) the most recent completed scan runs failed",
+        "- (c) the same API failing in scan_health on every recent pass for a sustained time",
+        "- (d) no Telegram coin call for 48 hours",
+    ])
+    return "\n".join(lines) + "\n"
+
+
+def ensure_health_label(repo):
+    payload, err = gh("GET", f"/repos/{repo}/labels/{HEALTH_LABEL}")
+    if not err and isinstance(payload, dict):
+        return True
+    _created, create_err = gh("POST", f"/repos/{repo}/labels", {
+        "name": HEALTH_LABEL,
+        "color": "b60205",
+        "description": "Automatic scanner health issue from the free watchdog",
+    })
+    if create_err and create_err != "HTTP 422":
+        log("could not create scanner-health label", create_err)
+        return False
+    return True
+
+
+def list_health_issues(repo, state="open"):
+    payload, err = gh(
+        "GET",
+        f"/repos/{repo}/issues?labels={HEALTH_LABEL}&state={state}&per_page=20",
+    )
+    if err or not isinstance(payload, list):
+        log("could not list scanner-health issues", err or "bad payload")
+        return []
+    issues = []
+    for item in payload:
+        if not isinstance(item, dict) or item.get("pull_request"):
+            continue
+        issues.append(item)
+    return issues
+
+
+def sync_health_issue(findings, last_run):
+    """Open, update, or close the single scanner-health issue. Never uses Telegram."""
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    if not repo or "/" not in repo:
+        log("GITHUB_REPOSITORY missing, skip health issue")
+        return False
+    if not ensure_health_label(repo):
+        return False
+    open_issues = list_health_issues(repo, "open")
+    if findings:
+        body = issue_body(findings, last_run)
+        if open_issues:
+            issue = open_issues[0]
+            number = issue.get("number")
+            if (issue.get("body") or "") == body and (issue.get("title") or "") == HEALTH_TITLE:
+                log(f"scanner-health issue #{number} already current")
+                return True
+            _updated, err = gh("PATCH", f"/repos/{repo}/issues/{number}", {
+                "title": HEALTH_TITLE,
+                "body": body,
+                "labels": [HEALTH_LABEL],
+            })
+            if err:
+                log("could not update scanner-health issue", err)
+                return False
+            log(f"updated scanner-health issue #{number}")
+            for extra in open_issues[1:]:
+                extra_no = extra.get("number")
+                gh("PATCH", f"/repos/{repo}/issues/{extra_no}", {"state": "closed"})
+            return True
+        closed = list_health_issues(repo, "closed")
+        if closed:
+            number = closed[0].get("number")
+            _updated, err = gh("PATCH", f"/repos/{repo}/issues/{number}", {
+                "title": HEALTH_TITLE,
+                "body": body,
+                "state": "open",
+                "labels": [HEALTH_LABEL],
+            })
+            if err:
+                log("could not reopen scanner-health issue", err)
+                return False
+            log(f"reopened scanner-health issue #{number}")
+            return True
+        created, err = gh("POST", f"/repos/{repo}/issues", {
+            "title": HEALTH_TITLE,
+            "body": body,
+            "labels": [HEALTH_LABEL],
+        })
+        if err or not isinstance(created, dict):
+            log("could not open scanner-health issue", err or "bad payload")
+            return False
+        log(f"opened scanner-health issue #{created.get('number')}")
+        return True
+    if not open_issues:
+        return True
+    for issue in open_issues:
+        number = issue.get("number")
+        gh("POST", f"/repos/{repo}/issues/{number}/comments", {
+            "body": "Recovered: last_run is fresh enough, recent scan runs are not failing, API failures are not sustained, and a coin call landed within 48 hours.",
+        })
+        _closed, err = gh("PATCH", f"/repos/{repo}/issues/{number}", {"state": "closed"})
+        if err:
+            log(f"could not close scanner-health issue #{number}", err)
+            return False
+        log(f"closed scanner-health issue #{number}")
+    return True
+
+
+def maybe_repair(last_run, now):
+    """Existing cheap self-repair. Fresh loops stay up. Stale loops get cancelled and redispatched."""
+    if not needs_restart(last_run, now):
+        if (os.environ.get("GITHUB_SHA") or "").strip():
+            restart_scan(last_run, now)
+        age_dt = parse_last_run(last_run)
+        age = (now - age_dt).total_seconds() if age_dt else -1
+        log(f"fresh last_run={last_run} age={age:.0f}s")
+        return True
+    if recently_dispatched():
+        log(f"stale last_run={last_run!r}, restart already requested")
+        return True
+    log(f"stale last_run={last_run!r}, restarting the scan loop")
+    dispatched = restart_scan(last_run, now)
+    if dispatched:
+        mark_dispatched()
+    return dispatched
+
+
 def main():
     refresh_local_state()
     now = datetime.now(timezone.utc)
-    last = load_last_run()
-    if not needs_restart(last, now):
-        # Older commits sit on the old concurrency group and commit nothing.
-        # Cancel those. A scan on this commit with a fresh last_run stays up.
-        if (os.environ.get("GITHUB_SHA") or "").strip():
-            restart_scan(last, now)
-        age = (now - parse_last_run(last)).total_seconds()
-        log(f"fresh last_run={last} age={age:.0f}s")
-        return 0
-    if recently_dispatched():
-        log(f"stale last_run={last!r}, restart already requested")
-        return 0
-    log(f"stale last_run={last!r}, restarting the scan loop")
-    dispatched = restart_scan(last, now)
-    if dispatched:
-        mark_dispatched()
-        notify_owner()
-    return 0 if dispatched else 1
+    state = load_state()
+    last = state.get("last_run")
+    repaired = maybe_repair(last, now)
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    runs = list_completed_scan_runs(repo) if repo else []
+    findings = health_findings(state, now, runs=runs)
+    if findings:
+        log("health findings:", "; ".join(findings))
+        # Repair first when a health case is open and the cheap restart has not already run.
+        if needs_restart(last, now) and not repaired:
+            repaired = maybe_repair(last, now)
+        sync_health_issue(findings, last)
+    else:
+        log("health checks clear")
+        sync_health_issue([], last)
+    if needs_restart(last, now) and not repaired:
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
