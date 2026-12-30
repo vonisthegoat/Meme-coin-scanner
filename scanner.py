@@ -3353,6 +3353,24 @@ def main():
     except Exception as exc:
         log("telegram channels error:", redact(f"{type(exc).__name__}: {exc}", token))
     try:
+        import x_watch
+        x_watch.run(
+            state, sys.modules[__name__], token, chat_id, DRY_RUN,
+            deadline=lane_deadline + 160,
+        )
+        import source_scorecard
+        import sol_early_trending as _sol_early_refresh
+        source_scorecard.refresh(
+            state,
+            price_fn=lambda cas: _sol_early_refresh.price_lookup(
+                sys.modules[__name__], cas,
+                {ca: (rec or {}).get("chain") for ca, rec in (state.get("alerted") or {}).items()},
+            ),
+            printer=log,
+        )
+    except Exception as exc:
+        log("x_watch error:", redact(f"{type(exc).__name__}: {exc}", token))
+    try:
         import sol_early_trending as _sol_early
         statsbook.track_open_prices(
             state,

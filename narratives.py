@@ -555,6 +555,11 @@ def tweet_reason_ok(metrics):
         return True
     if (metrics or {}).get("source") == "x" and (metrics or {}).get("tweet_url"):
         return True
+    source = str((metrics or {}).get("source") or "")
+    if (metrics or {}).get("tweet_url") and (
+        (metrics or {}).get("x_watch") or source.startswith("x_watch")
+    ):
+        return True
     return False
 
 
@@ -845,6 +850,10 @@ def verifiable_reason(metrics, state=None, pair=None, info=None):
     lane = str(metrics.get("lane") or metrics.get("source") or "")
     if lane in ("pump_graduating", "fresh_migration", "gecko_trending") or lane.startswith("tg_"):
         return _require_untweeted_runner(metrics, state, pair, matched, "Source: " + lane)
+    if tweet_reason_ok(metrics) and (
+        metrics.get("x_watch") or str(metrics.get("source") or "").startswith("x_watch")
+    ):
+        return True, "tweeted coin from free X watch", matched
     if x_data_unavailable():
         # While X is unreadable, skip the tweet requirement. Early lanes keep
         # the SLR shape. Every other coin needs a real run start.

@@ -29,7 +29,9 @@ def lane_of(metrics):
     if lane in ("phantom", "early", "tweet"):
         return lane
     source = str((metrics or {}).get("source") or "")
-    if source == "x" or (metrics or {}).get("tweet_url"):
+    if source == "x" or str(source).startswith("x_watch") or (metrics or {}).get("x_watch"):
+        return source if str(source).startswith("x_watch") else "tweet"
+    if (metrics or {}).get("tweet_url"):
         return "tweet"
     if source == "dexscreener":
         return "dex_fallback"

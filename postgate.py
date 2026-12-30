@@ -175,9 +175,11 @@ def slr_profile(metrics, pair=None, extra_social=None):
 def tied_to_real_tweet(metrics, matched=None):
     """True only when a verified tweet or catalyst is actually attached."""
     import narratives
+    metrics = metrics if isinstance(metrics, dict) else {}
+    if metrics.get("x_watch") or str(metrics.get("source") or "").startswith("x_watch"):
+        return bool(metrics.get("tweet_url"))
     if narratives.x_data_unavailable():
         return False
-    metrics = metrics if isinstance(metrics, dict) else {}
     if narratives.tweet_reason_ok(metrics):
         return True
     if isinstance(matched, dict) and matched.get("verified"):

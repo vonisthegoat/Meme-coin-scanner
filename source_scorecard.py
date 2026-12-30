@@ -42,6 +42,7 @@ SOURCES = (
     "tg_VitaliksGambles",
     "tg_SmugCalls",
     "tg_malpa_call",
+    "x_watch",
 )
 
 
@@ -200,7 +201,7 @@ def score_source(state, source, now=None):
     wins = rugs = resolved = 0
     peak_mults = []
     claims = verified = 0
-    if source == "sol_early_trending" or str(source).startswith("tg_"):
+    if source == "sol_early_trending" or str(source).startswith("tg_") or str(source).startswith("x_watch"):
         for row in book["mentions"]:
             if not isinstance(row, dict) or row.get("source") != source:
                 continue
