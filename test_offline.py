@@ -1010,7 +1010,7 @@ def test_watchdog_only_restarts_when_stale():
     assert watchdog.spare_healthy_scan(older, fresh, now, sha) is True
     assert watchdog.spare_healthy_scan(here, old, now, sha) is False
     scan = open(".github/workflows/scan.yml").read()
-    assert "timeout --kill-after=15s 270 python -u scanner.py" in scan
+    assert "timeout --kill-after=15s 300 python -u scanner.py" in scan
     assert "4m30s" not in scan
     assert "timeout 8m" not in scan
     assert "group: scanner-loop-v2" in scan

@@ -35,10 +35,15 @@ def lane_of(metrics):
         return "dex_fallback"
     if source == "fresh":
         return "fresh"
-    if source in ("early", "phantom", "sol_early_trending", "terminal_wallets"):
+    if source in (
+        "early", "phantom", "sol_early_trending", "terminal_wallets",
+        "pump_graduating", "fresh_migration", "gecko_trending",
+    ) or str(source).startswith("tg_"):
         return source
-    if lane in ("sol_early_trending", "terminal_wallets", "runner", "bundle_sold"):
+    if lane in ("sol_early_trending", "terminal_wallets", "runner", "bundle_sold", "big_runner"):
         return lane
+    if source == "big_runner" or (metrics or {}).get("big_runner"):
+        return "big_runner"
     if source == "bundle_sold" or (metrics or {}).get("bundle_sold"):
         return "bundle_sold"
     if source == "runner" or (metrics or {}).get("runner"):
@@ -69,6 +74,9 @@ def record_alert(state, metrics):
         "source": lane_of(metrics),
         "elon_trump": mentions_elon_trump(metrics),
         "entry_mc": float(mc),
+        "last_mc": float(mc),
+        "peak_mc": float(mc),
+        "min_mc_15m": float(mc),
         "ts": time.time(),
         "status": "open",
     }
@@ -80,6 +88,99 @@ def _return_pct(entry, latest):
     if isinstance(entry, bool) or isinstance(latest, bool) or entry <= 0 or latest <= 0:
         return None
     return (latest / entry - 1.0) * 100.0
+
+
+DUMP_15M_PCT = 20.0
+DUMP_15M_SAMPLE_MIN_SEC = 14 * 60
+DUMP_15M_SAMPLE_MAX_SEC = 18 * 60
+TRACK_OPEN_CAP = 60
+
+
+def track_open_prices(state, price_fn, now=None):
+    """Fill last_mc, running peak_mc, and the ~15m sample for every open call."""
+    if not isinstance(state, dict) or price_fn is None:
+        return 0
+    now = time.time() if now is None else now
+    book = _book(state)
+    alerted = state.setdefault("alerted", {})
+    if not isinstance(alerted, dict):
+        state["alerted"] = alerted = {}
+    pending = []
+    for ca, rec in list(book["open"].items()):
+        if isinstance(rec, dict) and ca:
+            pending.append(ca)
+        if len(pending) >= TRACK_OPEN_CAP:
+            break
+    # Also cover alerted calls the fast path posted before alert_stats saw them.
+    for ca, rec in list(alerted.items()):
+        if ca in book["open"] or not isinstance(rec, dict):
+            continue
+        if len(pending) >= TRACK_OPEN_CAP:
+            break
+        pending.append(ca)
+        mc = rec.get("mc")
+        if isinstance(mc, (int, float)) and mc > 0:
+            book["open"][ca] = {
+                "ca": ca,
+                "sym": rec.get("sym"),
+                "source": rec.get("lane") or rec.get("source") or "fresh",
+                "entry_mc": float(mc),
+                "last_mc": rec.get("last_mc"),
+                "peak_mc": rec.get("peak_mc"),
+                "ts": rec.get("ts") or now,
+                "status": "open",
+            }
+    prices = price_fn(pending) if pending else {}
+    filled = 0
+    for ca in pending:
+        rec = book["open"].get(ca)
+        if not isinstance(rec, dict):
+            continue
+        info = prices.get(ca) if isinstance(prices, dict) else None
+        if not isinstance(info, dict):
+            continue
+        mc = info.get("mc")
+        if isinstance(mc, bool) or not isinstance(mc, (int, float)) or mc <= 0:
+            continue
+        rec["last_mc"] = float(mc)
+        peak = rec.get("peak_mc")
+        if not isinstance(peak, (int, float)) or isinstance(peak, bool):
+            peak = rec.get("entry_mc") or mc
+        rec["peak_mc"] = max(float(peak), float(mc))
+        age = now - rec.get("ts", now) if isinstance(rec.get("ts"), (int, float)) else 0
+        if age <= 15 * 60:
+            low = rec.get("min_mc_15m")
+            if not isinstance(low, (int, float)) or isinstance(low, bool):
+                low = mc
+            rec["min_mc_15m"] = min(float(low), float(mc))
+        if rec.get("mc_15m") is None and age >= DUMP_15M_SAMPLE_MIN_SEC and age <= 25 * 60:
+            rec["mc_15m"] = float(mc)
+        entry = rec.get("entry_mc")
+        sample = rec.get("mc_15m")
+        floor = rec.get("min_mc_15m")
+        if isinstance(entry, (int, float)) and entry > 0:
+            dropped = False
+            if isinstance(floor, (int, float)) and floor <= entry * (1.0 - DUMP_15M_PCT / 100.0):
+                dropped = True
+            if isinstance(sample, (int, float)) and sample <= entry * (1.0 - DUMP_15M_PCT / 100.0):
+                dropped = True
+            if dropped:
+                rec["dump_15m"] = True
+            elif rec.get("mc_15m") is not None:
+                rec["dump_15m"] = False
+        saved = alerted.get(ca) if isinstance(alerted.get(ca), dict) else None
+        if saved is not None:
+            saved["last_mc"] = round(mc)
+            saved_peak = saved.get("peak_mc")
+            if not isinstance(saved_peak, (int, float)) or isinstance(saved_peak, bool):
+                saved_peak = mc
+            saved["peak_mc"] = round(max(float(saved_peak), float(mc)))
+            if rec.get("mc_15m") is not None:
+                saved["mc_15m"] = rec["mc_15m"]
+            if rec.get("dump_15m") is not None:
+                saved["dump_15m"] = rec["dump_15m"]
+        filled += 1
+    return filled
 
 
 def refresh(state, now=None):
@@ -97,6 +198,13 @@ def refresh(state, now=None):
             continue
         saved = alerted.get(ca) if isinstance(alerted.get(ca), dict) else {}
         latest = saved.get("last_mc")
+        if latest is None:
+            latest = rec.get("last_mc")
+        peak = saved.get("peak_mc")
+        if peak is None:
+            peak = rec.get("peak_mc")
+        if isinstance(peak, (int, float)) and not isinstance(peak, bool):
+            rec["peak_mc"] = peak
         ret = _return_pct(rec.get("entry_mc"), latest)
         if ret is not None:
             rec["last_mc"] = latest
@@ -162,7 +270,7 @@ def build_payload(state):
     book = _book(state) if isinstance(state, dict) else {"open": {}, "closed": []}
     rows = list(book["closed"]) + list(book["open"].values())
     performance = {}
-    for source in ("tweet", "phantom", "early", "fresh", "dex_fallback", "sol_early_trending", "terminal_wallets"):
+    for source in ("tweet", "phantom", "early", "fresh", "dex_fallback", "sol_early_trending", "terminal_wallets", "big_runner"):
         performance[source] = _summary([row for row in rows if row.get("source") == source])
     performance["elon_trump"] = _summary([row for row in rows if row.get("elon_trump")])
     scorecard = {}

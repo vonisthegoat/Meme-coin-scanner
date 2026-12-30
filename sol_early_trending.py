@@ -24,6 +24,10 @@ POST_CAP = 1
 RECENT_PAIR_HOURS = 48
 POST_SLACK_SEC = 15 * 60
 VOLUME_LEAD = 1.5
+SOL_EARLY_MC_MAX = 60_000
+SOL_EARLY_AGE_MAX_MINUTES = 60.0
+SOL_EARLY_MAX_POST_MOVE_MULT = 2.0
+RETRY_KEEP_SEC = 60 * 60
 
 _POST_ID = re.compile(r'data-post="solearlytrending/(\d+)"')
 _TIME = re.compile(r'<time[^>]*datetime="([^"]+)"')
@@ -61,10 +65,10 @@ def _post_ts(value):
     return dt.timestamp()
 
 
-def parse_preview(page):
+def parse_preview(page, channel="solearlytrending"):
     """Return posts oldest-to-newest: id, ts, text, hrefs."""
     page = page or ""
-    ids = [int(item) for item in _POST_ID.findall(page)]
+    ids = [int(item) for item in re.findall(r'data-post="%s/(\d+)"' % re.escape(channel), page, re.I)]
     times = _TIME.findall(page)
     texts = _TEXT.findall(page)
     posts = []
@@ -136,6 +140,18 @@ def _line_mentions(raw_html):
             "claimed_raw": "",
         })
     return rows
+
+
+def classify_post(post):
+    """new_trending, recap, brag, or other. Only new_trending can lead to a call."""
+    text = (post or {}).get("text") or ""
+    if "New Trending" in text and ("🔥" in text or text.lstrip().startswith("🔥")):
+        return "new_trending"
+    if "Top Early Trending" in text:
+        return "recap"
+    if "is up" in text:
+        return "brag"
+    return "other"
 
 
 def extract_mentions(post):
@@ -264,6 +280,62 @@ def _pair_vol(pair):
         return float(vol.get("h24") or vol.get("h6") or vol.get("h1") or 0)
     except (TypeError, ValueError):
         return 0.0
+
+
+def _pair_age_min(pair, now=None):
+    created = _pair_created(pair)
+    if created is None:
+        return None
+    now = time.time() if now is None else now
+    return (now - created) / 60.0
+
+
+def _move_mult(pair, mc_at_post, post_ts, now=None):
+    """How far MC has moved since the channel post. None if it cannot be measured."""
+    now = time.time() if now is None else now
+    current = _pair_mc(pair)
+    if mc_at_post and mc_at_post > 0 and current > 0:
+        return current / float(mc_at_post)
+    if not post_ts or current <= 0:
+        return None
+    pc = pair.get("priceChange") if isinstance(pair.get("priceChange"), dict) else {}
+    age_min = (now - post_ts) / 60.0
+    change = None
+    if age_min <= 5:
+        change = pc.get("m5")
+    elif age_min <= 15:
+        change = pc.get("m15") if pc.get("m15") is not None else pc.get("h1")
+    elif age_min <= 60:
+        change = pc.get("h1")
+    elif age_min <= 360:
+        change = pc.get("h6")
+    else:
+        change = pc.get("h24")
+    try:
+        change = float(change)
+    except (TypeError, ValueError):
+        return None
+    if change <= -99:
+        return None
+    # price then = now / (1 + change). Move since then = now / then.
+    return 1.0 + change / 100.0
+
+
+def source_fresh(pair, mc_at_post=None, post_ts=None, metrics=None, extra_social=None, now=None):
+    """SOL Early Trending call gates. Returns (ok, why)."""
+    import postgate
+    mc = _pair_mc(pair)
+    age = _pair_age_min(pair, now=now)
+    if mc <= 0 or mc > SOL_EARLY_MC_MAX:
+        return False, f"sol early MC ${mc:,.0f} > ${SOL_EARLY_MC_MAX:,.0f}"
+    if age is None or age >= SOL_EARLY_AGE_MAX_MINUTES:
+        return False, f"sol early age {age and round(age)}m >= {SOL_EARLY_AGE_MAX_MINUTES:.0f}m"
+    moved = _move_mult(pair, mc_at_post, post_ts, now=now)
+    if moved is not None and moved > SOL_EARLY_MAX_POST_MOVE_MULT:
+        return False, f"sol early moved {moved:.2f}x since post"
+    if not postgate.has_real_social(metrics, pair, extra_social):
+        return False, "sol early no real social"
+    return True, "ok"
 
 
 def _pair_created(pair):
@@ -409,14 +481,55 @@ def run(state, scanner, token, chat_id, dry_run, deadline=None):
         return []
 
     newest = last_seen
+    retries = book.setdefault("retry", [])
+    if not isinstance(retries, list):
+        book["retry"] = retries = []
+
+    def remember_retry(ca, post, mc_at_post):
+        now = time.time()
+        retries[:] = [row for row in retries if isinstance(row, dict) and now - (row.get("ts") or 0) <= RETRY_KEEP_SEC]
+        for row in retries:
+            if row.get("ca") == ca:
+                row["ts"] = now
+                return
+        retries.append({
+            "ca": ca,
+            "post_id": post.get("id"),
+            "post_ts": post.get("ts"),
+            "mc_at_post": mc_at_post,
+            "ts": now,
+        })
+
+    work = []
     for post in fresh:
         newest = max(newest, post["id"])
+        kind = classify_post(post)
         mentions = extract_mentions(post)
         if not mentions:
             decisionlog.record(SOURCE, "", "", "skip", f"post {post['id']} has no coin mention")
             stats["skipped"] += 1
             continue
         for mention in mentions:
+            work.append((post, mention, kind, False))
+    now = time.time()
+    kept_retry = []
+    for row in retries:
+        if not isinstance(row, dict) or not row.get("ca"):
+            continue
+        if now - (row.get("ts") or 0) > RETRY_KEEP_SEC:
+            continue
+        if row.get("ca") in (state.get("alerted") or {}):
+            continue
+        kept_retry.append(row)
+        work.append((
+            {"id": row.get("post_id"), "ts": row.get("post_ts"), "text": "New Trending", "hrefs": []},
+            {"cas": [row["ca"]], "ticker": "", "name": "", "claimed_mult": None, "claimed_raw": ""},
+            "new_trending",
+            True,
+        ))
+    book["retry"] = kept_retry
+
+    for post, mention, kind, is_retry in work:
             if deadline is not None and time.time() >= deadline:
                 break
             if getattr(scanner, "over_budget", lambda: False)():
@@ -438,13 +551,14 @@ def run(state, scanner, token, chat_id, dry_run, deadline=None):
                     "claimed_raw": mention.get("claimed_raw") or "",
                     "skip_reason": why,
                     "posted": False,
+                    "post_type": kind,
                 })
                 continue
             stats["matched"] += 1
             ca = scanner.normalize_ca((pair.get("baseToken") or {}).get("address"))
             mc = _pair_mc(pair)
             liq = ((pair.get("liquidity") or {}).get("usd") if isinstance(pair.get("liquidity"), dict) else None)
-            source_scorecard.record_mention(state, {
+            stored = source_scorecard.record_mention(state, {
                 "source": SOURCE,
                 "post_id": post["id"],
                 "post_ts": post.get("ts"),
@@ -456,7 +570,20 @@ def run(state, scanner, token, chat_id, dry_run, deadline=None):
                 "claimed_mult": mention.get("claimed_mult"),
                 "claimed_raw": mention.get("claimed_raw") or "",
                 "posted": False,
+                "post_type": kind,
             })
+            mc_at_post = None
+            if isinstance(stored, dict):
+                mc_at_post = stored.get("mc_at_post")
+            if is_retry:
+                for row in kept_retry:
+                    if row.get("ca") == ca and row.get("mc_at_post"):
+                        mc_at_post = row.get("mc_at_post")
+            if kind != "new_trending":
+                reason = {"recap": "recap post", "brag": "brag post"}.get(kind, "not a new trending post")
+                decisionlog.record(SOURCE, ca, ticker, "skip", reason)
+                stats["skipped"] += 1
+                continue
             if ca in (state.get("alerted") or {}):
                 decisionlog.record(SOURCE, ca, ticker, "skip", "already called")
                 stats["skipped"] += 1
@@ -465,10 +592,21 @@ def run(state, scanner, token, chat_id, dry_run, deadline=None):
                 decisionlog.record(SOURCE, ca, ticker, "skip", "source auto-distrusted")
                 stats["skipped"] += 1
                 continue
+            extra = None
+            import postgate
+            if not postgate.has_real_social({}, pair):
+                extra = postgate.pump_socials(ca, getter=scanner.get_json)
+            fresh_ok, fresh_why = source_fresh(pair, mc_at_post, post.get("ts"), extra_social=extra)
+            if not fresh_ok:
+                decisionlog.record(SOURCE, ca, ticker, "skip", fresh_why)
+                stats["skipped"] += 1
+                continue
             ok, pre_why, metrics = scanner.prefilter(ca, pair)
             metrics["source"] = SOURCE
             metrics["lane"] = SOURCE
             metrics["lane_tag"] = LANE_TAG
+            if extra and (extra.get("twitter") or extra.get("telegram") or extra.get("website")):
+                metrics["has_social"] = True
             if not ok:
                 stats["failed"] += 1
                 decisionlog.record(SOURCE, ca, metrics.get("sym"), "fail", pre_why)
@@ -492,6 +630,9 @@ def run(state, scanner, token, chat_id, dry_run, deadline=None):
                 for row in (state.get("source_scorecard") or {}).get("mentions") or []:
                     if isinstance(row, dict) and row.get("ca") == ca and row.get("post_id") == post["id"]:
                         row["posted"] = True
+                book["retry"] = [row for row in (book.get("retry") or []) if row.get("ca") != ca]
+            else:
+                remember_retry(ca, post, mc_at_post)
     if newest > last_seen:
         book["last_post_id"] = newest
     book["last_fetch_ok"] = True

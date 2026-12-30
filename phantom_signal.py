@@ -608,6 +608,9 @@ def _metrics_from_pair(pair, row, info):
         "b1": b1, "s1": s1, "b5": b5, "s5": s5,
         "vol1h": vol1h,
         "v1": vol1h,
+        "v5": num((pair.get("volume") or {}).get("m5")),
+        "socials": social_flags(pair),
+        "has_social": bool(social_flags(pair).get("twitter") or social_flags(pair).get("telegram") or social_flags(pair).get("website")),
         "image": image if image.startswith("https://") else "",
         "url": pair.get("url") or "",
         "lane": "phantom",
@@ -753,7 +756,16 @@ def _holder(deadline, ages=None):
 
 def _send(state, token, chat_id, dry_run, metrics, picked):
     import scanner
+    import postgate
+    import decisionlog
     info = picked.get("info") or {}
+    ok, why, _pair = postgate.confirm(state, metrics, info, pair=picked.get("pair"))
+    if not ok:
+        print(f"PHANTOM SIGNAL skipped {metrics.get('sym')}: {why}", flush=True)
+        decisionlog.record("phantom", metrics.get("ca"), metrics.get("sym"), "skip", why)
+        if str(why).startswith("fading"):
+            postgate.mark_fading(state, metrics.get("ca"), why)
+        return False
     confidence = None
     if isinstance(info.get("top10"), (int, float)) and isinstance(info.get("insiders"), (int, float)):
         try:

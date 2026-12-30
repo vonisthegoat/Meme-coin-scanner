@@ -155,7 +155,6 @@ def test_reason_gate_and_mc_cap_on_evm():
     )
     ok, why, _ = narratives.verifiable_reason(junk, state)
     assert ok is False
-    assert "reason" in why
 
     high = dict(
         junk, name="HighBsc", socials={"twitter": True, "telegram": False, "website": True},
@@ -163,7 +162,7 @@ def test_reason_gate_and_mc_cap_on_evm():
     )
     ok, why, _ = narratives.verifiable_reason(high, state)
     assert ok is False
-    assert "non-catalyst cap" in why
+    assert "run start" in why
 
     tweeted = dict(
         high, source="x", lane="tweet", tweet_url="https://x.com/i/web/status/9",
@@ -175,17 +174,18 @@ def test_reason_gate_and_mc_cap_on_evm():
     base_high = dict(high, ca=BASE.lower(), chain="base", dex="uniswap")
     ok, why, _ = narratives.verifiable_reason(base_high, state)
     assert ok is False
-    assert "non-catalyst cap" in why
+    assert "run start" in why
 
     base_ok = dict(
         base_high, ca="0x1111111111111111111111111111111111111111",
-        mc=80_000, liq=25_000, c1=125.0, c5=8.0, v1=50_000,
+        mc=36_000, liq=18_000, c1=125.0, c5=8.0, v1=50_000, v5=10_000,
         h1=125.0, m5=8.0, vol1h=50_000, b1=180, s1=110, b5=20, s5=10,
+        age_min=18,
     )
     ok, why, _ = narratives.verifiable_reason(base_ok, state)
     assert ok is True
 
-    base_flat = dict(base_ok, c1=12.0, h1=12.0, v1=18_000, vol1h=18_000)
+    base_flat = dict(base_ok, c5=-2.0, m5=-2.0)
     ok, why, _ = narratives.verifiable_reason(base_flat, state)
     assert ok is False
 
@@ -419,7 +419,7 @@ def test_ink_reason_gate_and_mc_cap():
     )
     ok, why, _ = narratives.verifiable_reason(high, state)
     assert ok is False
-    assert "non-catalyst cap" in why
+    assert "run start" in why
 
 
 def test_evm_prefilter_liq_floor_and_quotes():

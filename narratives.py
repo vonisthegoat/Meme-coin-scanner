@@ -755,81 +755,35 @@ def _peak_mc_for(metrics, state, pair, ca, current_mc):
     return max(peaks) if peaks else None
 
 
-def untweeted_runner_profile(metrics, state=None, pair=None):
-    """Strict breakout gate for coins with no tweet, retweet, or major catalyst.
+def _early_lane(metrics):
+    lane = str((metrics or {}).get("lane") or (metrics or {}).get("source") or "")
+    return lane in ("early", "sol_early_trending")
 
-    Returns (ok, why). Missing momentum, volume, trade, liquidity, or MC fields
-    fail closed. Tweeted and catalyst coins must not be sent through this gate.
+
+def untweeted_runner_profile(metrics, state=None, pair=None):
+    """Early-lane SLR shape, or a run-start for every other untweeted coin.
+
+    SLR caps are not a global veto. Bigger coins that are starting a run use
+    the run-start check instead.
     """
+    import postgate
+    import runstart
     metrics = metrics if isinstance(metrics, dict) else {}
     pair = pair if isinstance(pair, dict) else {}
     state = state if isinstance(state, dict) else {}
     ca = _coin_ca(metrics, pair)
-    pc = pair.get("priceChange") if isinstance(pair.get("priceChange"), dict) else {}
-    vol = pair.get("volume") if isinstance(pair.get("volume"), dict) else {}
-    tx = pair.get("txns") if isinstance(pair.get("txns"), dict) else {}
-    tx_h1 = tx.get("h1") if isinstance(tx.get("h1"), dict) else {}
-    tx_m5 = tx.get("m5") if isinstance(tx.get("m5"), dict) else {}
-
-    c1 = _runner_field(metrics, pair, ("c1", "h1"), _num(pc.get("h1")))
-    c5 = _runner_field(metrics, pair, ("c5", "m5"), _num(pc.get("m5")))
-    v1 = _runner_field(metrics, pair, ("v1", "vol1h"), _num(vol.get("h1")))
-    mc = _runner_field(
-        metrics, pair, ("mc",),
-        _num(pair.get("marketCap") or pair.get("fdv")),
-    )
-    liq = _runner_field(metrics, pair, ("liq", "liquidity"), _coin_liq({}, pair))
-    b1 = _runner_field(metrics, pair, ("b1",), _num(tx_h1.get("buys")))
-    s1 = _runner_field(metrics, pair, ("s1",), _num(tx_h1.get("sells")))
-    b5 = _runner_field(metrics, pair, ("b5",), _num(tx_m5.get("buys")))
-    s5 = _runner_field(metrics, pair, ("s5",), _num(tx_m5.get("sells")))
-
-    missing = [
-        name for name, value in (
-            ("c1", c1), ("c5", c5), ("v1", v1), ("mc", mc), ("liq", liq),
-            ("b1", b1), ("s1", s1), ("b5", b5), ("s5", s5),
-        )
-        if value is None
-    ]
-    if missing:
-        return False, "untweeted runner missing " + ", ".join(missing)
-
+    mc = _reason_mc(metrics, pair)
     if isinstance(state, dict) and ca:
         note_peak_mc(state, ca, mc)
+        postgate.note_high(state, ca, mc)
     peak = _peak_mc_for(metrics, state, pair, ca, mc)
-    if peak is not None and peak >= DEAD_CAT_PEAK_MC and mc <= peak * DEAD_CAT_DRAWDOWN:
+    if peak is not None and mc is not None and peak >= DEAD_CAT_PEAK_MC and mc <= peak * DEAD_CAT_DRAWDOWN:
         return False, (
             f"dead-cat bounce: mc ${mc:,.0f} is down 50%+ from peak ${peak:,.0f}"
         )
-
-    if mc > NON_CATALYST_MAX_MC:
-        return False, f"mc ${mc:,.0f} above non-catalyst cap ${NON_CATALYST_MAX_MC:,.0f} (needs tweet/catalyst)"
-    if c1 < UNTWEETED_MIN_C1:
-        return False, f"untweeted 1h change {c1:+.0f}% < +{UNTWEETED_MIN_C1:.0f}%"
-    if c5 < UNTWEETED_MIN_C5:
-        return False, f"untweeted 5m change {c5:+.0f}% is red"
-    if b5 < s5:
-        return False, f"untweeted 5m buys {b5:.0f} < sells {s5:.0f}"
-    if v1 < UNTWEETED_MIN_V1:
-        return False, f"untweeted 1h volume ${v1:,.0f} < ${UNTWEETED_MIN_V1:,.0f}"
-    if v1 < UNTWEETED_MIN_V1_MC_RATIO * mc:
-        return False, (
-            f"untweeted 1h volume ${v1:,.0f} < {UNTWEETED_MIN_V1_MC_RATIO:.1f}x MC ${mc:,.0f}"
-        )
-    trades = b1 + s1
-    if trades < UNTWEETED_MIN_TRADES_H1:
-        return False, f"untweeted 1h trades {trades:.0f} < {UNTWEETED_MIN_TRADES_H1:.0f}"
-    if b1 < UNTWEETED_MIN_BUY_SELL * max(s1, 1):
-        return False, (
-            f"untweeted 1h buys/sells {b1 / max(s1, 1):.2f} < {UNTWEETED_MIN_BUY_SELL:.2f}"
-        )
-    if liq < UNTWEETED_MIN_LIQ:
-        return False, f"untweeted liquidity ${liq:,.0f} < ${UNTWEETED_MIN_LIQ:,.0f}"
-    if liq < UNTWEETED_MIN_LIQ_MC_RATIO * mc:
-        return False, (
-            f"untweeted liquidity ${liq:,.0f} < {UNTWEETED_MIN_LIQ_MC_RATIO:.0%} of MC ${mc:,.0f}"
-        )
-    return True, "untweeted early-runner breakout"
+    if _early_lane(metrics):
+        return postgate.slr_profile(metrics, pair)
+    return runstart.check(metrics, pair, state)
 
 
 def set_x_data_unavailable(flag):
@@ -843,23 +797,13 @@ def x_data_unavailable():
 
 
 def _require_untweeted_runner(metrics, state, pair, matched, pass_why):
-    """Apply the MC cap and runner profile to a non-tweeted path."""
-    if x_data_unavailable():
-        # X being down skips the tweet requirement only. Momentum and the runner
-        # profile still have to pass. Nothing is labeled best-of-hour.
-        ok, why = untweeted_runner_profile(metrics, state, pair)
-        if not ok:
-            import runner
-            rok, rwhy = runner.check(metrics, pair=pair)
-            if not rok:
-                return False, why, matched
-        return True, pass_why, matched
-    blocked = _non_catalyst_mc_block(metrics, pair, matched)
-    if blocked:
-        return blocked
+    """Early lanes keep the SLR shape. Other untweeted coins need a run start."""
     ok, why = untweeted_runner_profile(metrics, state, pair)
     if not ok:
         return False, why, matched
+    if isinstance(metrics, dict) and not _early_lane(metrics):
+        metrics["lane"] = metrics.get("lane") or "runner"
+        metrics["runner"] = True
     return True, pass_why, matched
 
 
@@ -896,6 +840,12 @@ def verifiable_reason(metrics, state=None, pair=None, info=None):
     if looks_impersonator(sym, name, (matched or {}).get("narrative"), pair or None):
         if not (matched and matched.get("verified")):
             return False, "impersonator", matched
+    if str(metrics.get("lane") or "") == "big_runner" or str(metrics.get("source") or "") == "big_runner":
+        return True, "Big Runner", matched
+    if x_data_unavailable():
+        # While X is unreadable, skip the tweet requirement. Early lanes keep
+        # the SLR shape. Every other coin needs a real run start.
+        return _require_untweeted_runner(metrics, state, pair, matched, "run start")
     if metrics.get("narrative_verified"):
         return True, metrics.get("why_created") or "verified narrative", matched
     if tweet_reason_ok(metrics):
@@ -905,31 +855,19 @@ def verifiable_reason(metrics, state=None, pair=None, info=None):
     ):
         return True, "Elon/Trump catalyst", matched
     if str(metrics.get("source") or "") == "sol_early_trending" or str(metrics.get("lane") or "") == "sol_early_trending":
+        ok, why = untweeted_runner_profile(dict(metrics, lane="sol_early_trending"), state, pair)
+        if not ok:
+            return False, why, matched
         return True, "SOL Early Trending", matched
     if str(metrics.get("source") or "") == "terminal_wallets" or str(metrics.get("lane") or "") == "terminal_wallets":
-        return True, "Terminal wallets", matched
+        return _require_untweeted_runner(metrics, state, pair, matched, "Terminal wallets")
     if x_data_unavailable():
-        # Tweet requirement is skipped. Momentum and the runner check are not.
-        import runner
-        ok, why = runner.check(metrics, pair=pair, info=info)
-        if ok:
-            if isinstance(metrics, dict):
-                metrics["lane"] = "runner"
-                metrics["runner"] = True
-            return True, "runner", matched
-        profile_ok, profile_why = untweeted_runner_profile(metrics, state, pair)
-        if profile_ok and organic_buying(metrics):
-            return True, "untweeted runner with momentum", matched
-        return False, why or profile_why, matched
+        return _require_untweeted_runner(metrics, state, pair, matched, "run start")
     if risky_pumpfun(metrics, pair):
-        import runner
-        ok, why = runner.check(metrics, pair=pair, info=info)
+        ok, why = untweeted_runner_profile(metrics, state, pair)
         if ok:
-            if isinstance(metrics, dict):
-                metrics["lane"] = "runner"
-                metrics["runner"] = True
-            return True, "runner", matched
-        return False, "no verifiable reason: risky pump.fun coin without a tweet/catalyst", matched
+            return True, "run start", matched
+        return False, why or "no verifiable reason: risky pump.fun coin without a tweet/catalyst", matched
     if takeover_reason(metrics):
         return _require_untweeted_runner(
             metrics, state, pair, matched, "community takeover",

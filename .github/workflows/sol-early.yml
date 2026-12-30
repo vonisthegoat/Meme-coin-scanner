@@ -49,7 +49,7 @@ jobs:
           export GIT_TERMINAL_PROMPT=0
           while [ "$(date +%s)" -lt "$deadline" ]; do
             git pull --rebase origin "${GITHUB_REF_NAME}" || git rebase --abort 2>/dev/null || true
-            timeout --kill-after=10s 90 python -u sol_early_fast.py || echo "heartbeat: sol-early pass failed"
+            timeout --kill-after=10s 130 python -u sol_early_fast.py || echo "heartbeat: sol-early pass failed"
             git add state.json sol_early_state.json logs/decisions.json logs/decisions.csv
             if ! git diff --cached --quiet; then
               git commit -m "sol early state" || echo "heartbeat: sol-early commit failed"

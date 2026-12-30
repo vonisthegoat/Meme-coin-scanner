@@ -16,6 +16,7 @@ DISTRUST_RUG_RATE_MAX = 0.40
 DISTRUST_CLAIM_ACCURACY_MIN = 0.50
 WIN_PEAK_MULT = 1.50          # +50% peak or better within 24h
 RUG_DRAWDOWN = 0.20           # current MC at or under 20% of the call/post MC
+DUMP_15M_PCT = 20.0           # posted coin dropped more than 20% from post MC within 15m
 TRACK_CAP = 80
 REFRESH_CAP = 30
 CLAIM_SLACK = 0.90            # claimed gain counts as real if peak reached 90% of it
@@ -24,12 +25,21 @@ SOURCES = (
     "sol_early_trending",
     "terminal_wallets",
     "runner",
+    "big_runner",
     "bundle_sold",
     "tweet",
     "early",
     "phantom",
     "fresh",
     "dex_fallback",
+    "pump_graduating",
+    "fresh_migration",
+    "gecko_trending",
+    "tg_sol_early",
+    "tg_spydefi",
+    "tg_mad_apes_gambles",
+    "tg_gubbinscalls",
+    "tg_VitaliksGambles",
 )
 
 
@@ -188,7 +198,7 @@ def score_source(state, source, now=None):
     wins = rugs = resolved = 0
     peak_mults = []
     claims = verified = 0
-    if source == "sol_early_trending":
+    if source == "sol_early_trending" or str(source).startswith("tg_"):
         for row in book["mentions"]:
             if not isinstance(row, dict) or row.get("source") != source:
                 continue
@@ -229,6 +239,8 @@ def score_source(state, source, now=None):
     rug_rate = (rugs / resolved) if resolved else None
     avg_peak = (sum(peak_mults) / len(peak_mults)) if peak_mults else None
     claim_accuracy = (verified / claims) if claims else None
+    dump_n, dump_hits = _dump_15m_counts(state, source)
+    dump_rate = (dump_hits / dump_n) if dump_n else None
     return {
         "source": source,
         "resolved": resolved,
@@ -239,7 +251,44 @@ def score_source(state, source, now=None):
         "rug_rate": None if rug_rate is None else round(rug_rate, 4),
         "claims": claims,
         "claim_accuracy": None if claim_accuracy is None else round(claim_accuracy, 4),
+        "dump_15m_n": dump_n,
+        "dump_15m_rate": None if dump_rate is None else round(dump_rate, 4),
     }
+
+
+def _dump_15m_counts(state, source=None):
+    """Posted coins with a 15m sample. source=None is overall."""
+    rows = []
+    book = (state or {}).get("alert_stats") if isinstance(state, dict) else None
+    if isinstance(book, dict):
+        rows.extend(list((book.get("open") or {}).values()))
+        rows.extend(book.get("closed") or [])
+    alerted = (state or {}).get("alerted") if isinstance(state, dict) else None
+    if isinstance(alerted, dict):
+        rows.extend(alerted.values())
+    seen = set()
+    n = hits = 0
+    for rec in rows:
+        if not isinstance(rec, dict):
+            continue
+        ca = rec.get("ca")
+        if ca in seen:
+            continue
+        lane = str(rec.get("source") or rec.get("lane") or "")
+        if source and lane != source and not (source == "tweet" and lane in ("tweet", "x")):
+            continue
+        if rec.get("dump_15m") is None and rec.get("mc_15m") is None:
+            continue
+        seen.add(ca)
+        n += 1
+        if rec.get("dump_15m") is True:
+            hits += 1
+        else:
+            entry = _num(rec.get("entry_mc") or rec.get("mc"))
+            sample = _num(rec.get("mc_15m") or rec.get("min_mc_15m"))
+            if entry and sample is not None and sample <= entry * (1.0 - DUMP_15M_PCT / 100.0):
+                hits += 1
+    return n, hits
 
 
 def distrust_reason(score):
@@ -283,7 +332,12 @@ def refresh(state, price_fn=None, now=None, printer=None):
                 printer(f"source {source} re-enabled: scorecard recovered")
         scores[source]["distrusted"] = bool(reason)
         scores[source]["distrust_why"] = reason
+    overall_n, overall_hits = _dump_15m_counts(state, None)
     book["sources"] = scores
+    book["overall"] = {
+        "dump_15m_n": overall_n,
+        "dump_15m_rate": None if not overall_n else round(overall_hits / overall_n, 4),
+    }
     book["updated"] = now
     return scores
 
@@ -311,7 +365,15 @@ def scoreboard_lines(state):
             bit += f", rug {rug:.0%}"
         if isinstance(claim, (int, float)):
             bit += f", claims {claim:.0%}"
+        dump = row.get("dump_15m_rate")
+        if isinstance(dump, (int, float)):
+            bit += f", 15m dump {dump:.0%}"
         if row.get("distrusted"):
             bit += " (distrusted)"
         lines.append(bit)
+    overall = (book or {}).get("overall") if isinstance(book, dict) else None
+    if isinstance(overall, dict) and overall.get("dump_15m_n"):
+        rate = overall.get("dump_15m_rate")
+        if isinstance(rate, (int, float)):
+            lines.append(f"overall: 15m dump {rate:.0%} of {overall.get('dump_15m_n')} sampled")
     return lines if len(lines) > 2 else []

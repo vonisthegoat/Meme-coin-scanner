@@ -1696,10 +1696,11 @@ def prefilter(ca, p, limits=None):
         runner_soft = False
     if runner_soft:
         m["runner"] = True
-    # Runners may skip cosmetic MC and max-age windows. Liquidity, min age, and safety stay.
-    if not paid and not runner_soft and not (mc_min <= mc <= mc_max):
+    # A real runner may skip cosmetic MC and max-age windows. Safety stays.
+    relax_runner = bool(runner_soft)
+    if not paid and not relax_runner and not (mc_min <= mc <= mc_max):
         return False, f"MC ${mc:,.0f} out of range", m
-    if not paid and runner_soft and mc < mc_min:
+    if not paid and relax_runner and mc < mc_min:
         return False, f"MC ${mc:,.0f} out of range", m
     if paid:
         if liq < PAID_LIQ_MIN:
@@ -1713,7 +1714,7 @@ def prefilter(ca, p, limits=None):
             return False, f"liq only {liq / mc:.0%} of MC" if mc else "liq only 0% of MC", m
         if age_min is None or age_min < age_min_gate:
             return False, f"too new ({age_min and round(age_min)} min)", m
-        if age_max and age_min > age_max and not runner_soft:
+        if age_max and age_min > age_max and not relax_runner:
             return False, f"too old ({round(age_min)} min)", m
         if vol_min and m["vol1h"] < vol_min:
             return False, f"1h volume ${m['vol1h']:,.0f} < ${vol_min:,.0f}", m
@@ -1972,6 +1973,19 @@ def dlmm_side_pool(markets):
     return False
 
 
+def insider_network_pcts_all(nets, supply):
+    """Insider percents for every network. Used only by the Big Runner lane."""
+    if nets is None:
+        return [], False
+    rows = [n for n in nets if isinstance(n, dict)]
+    if rows and not supply:
+        return [], False
+    pcts = []
+    for net in rows:
+        pcts.append((num(net.get("currentHolding")) / supply * 100) if supply else 0.0)
+    return pcts, True
+
+
 def insider_network_pcts(nets, supply):
     """Percents for insider networks of at most 100 wallets. Larger networks are ignored.
 
@@ -2049,7 +2063,12 @@ def rug_analyze(ca, limits=None, age_min=None):
         creator_pct = max(creator_pct, num(r["creatorBalance"]) / supply * 100)
     insider_known = "insiderNetworks" in r
     if insider_known:
-        net_pcts, pct_known = insider_network_pcts(r.get("insiderNetworks") or [], supply)
+        nets = r.get("insiderNetworks") or []
+        if limits and limits.get("insider_include_large"):
+            # Big Runner judges insider wallets as a % of supply, including large graphs.
+            net_pcts, pct_known = insider_network_pcts_all(nets, supply)
+        else:
+            net_pcts, pct_known = insider_network_pcts(nets, supply)
         if not pct_known:
             insider_known = False
             net_pcts = []
@@ -2835,6 +2854,18 @@ def deliver_alert(state, token, chat_id, m, info):
         pass
     if not gate_alert(state, m, info):
         return False
+    try:
+        import postgate
+        ok, why, _pair = postgate.confirm(state, m, info)
+        if not ok:
+            log(f"skip {m.get('sym')}: {why}")
+            decisionlog.record(m.get("lane") or m.get("source") or "main", m.get("ca"), m.get("sym"), "skip", why)
+            if str(why).startswith("fading"):
+                postgate.mark_fading(state, m.get("ca"), why)
+            return False
+    except Exception as exc:
+        log("momentum gate error:", type(exc).__name__)
+        return False
     text, preview = _card(m, info, lane_tag=m.get("lane_tag") or "", entry_reason=m.get("entry_reason") or "")
     keyboard = links.vip_keyboard(m["ca"], m.get("url"), m.get("tweet_url"), chain=m.get("chain"))
     photo = m.get("image") if isinstance(m.get("image"), str) and str(m.get("image")).startswith("https://") else ""
@@ -3229,6 +3260,14 @@ def main():
     except Exception as exc:
         log("early error:", redact(f"{type(exc).__name__}: {exc}", token))
     try:
+        import big_runner
+        big_runner.run(
+            state, sys.modules[__name__], token, chat_id, DRY_RUN,
+            deadline=lane_deadline + 95,
+        )
+    except Exception as exc:
+        log("Big Runner error:", redact(f"{type(exc).__name__}: {exc}", token))
+    try:
         import sol_early_trending
         import source_scorecard
         sol_early_trending.run(
@@ -3251,6 +3290,27 @@ def main():
     except Exception as exc:
         log("Terminal wallets error:", redact(f"{type(exc).__name__}: {exc}", token))
     try:
+        import extra_sources
+        extra_sources.run(
+            state, sys.modules[__name__], token, chat_id, DRY_RUN,
+            deadline=lane_deadline + 110,
+        )
+    except Exception as exc:
+        log("extra sources error:", redact(f"{type(exc).__name__}: {exc}", token))
+    try:
+        import tg_channels
+        tg_channels.run(
+            state, sys.modules[__name__], token, chat_id, DRY_RUN,
+            deadline=lane_deadline + 125,
+        )
+    except Exception as exc:
+        log("telegram channels error:", redact(f"{type(exc).__name__}: {exc}", token))
+    try:
+        import sol_early_trending as _sol_early
+        statsbook.track_open_prices(
+            state,
+            lambda cas: _sol_early.price_lookup(sys.modules[__name__], cas),
+        )
         statsbook.refresh(state)
     except Exception as exc:
         log("stats error:", type(exc).__name__)

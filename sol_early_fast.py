@@ -28,6 +28,15 @@ def main():
     except Exception as exc:
         print("sol-early-fast: skipped", type(exc).__name__, flush=True)
         return 0
+    try:
+        import statsbook
+        statsbook.track_open_prices(
+            state,
+            lambda cas: sol_early_trending.price_lookup(scanner, cas),
+        )
+        statsbook.refresh(state)
+    except Exception as exc:
+        print("sol-early-fast: stats skipped", type(exc).__name__, flush=True)
     if not scanner.DRY_RUN or os.environ.get("STATE_PATH"):
         scanner.save_state(state)
     try:

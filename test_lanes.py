@@ -269,7 +269,8 @@ def test_decision_log_and_elon_tag():
 
 def test_lane_metrics_feed_untweeted_runner_gate():
     pair = _pair(
-        marketCap=74_000, liquidity={"usd": 25_000},
+        marketCap=36_000, liquidity={"usd": 18_000},
+        info={"socials": [{"type": "twitter", "url": "https://x.com/radar"}], "websites": []},
         priceChange={"m5": 8, "m15": 12, "h1": 125, "h6": 140},
         volume={"m5": 8_000, "h1": 47_000, "h6": 90_000},
         txns={"m5": {"buys": 20, "sells": 10}, "h1": {"buys": 180, "sells": 110},
@@ -280,10 +281,10 @@ def test_lane_metrics_feed_untweeted_runner_gate():
     assert early["b1"] == 180 and early["s1"] == 110 and early["b5"] == 20 and early["s5"] == 10
     phantom = phantom_signal._metrics_from_pair(pair, {"ca": CA, "sym": "RAD"}, {})
     assert phantom["c1"] == 125 and phantom["c5"] == 8 and phantom["v1"] == 47_000
-    assert phantom["mc"] == 74_000 and phantom["liq"] == 25_000
+    assert phantom["mc"] == 36_000 and phantom["liq"] == 18_000
     ok, why = narratives.untweeted_runner_profile(phantom, {})
     assert ok, why
-    weak = dict(phantom, c1=12, h1=12, v1=18_000, vol1h=18_000, lane="phantom", source="phantom")
+    weak = dict(phantom, c5=-3, m5=-3, lane="phantom", source="phantom")
     ok, why, _ = narratives.verifiable_reason(weak, {})
     assert ok is False
 

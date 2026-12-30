@@ -32,6 +32,10 @@ def test_parse_and_extract():
     claim = src.extract_mentions(posts[1])
     assert claim and claim[0]["claimed_mult"] == 2.0
     assert src.extract_mentions(posts[2]) == []
+    assert src.classify_post(posts[0]) == "new_trending"
+    assert src.classify_post(posts[1]) == "brag"
+    recap = {"text": "🏆 Top Early Trending\n$FIDEL • 10X"}
+    assert src.classify_post(recap) == "recap"
 
 
 def test_resolve_rules():
@@ -102,6 +106,29 @@ def test_href_ca_and_recap_lines():
     assert got is None and "CA link" in why
 
 
+def test_source_fresh_gates():
+    now = 1_800_000_000
+    pair = {
+        "marketCap": 36_000,
+        "pairCreatedAt": (now - 18 * 60) * 1000,
+        "priceChange": {"m5": 4, "h1": 20},
+        "info": {"socials": [{"type": "twitter", "url": "https://x.com/selora"}], "websites": []},
+    }
+    ok, why = src.source_fresh(pair, 32_000, now - 120, now=now)
+    assert ok, why
+    old = dict(pair, marketCap=139_000)
+    ok, why = src.source_fresh(old, 139_000, now - 120, now=now)
+    assert not ok and "MC" in why
+    moved = dict(pair, marketCap=70_000)
+    # MC cap hits first at 70k. Use a 2x move still under the cap.
+    moved = dict(pair, marketCap=58_000)
+    ok, why = src.source_fresh(moved, 25_000, now - 120, now=now)
+    assert not ok and "moved" in why
+    bare = dict(pair, info={"socials": [], "websites": []})
+    ok, why = src.source_fresh(bare, 32_000, now - 120, now=now)
+    assert not ok and "social" in why
+
+
 def test_scorecard_and_distrust():
     state = {}
     source_scorecard.ensure(state)
@@ -146,5 +173,6 @@ if __name__ == "__main__":
     test_parse_and_extract()
     test_resolve_rules()
     test_href_ca_and_recap_lines()
+    test_source_fresh_gates()
     test_scorecard_and_distrust()
     print("sol early tests ok")

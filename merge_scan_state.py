@@ -31,6 +31,16 @@ def merge(base, incoming):
     out = dict(base or {})
     for key in ("alerted", "call_log", "checked"):
         out[key] = _merge_dict(base.get(key), incoming.get(key))
+    stats_a = base.get("alert_stats") if isinstance(base.get("alert_stats"), dict) else {}
+    stats_b = incoming.get("alert_stats") if isinstance(incoming.get("alert_stats"), dict) else {}
+    if stats_a or stats_b:
+        open_merged = _merge_dict(stats_a.get("open"), stats_b.get("open"))
+        closed = list(stats_a.get("closed") or [])
+        seen = {(row.get("ca"), row.get("ts")) for row in closed if isinstance(row, dict)}
+        for row in stats_b.get("closed") or []:
+            if isinstance(row, dict) and (row.get("ca"), row.get("ts")) not in seen:
+                closed.append(row)
+        out["alert_stats"] = {"open": open_merged, "closed": closed[-200:]}
     for key, val in (incoming or {}).items():
         if key in ("alerted", "call_log", "checked"):
             continue

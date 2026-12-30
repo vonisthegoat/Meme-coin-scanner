@@ -186,6 +186,8 @@ def _metrics(pair, now_ms):
         "s1": phantom_signal._window(pair, "h1")[1],
         "vol1h": vol1h,
         "v1": vol1h,
+        "v5": phantom_signal.num((pair.get("volume") or {}).get("m5")),
+        "m15": phantom_signal._change(pair, "m15"),
         "image": str(((pair.get("info") or {}).get("imageUrl")) or pair.get("image_uri") or ""),
         "url": pair.get("url") or "",
         "lane": "early",
@@ -517,6 +519,15 @@ def _dev_sells(pair, info):
 
 def _send(state, token, chat_id, dry_run, metrics, info, cfg):
     import scanner
+    import postgate
+    import decisionlog
+    ok, why, _pair = postgate.confirm(state, metrics, info)
+    if not ok:
+        print(f"early lane: {metrics.get('sym')} skipped ({why})", flush=True)
+        decisionlog.record("early", metrics.get("ca"), metrics.get("sym"), "skip", why)
+        if str(why).startswith("fading"):
+            postgate.mark_fading(state, metrics.get("ca"), why)
+        return False
     confidence = None
     if isinstance(info.get("top10"), (int, float)) and isinstance(info.get("insiders"), (int, float)):
         try:
