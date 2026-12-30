@@ -59,15 +59,47 @@ def test_resolve_rules():
     got, why = src.resolve_mention({"cas": [], "partials": [ca[:10]], "ticker": "WUF"}, 1_767_000_100, lookup, search)
     assert got is pair
 
-    got, why = src.resolve_mention({"cas": [], "partials": [], "ticker": "WUF", "name": ""}, 1_767_000_100, lookup, search)
+    got, why = src.resolve_mention({"cas": [], "partials": [], "ticker": "WUF", "name": ""}, 1_767_000_100, lookup, lambda _q: [pair])
     assert got is pair and "exact" in why
+
+    got, why = src.resolve_mention({"cas": [], "partials": [], "ticker": "WUF", "name": ""}, 1_767_000_100, lookup, search)
+    assert got is None and "competing" in why
 
     close = dict(copy, volume={"h24": 80_000})
     got, why = src.resolve_mention(
         {"cas": [], "partials": [], "ticker": "WUF", "name": ""},
         1_767_000_100, lookup, lambda _q: [pair, close],
     )
-    assert got is None and "several" in why
+    assert got is None and "competing" in why
+
+
+def test_href_ca_and_recap_lines():
+    pope = "6n4ev4EuFt4E782kJm4kg4D1ENVJmPCzwSA9WiqaGrHh"
+    other = "8LfGm2V7n27JRxdNuJsWoWJxHCwtDGZUxU3SU1wpump"
+    html = f"""
+<div class="tgme_widget_message" data-post="solearlytrending/20">
+<time datetime="2026-12-30T02:00:00+00:00"></time>
+<div class="tgme_widget_message_text js-message_text">
+🏆 Top Early Trending<br>
+🥇 Live Until 2027 | $2027 <a href="https://telegram.me/soul_scanner_bot?start=ets_{other}">chart</a><br>
+🥈 Pope Leo XIV Dog | $MAX <a href="https://telegram.me/Soul_Sniper_Bot?start=15_etc_{pope}">chart</a><br>
+</div></div>
+"""
+    post = src.parse_preview(html)[0]
+    mentions = src.extract_mentions(post)
+    by_ticker = {row["ticker"]: row["cas"] for row in mentions}
+    assert by_ticker["MAX"] == [pope]
+    assert by_ticker["2027"] == [other]
+    assert src._cas_from_href(f"https://soulterminal.ai/token/{pope}") == [pope]
+    assert src._cas_from_href(f"https://gmgn.ai/sol/token/{pope}") == [pope]
+    assert src._cas_from_href(f"https://birdeye.so/token/{pope}?chain=solana") == [pope]
+    assert src._cas_from_href(f"https://photon-sol.tinyastro.io/en/lp/{pope}") == [pope]
+    assert src._cas_from_href(f"https://axiom.trade/meme/{pope}") == [pope]
+    got, why = src.resolve_mention(
+        {"cas": [], "ticker": "MAX", "post_has_ca": True},
+        1_767_000_100, lambda _ca: None, lambda _q: [],
+    )
+    assert got is None and "CA link" in why
 
 
 def test_scorecard_and_distrust():
@@ -113,5 +145,6 @@ def test_scorecard_and_distrust():
 if __name__ == "__main__":
     test_parse_and_extract()
     test_resolve_rules()
+    test_href_ca_and_recap_lines()
     test_scorecard_and_distrust()
     print("sol early tests ok")
