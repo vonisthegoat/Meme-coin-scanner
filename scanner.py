@@ -1526,6 +1526,12 @@ def pull_candidates(state):
                 hard = checked.get("kind") == "hard" and recently_checked(state, ca)
                 # Do not reuse `seen` here. It is the dedupe set; a bool breaks the next mint.
                 already = ca in state["alerted"] or recently_checked(state, ca)
+                try:
+                    import brag_block
+                    if brag_block.blocked(state, ca):
+                        already = True
+                except Exception:
+                    pass
                 if ca in PAID_X and checked.get("kind") in ("prefail", "soft") and ca not in state["alerted"]:
                     # Paid-Twitter coins are judged fresh each run; hard safety blocks still hold.
                     already = False
@@ -2855,6 +2861,14 @@ def deliver_alert(state, token, chat_id, m, info):
             return False
     except Exception:
         pass
+    try:
+        import brag_block
+        if brag_block.blocked(state, m.get("ca")):
+            log(f"skip {m.get('sym')}: already bragged by a watched group")
+            decisionlog.record(m.get("lane") or m.get("source") or "main", m.get("ca"), m.get("sym"), "skip", "bragged_cas")
+            return False
+    except Exception:
+        pass
     if not gate_alert(state, m, info):
         return False
     try:
@@ -3032,6 +3046,12 @@ def main():
     log(f"heartbeat: phase=start | DRY_RUN={DRY_RUN} | chat={'set' if chat_id else 'unset'}")
     state = load_state()
     _LIVE_STATE = state
+    log("heartbeat: phase=brag-block")
+    try:
+        import brag_block
+        brag_block.harvest_watched(state, sys.modules[__name__], log=log)
+    except Exception as exc:
+        log("brag harvest error:", type(exc).__name__)
     log("heartbeat: phase=trial")
     try:
         trial.run(state, token, DRY_RUN, chat_id)

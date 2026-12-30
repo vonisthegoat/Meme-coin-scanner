@@ -45,6 +45,14 @@ def merge(base, incoming):
         if key in ("alerted", "call_log", "checked"):
             continue
         out[key] = val
+    try:
+        import brag_block
+        out["bragged_cas"] = brag_block.merge_books(base.get("bragged_cas"), incoming.get("bragged_cas"))
+    except Exception:
+        merged_brag = dict(base.get("bragged_cas") or {})
+        merged_brag.update(incoming.get("bragged_cas") or {})
+        if merged_brag:
+            out["bragged_cas"] = merged_brag
     sol_a = (base.get("sol_early_trending") or {}) if isinstance(base.get("sol_early_trending"), dict) else {}
     sol_b = (incoming.get("sol_early_trending") or {}) if isinstance(incoming.get("sol_early_trending"), dict) else {}
     if sol_a or sol_b:

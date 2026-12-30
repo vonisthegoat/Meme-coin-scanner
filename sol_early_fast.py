@@ -24,6 +24,11 @@ def main():
         return 0
     state = scanner.load_state()
     try:
+        import brag_block
+        brag_block.harvest_watched(state, scanner, log=print)
+    except Exception as exc:
+        print("sol-early-fast: brag harvest skipped", type(exc).__name__, flush=True)
+    try:
         sol_early_trending.run(state, scanner, token, chat_id, scanner.DRY_RUN)
     except Exception as exc:
         print("sol-early-fast: skipped", type(exc).__name__, flush=True)

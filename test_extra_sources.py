@@ -9,6 +9,8 @@ def test_channel_config():
     ids = [row["id"] for row in rows]
     assert ids == ["sol_early", "spydefi", "mad_apes_gambles", "SmugCalls", "malpa_call"]
     assert tg_channels.classify_post({"text": "Called at $40k now at $200k"}) == "brag"
+    assert tg_channels.classify_post({"text": "up 80%"}) == "brag"
+    assert tg_channels.classify_post({"text": "+50%"}) == "brag"
     assert tg_channels.classify_post({"text": "Top 10 recap"}) == "recap"
     assert tg_channels.classify_post({"text": "CA: 6n4ev4EuFt4E782kJm4kg4D1ENVJmPCzwSA9WiqaGrHh $MAX"}) == "fresh"
 

@@ -287,6 +287,10 @@ def run(state, scanner, token, chat_id, dry_run, deadline=None):
         if ca in (state.get("alerted") or {}) and cooldown_blocks(state, ca, metrics.get("mc"))[0]:
             decisionlog.record(LANE, ca, metrics.get("sym"), "skip", "already called")
             continue
+        import brag_block
+        if brag_block.blocked(state, ca):
+            decisionlog.record(LANE, ca, metrics.get("sym"), "skip", "bragged_cas")
+            continue
         if safety_used >= SAFETY_CAP:
             decisionlog.record(LANE, ca, metrics.get("sym"), "skip", "safety cap this run")
             continue

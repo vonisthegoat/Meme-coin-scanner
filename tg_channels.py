@@ -38,7 +38,8 @@ def classify_post(post):
     text = ((post or {}).get("text") or "").lower()
     if any(mark in text for mark in ("recap", "leaderboard", "top early", "top 10", "top gainers")):
         return "recap"
-    if any(mark in text for mark in ("is up", "called at", "now at", "achievement unlocked", "x plus", "from entry")):
+    import brag_block
+    if brag_block.is_gain_text(post.get("text") if isinstance(post, dict) else text):
         return "brag"
     if "new trending" in text or "ca:" in text or "$" in text:
         return "fresh"
@@ -107,6 +108,12 @@ def _run_one(state, scanner, token, chat_id, dry_run, deadline, channel, source,
     for post in posts:
         newest = max(newest, post["id"])
         kind = classify_post(post)
+        try:
+            import brag_block
+            if kind in ("brag", "recap") or brag_block.is_gain_text(post.get("text") or ""):
+                brag_block.harvest_post(state, post, source)
+        except Exception:
+            pass
         mentions = early.extract_mentions(post)
         if not mentions:
             stats["skipped"] += 1
@@ -142,6 +149,11 @@ def _run_one(state, scanner, token, chat_id, dry_run, deadline, channel, source,
                 continue
             if ca in (state.get("alerted") or {}) or distrusted:
                 stats["skipped"] += 1
+                continue
+            import brag_block
+            if brag_block.blocked(state, ca):
+                stats["skipped"] += 1
+                decisionlog.record(source, ca, ticker, "skip", "bragged_cas")
                 continue
             ok, pre_why, metrics = scanner.prefilter(ca, pair)
             metrics["source"] = source

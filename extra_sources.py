@@ -80,6 +80,11 @@ def _consider(state, scanner, token, chat_id, source, ca, pair, stats, safety_us
         stats["skipped"] += 1
         decisionlog.record(source, ca, "", "skip", "already called")
         return safety_used
+    import brag_block
+    if brag_block.blocked(state, ca):
+        stats["skipped"] += 1
+        decisionlog.record(source, ca, "", "skip", "bragged_cas")
+        return safety_used
     if source_scorecard.is_distrusted(state, source):
         stats["skipped"] += 1
         return safety_used

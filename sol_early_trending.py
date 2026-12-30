@@ -149,7 +149,8 @@ def classify_post(post):
         return "new_trending"
     if "Top Early Trending" in text:
         return "recap"
-    if "is up" in text:
+    import brag_block
+    if brag_block.is_gain_text(text):
         return "brag"
     return "other"
 
@@ -458,6 +459,13 @@ def run(state, scanner, token, chat_id, dry_run, deadline=None):
         return {"parsed": 0, "matched": 0, "skipped": 0, "passed": 0, "failed": 0, "posted": 0}
 
     posts = parse_preview(page)
+    try:
+        import brag_block
+        for post in posts:
+            if classify_post(post) in ("brag", "recap") or brag_block.is_gain_text(post.get("text") or ""):
+                brag_block.harvest_post(state, post, SOURCE)
+    except Exception:
+        pass
     fresh = [post for post in posts if post["id"] > last_seen]
     stats = {"parsed": len(fresh), "matched": 0, "skipped": 0, "passed": 0, "failed": 0, "posted": 0}
     searches = 0
@@ -509,6 +517,12 @@ def run(state, scanner, token, chat_id, dry_run, deadline=None):
     for post in fresh:
         newest = max(newest, post["id"])
         kind = classify_post(post)
+        try:
+            import brag_block
+            if kind in ("brag", "recap") or brag_block.is_gain_text(post.get("text") or ""):
+                brag_block.harvest_post(state, post, SOURCE)
+        except Exception:
+            pass
         mentions = extract_mentions(post)
         if not mentions:
             decisionlog.record(SOURCE, "", "", "skip", f"post {post['id']} has no coin mention")
@@ -591,6 +605,11 @@ def run(state, scanner, token, chat_id, dry_run, deadline=None):
                 continue
             if ca in (state.get("alerted") or {}):
                 decisionlog.record(SOURCE, ca, ticker, "skip", "already called")
+                stats["skipped"] += 1
+                continue
+            import brag_block
+            if brag_block.blocked(state, ca):
+                decisionlog.record(SOURCE, ca, ticker, "skip", "bragged_cas")
                 stats["skipped"] += 1
                 continue
             if distrusted:
