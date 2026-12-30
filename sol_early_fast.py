@@ -32,7 +32,10 @@ def main():
         import statsbook
         statsbook.track_open_prices(
             state,
-            lambda cas: sol_early_trending.price_lookup(scanner, cas),
+            lambda cas: sol_early_trending.price_lookup(
+                scanner, cas,
+                {ca: (rec or {}).get("chain") for ca, rec in (state.get("alerted") or {}).items()},
+            ),
         )
         statsbook.refresh(state)
     except Exception as exc:

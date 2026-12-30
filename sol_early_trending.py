@@ -645,13 +645,19 @@ def run(state, scanner, token, chat_id, dry_run, deadline=None):
     return stats
 
 
-def price_lookup(scanner, cas):
+def price_lookup(scanner, cas, chains=None):
     """Batch DexScreener token lookup. Returns {ca: {mc, liq}}."""
     out = {}
     cas = [ca for ca in cas or [] if ca]
-    for i in range(0, len(cas), 30):
-        chunk = cas[i:i + 30]
-        data, _err = scanner.get_json("https://api.dexscreener.com/tokens/v1/solana/" + ",".join(chunk))
+    chains = chains or {}
+    grouped = {}
+    for ca in cas:
+        chain = chains.get(ca) or ("bsc" if str(ca).startswith("0x") else "solana")
+        grouped.setdefault(chain, []).append(ca)
+    for chain, group in grouped.items():
+      for i in range(0, len(group), 30):
+        chunk = group[i:i + 30]
+        data, _err = scanner.get_json("https://api.dexscreener.com/tokens/v1/" + chain + "/" + ",".join(chunk))
         if not isinstance(data, list):
             continue
         for pair in data:

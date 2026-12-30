@@ -3276,7 +3276,10 @@ def main():
         )
         source_scorecard.refresh(
             state,
-            price_fn=lambda cas: sol_early_trending.price_lookup(sys.modules[__name__], cas),
+            price_fn=lambda cas: sol_early_trending.price_lookup(
+                sys.modules[__name__], cas,
+                {ca: (rec or {}).get("chain") for ca, rec in (state.get("alerted") or {}).items()},
+            ),
             printer=log,
         )
     except Exception as exc:
@@ -3309,7 +3312,10 @@ def main():
         import sol_early_trending as _sol_early
         statsbook.track_open_prices(
             state,
-            lambda cas: _sol_early.price_lookup(sys.modules[__name__], cas),
+            lambda cas: _sol_early.price_lookup(
+                sys.modules[__name__], cas,
+                {ca: (rec or {}).get("chain") for ca, rec in (state.get("alerted") or {}).items()},
+            ),
         )
         statsbook.refresh(state)
     except Exception as exc:
