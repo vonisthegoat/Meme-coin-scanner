@@ -195,8 +195,6 @@ def run(state, scanner, token, chat_id, dry_run, deadline=None):
     for handle in batch:
         if deadline is not None and time.time() >= deadline:
             break
-        if getattr(scanner, "over_budget", lambda: False)():
-            break
         stats["accounts"] += 1
         source = source_name(handle)
         if source not in source_scorecard.SOURCES:

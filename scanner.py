@@ -3356,7 +3356,7 @@ def main():
         import x_watch
         x_watch.run(
             state, sys.modules[__name__], token, chat_id, DRY_RUN,
-            deadline=lane_deadline + 160,
+            deadline=time.time() + 45,
         )
         import source_scorecard
         import sol_early_trending as _sol_early_refresh
