@@ -238,6 +238,7 @@ def test_fallback_on_network_error():
 
 def test_x_hook_uses_paid_tweets_then_falls_back_to_official_x():
     _reset()
+    scanner.X_SEARCH_ENABLED = True
     _enable_paid_key()
     os.environ["TWITTERAPI_ACCOUNT_EVERY"] = "48"
 
@@ -291,6 +292,7 @@ def test_x_hook_uses_paid_tweets_then_falls_back_to_official_x():
     finally:
         tapi.SESSION.get = orig_get
         tapi.time.sleep = orig_sleep
+        scanner.X_SEARCH_ENABLED = False
         _reset()
 
 

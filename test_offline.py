@@ -359,6 +359,8 @@ def test_x_lookback_pages():
 
     os.environ.pop("TWITTERAPI_IO_KEY", None)
     orig_get, orig_cred, orig_t0 = scanner.x_get, scanner.x_credentials, scanner.T0
+    orig_enabled = scanner.X_SEARCH_ENABLED
+    scanner.X_SEARCH_ENABLED = True
     scanner.x_get = fake_get
     scanner.x_credentials = lambda: ("test-token", "")
     scanner.T0 = time.time()
@@ -372,6 +374,7 @@ def test_x_lookback_pages():
         scanner.x_get = orig_get
         scanner.x_credentials = orig_cred
         scanner.T0 = orig_t0
+        scanner.X_SEARCH_ENABLED = orig_enabled
     assert len(calls) == 4
     assert all(c[0].endswith("/2/tweets/search/recent") for c in calls)
     assert all(c[1]["max_results"] == 100 and "next_token" not in c[1] for c in calls)
@@ -497,7 +500,15 @@ def test_x_and_heartbeat_stay_quiet_without_config():
     os.environ.pop("X_API_KEY", None)
     os.environ.pop("X_API_SECRET", None)
     os.environ.pop("TWITTERAPI_IO_KEY", None)
-    assert scanner.x_hook({}) == []
+    scanner.X_SEARCH_ENABLED = False
+    called = []
+    orig_get = scanner.x_get
+    scanner.x_get = lambda *_a, **_k: called.append(1) or ({}, None)
+    try:
+        assert scanner.x_hook({}) == []
+        assert called == []
+    finally:
+        scanner.x_get = orig_get
     assert links.vip_chat_id() == "" or os.environ.get("TELEGRAM_CHAT_ID", "").strip() == links.vip_chat_id()
 
 

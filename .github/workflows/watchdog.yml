@@ -12,14 +12,58 @@ permissions:
   contents: read
   issues: write
 
-concurrency:
-  group: watchdog-loop-v2
-  cancel-in-progress: false
-
 jobs:
+  skip_if_loop_active:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    outputs:
+      active: ${{ steps.check.outputs.active }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          active=$(python3 - <<'PY'
+          import json, os, urllib.request
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+          me = os.environ.get("GITHUB_RUN_ID", "")
+          url = f"https://api.github.com/repos/{repo}/actions/workflows/watchdog.yml/runs?status=in_progress&per_page=10"
+          req = urllib.request.Request(url, headers={
+              "Authorization": f"Bearer {token}",
+              "Accept": "application/vnd.github+json",
+          })
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              data = json.loads(resp.read())
+          now = __import__("time").time()
+          others = []
+          for run in data.get("workflow_runs") or []:
+              if str(run.get("id")) == me:
+                  continue
+              started = run.get("run_started_at") or run.get("created_at") or ""
+              try:
+                  ts = __import__("datetime").datetime.fromisoformat(started.replace("Z", "+00:00")).timestamp()
+              except Exception:
+                  ts = now
+              # Ignore brief skip-check runs. A live watchdog loop stays up for hours.
+              if now - ts >= 180:
+                  others.append(str(run.get("id")))
+          print("true" if others else "false")
+          PY
+          )
+          echo "active=${active}" >> "$GITHUB_OUTPUT"
+          if [ "$active" = "true" ]; then
+            echo "heartbeat: watchdog loop already running, skip this cron"
+          fi
+
   watch:
+    needs: skip_if_loop_active
+    if: ${{ always() && (github.event_name != 'schedule' || needs.skip_if_loop_active.outputs.active != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    concurrency:
+      group: watchdog-loop-v2
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 

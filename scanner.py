@@ -203,6 +203,9 @@ SESSION = requests.Session()
 SESSION.headers.update(UA)
 STATS = {"http_calls": 0, "http_fail": 0}
 X_SEARCH_FAILED = False
+# Official X recent search and TwitterAPI.io stay off. There is no working free
+# X search on this repo. Tweet requirements stay skipped while this is false.
+X_SEARCH_ENABLED = False
 
 
 def log(*a):
@@ -972,6 +975,9 @@ def x_hook(_sources, state=None):
     """
     global X_SEARCH_FAILED
     X_SEARCH_FAILED = False
+    if not X_SEARCH_ENABLED:
+        log("X scan skipped: X_SEARCH_ENABLED is off")
+        return []
     paid = None
     try:
         paid = _twitterapi_ca_tweets(state)
@@ -1475,13 +1481,14 @@ def pull_candidates(state):
     sources["pumpdata"] = mints
     report["pumpdata"] = str(len(mints)) if not err else f"fail {err}"
 
-    # X is unchanged: with no key this returns nothing and the fresh feeds above still run.
+    # Official X search and TwitterAPI.io stay off unless X_SEARCH_ENABLED is true.
     try:
         sources["x_hook"] = x_hook(sources, state)
     except Exception as e:
         log("X scan error:", type(e).__name__)
         sources["x_hook"] = []
-        X_SEARCH_FAILED = True
+        if X_SEARCH_ENABLED:
+            X_SEARCH_FAILED = True
     report["x_hook"] = str(len(sources.get("x_hook") or []))
     for name in ("gecko_pumpswap", "gecko_new_pools", "gecko_trending_5m"):
         report[name] = str(len(sources.get(name) or []))
@@ -3075,8 +3082,8 @@ def main():
         extra = []
     log("heartbeat: phase=sources")
     cands, rep = pull_candidates(state)
-    narratives.set_x_data_unavailable(X_SEARCH_FAILED)
-    if X_SEARCH_FAILED:
+    narratives.set_x_data_unavailable(X_SEARCH_FAILED or not X_SEARCH_ENABLED)
+    if X_SEARCH_FAILED or not X_SEARCH_ENABLED:
         log("X data unavailable; tweet and catalyst requirements skipped this run")
     log("sources:", json.dumps(rep))
     summary["candidates"] = len(cands)

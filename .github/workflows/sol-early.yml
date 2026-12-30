@@ -10,14 +10,44 @@ permissions:
   contents: write
   actions: write
 
-concurrency:
-  group: sol-early-loop
-  cancel-in-progress: false
-
 jobs:
+  skip_if_loop_active:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    outputs:
+      active: ${{ steps.check.outputs.active }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        run: |
+          active=$(python3 - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          try:
+              state = json.load(open("sol_early_state.json"))
+              raw = state.get("last_poll") or ""
+              last = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+              if last.tzinfo is None:
+                  last = last.replace(tzinfo=timezone.utc)
+              age = (datetime.now(timezone.utc) - last).total_seconds()
+              print("true" if age < 5 * 60 else "false")
+          except Exception:
+              print("false")
+          PY
+          )
+          echo "active=${active}" >> "$GITHUB_OUTPUT"
+          if [ "$active" = "true" ]; then
+            echo "heartbeat: sol-early loop already running, skip this cron"
+          fi
+
   poll:
+    needs: skip_if_loop_active
+    if: ${{ always() && (github.event_name != 'schedule' || needs.skip_if_loop_active.outputs.active != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    concurrency:
+      group: sol-early-loop
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:
