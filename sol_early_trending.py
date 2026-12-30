@@ -5,7 +5,7 @@ import html as htmlmod
 import re
 import time
 from datetime import datetime, timezone
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 import json
 import os
@@ -30,7 +30,7 @@ _TIME = re.compile(r'<time[^>]*datetime="([^"]+)"')
 _TEXT = re.compile(r'<div class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>', re.S)
 _HREF = re.compile(r'href="([^"]+)"')
 _TAG = re.compile(r"<[^>]+>")
-_CA = re.compile(r"\b([1-9A-HJ-NP-Za-km-z]{32,44})\b")
+_CA = re.compile(r"(?<![1-9A-HJ-NP-Za-km-z])([1-9A-HJ-NP-Za-km-z]{32,44})(?![1-9A-HJ-NP-Za-km-z])")
 _PARTIAL = re.compile(r"\b([1-9A-HJ-NP-Za-km-z]{6,31})\b")
 _TICKER = re.compile(r"\$([A-Za-z0-9]{1,20})")
 _CLAIM_X = re.compile(r"(?:up\s+)?(\d+(?:\.\d+)?)\s*[xX]\b")
@@ -75,25 +75,67 @@ def parse_preview(page):
             "id": post_id,
             "ts": _post_ts(times[i] if i < len(times) else ""),
             "text": _strip_html(raw),
+            "html": raw,
             "hrefs": hrefs,
         })
     posts.sort(key=lambda row: row["id"])
     return posts
 
 
-def _cas_from_href(href):
+def _cas_from_blob(blob):
+    """Any base58 mint of 32-44 chars. Prefixes like ets_ and 15_etc_ do not hide it."""
+    text = unquote(_clean(blob or ""))
+    text = text.replace("ets_", " ").replace("etb_", " ").replace("etc_", " ")
+    text = text.replace("ett_track_", " ").replace("track_", " ")
     found = []
-    parsed = urlparse(href)
-    host = (parsed.netloc or "").lower()
-    path = parsed.path or ""
-    query = parse_qs(parsed.query or "")
-    blobs = [path, parsed.query or ""]
-    if "start" in query:
-        blobs.extend(query.get("start") or [])
-    if any(key in host for key in ("dexscreener.com", "pump.fun", "soulterminal.ai", "solscan.io")):
-        for blob in blobs:
-            found.extend(_CA.findall(blob.replace("ets_", " ").replace("etb_", " ")))
+    for ca in _CA.findall(text):
+        if ca not in found:
+            found.append(ca)
     return found
+
+
+def _cas_from_href(href):
+    """Pull a mint out of scanner, chart, and bot links. Host does not matter."""
+    href = _clean(htmlmod.unescape(href or ""))
+    if not href:
+        return []
+    parsed = urlparse(href)
+    query = parse_qs(parsed.query or "")
+    blobs = [href, parsed.path or "", parsed.query or ""]
+    for values in query.values():
+        blobs.extend(values)
+    found = []
+    for blob in blobs:
+        for ca in _cas_from_blob(blob):
+            if ca not in found:
+                found.append(ca)
+    return found
+
+
+def _line_mentions(raw_html):
+    """Tie each recap line to the CA in that same line's links."""
+    rows = []
+    for chunk in re.split(r"<br\s*/?>", raw_html or "", flags=re.I):
+        hrefs = [_clean(htmlmod.unescape(href)) for href in _HREF.findall(chunk)]
+        text = _strip_html(chunk)
+        tickers = [item.upper() for item in _TICKER.findall(text)]
+        cas = []
+        for href in hrefs:
+            for ca in _cas_from_href(href):
+                if ca not in cas:
+                    cas.append(ca)
+        if not tickers and not cas:
+            continue
+        rows.append({
+            "name": "",
+            "ticker": tickers[0] if tickers else "",
+            "cas": cas[:1],
+            "partials": [],
+            "links": hrefs,
+            "claimed_mult": None,
+            "claimed_raw": "",
+        })
+    return rows
 
 
 def extract_mentions(post):
@@ -102,17 +144,16 @@ def extract_mentions(post):
     hrefs = list(post.get("hrefs") or [])
     if _SKIP_POST.search(text) and "New Trending" not in text and "is up" not in text:
         return []
-    cas = []
-    for href in hrefs:
-        cas.extend(_cas_from_href(href))
-    cas.extend(_CA.findall(text))
-    # Keep order, drop duplicates.
+    # CA links win. Visible-text mints are used only when the post has no CA link.
     full = []
-    seen = set()
-    for ca in cas:
-        if ca not in seen:
-            seen.add(ca)
-            full.append(ca)
+    for href in hrefs:
+        for ca in _cas_from_href(href):
+            if ca not in full:
+                full.append(ca)
+    if not full:
+        for ca in _cas_from_blob(text):
+            if ca not in full:
+                full.append(ca)
     tickers = [item.upper() for item in _TICKER.findall(text)]
     name = ""
     new_trend = re.search(r"🔥\s*(.+?)\s+New Trending", text)
@@ -135,18 +176,30 @@ def extract_mentions(post):
     mentions = []
     if full or name or tickers:
         if "Top Early Trending" in text:
-            # One mention per ticker on the recap list. CAs in the same order as links.
-            for i, ticker in enumerate(tickers):
+            lined = _line_mentions(post.get("html") or "")
+            if lined:
+                has_ca = any(_cas_from_href(href) for href in hrefs)
+                for row in lined:
+                    row["post_has_ca"] = has_ca
+                return lined
+            # No HTML left: still do not zip tickers onto a shared CA list.
+            for ticker in tickers:
                 mentions.append({
                     "name": "",
                     "ticker": ticker,
-                    "cas": [full[i]] if i < len(full) else [],
+                    "cas": [],
                     "partials": [],
                     "links": hrefs,
                     "claimed_mult": None,
                     "claimed_raw": "",
                 })
+            has_ca = any(_cas_from_href(href) for href in hrefs)
+            for row in mentions:
+                row["post_has_ca"] = has_ca
             return mentions
+        # A single-coin post uses the CA from its own links, not every address in the text.
+        if full:
+            full = full[:1]
         partials = []
         if not full:
             for frag in _PARTIAL.findall(text):
@@ -162,6 +215,7 @@ def extract_mentions(post):
             "links": hrefs,
             "claimed_mult": claimed,
             "claimed_raw": claimed_raw,
+            "post_has_ca": bool(full) or any(_cas_from_href(href) for href in hrefs),
         })
     return mentions
 
@@ -252,6 +306,8 @@ def resolve_mention(mention, post_ts, lookup_ca, search):
         if pair:
             return pair, "full contract or link"
         return None, "full contract not found on DexScreener"
+    if mention.get("post_has_ca"):
+        return None, "post has a CA link but this entry has none"
     partials = mention.get("partials") or []
     ticker = (mention.get("ticker") or "").strip()
     name = (mention.get("name") or "").strip()
@@ -291,14 +347,10 @@ def resolve_mention(mention, post_ts, lookup_ca, search):
         exact.append(pair)
     if not exact:
         return None, "no clear ticker or name match"
-    exact.sort(key=_pair_vol, reverse=True)
-    winner = exact[0]
-    if len(exact) > 1:
-        second = _pair_vol(exact[1])
-        if second > 0 and _pair_vol(winner) < second * VOLUME_LEAD:
-            return None, "several close matches"
-        # Same ticker, weaker copies are copycats. Keep the highest-volume original.
-    return winner, "exact ticker or name match"
+    mints = {str((p.get("baseToken") or {}).get("address") or "") for p in exact}
+    if len(mints) > 1:
+        return None, "competing coins share ticker or name"
+    return exact[0], "exact ticker or name match"
 
 
 def run(state, scanner, token, chat_id, dry_run, deadline=None):
