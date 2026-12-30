@@ -1,7 +1,7 @@
 {
  "label": "PAPER",
  "live_execution": false,
- "updated": "2026-12-30T03:22:46Z",
+ "updated": "2026-12-30T03:27:48Z",
  "note": "Returns are market-cap changes on posted calls, or the phantom paper account. No live orders.",
  "alert_performance": {
   "tweet": {
@@ -25,14 +25,14 @@
    "avg_loss_pct": null
   },
   "early": {
-   "closed_trades": 131,
+   "closed_trades": 128,
    "open": 4,
-   "wins": 3,
-   "losses": 128,
-   "win_rate": 0.022900763358778626,
-   "avg_return_pct": -73.97068702290076,
-   "avg_gain_pct": 286.2966666666667,
-   "avg_loss_pct": -82.41445312500001
+   "wins": 2,
+   "losses": 126,
+   "win_rate": 0.015625,
+   "avg_return_pct": -82.23062500000002,
+   "avg_gain_pct": 1.48,
+   "avg_loss_pct": -83.5593650793651
   },
   "fresh": {
    "closed_trades": 38,
@@ -40,19 +40,19 @@
    "wins": 0,
    "losses": 38,
    "win_rate": 0.0,
-   "avg_return_pct": -79.23842105263157,
+   "avg_return_pct": -84.69131578947368,
    "avg_gain_pct": null,
-   "avg_loss_pct": -79.23842105263157
+   "avg_loss_pct": -84.69131578947368
   },
   "dex_fallback": {
-   "closed_trades": 3,
+   "closed_trades": 0,
    "open": 0,
-   "wins": 1,
-   "losses": 2,
-   "win_rate": 0.3333333333333333,
-   "avg_return_pct": -10.546666666666667,
-   "avg_gain_pct": 25.14,
-   "avg_loss_pct": -28.39
+   "wins": 0,
+   "losses": 0,
+   "win_rate": null,
+   "avg_return_pct": null,
+   "avg_gain_pct": null,
+   "avg_loss_pct": null
   },
   "sol_early_trending": {
    "closed_trades": 0,
@@ -365,6 +365,36 @@
    "dump_15m_rate": null,
    "distrusted": false,
    "distrust_why": ""
+  },
+  "tg_SmugCalls": {
+   "source": "tg_SmugCalls",
+   "resolved": 0,
+   "wins": 0,
+   "rugs": 0,
+   "win_rate": null,
+   "avg_peak_mult": null,
+   "rug_rate": null,
+   "claims": 0,
+   "claim_accuracy": null,
+   "dump_15m_n": 0,
+   "dump_15m_rate": null,
+   "distrusted": false,
+   "distrust_why": ""
+  },
+  "tg_malpa_call": {
+   "source": "tg_malpa_call",
+   "resolved": 0,
+   "wins": 0,
+   "rugs": 0,
+   "win_rate": null,
+   "avg_peak_mult": null,
+   "rug_rate": null,
+   "claims": 0,
+   "claim_accuracy": null,
+   "dump_15m_n": 0,
+   "dump_15m_rate": null,
+   "distrusted": false,
+   "distrust_why": ""
   }
  },
  "paper_account": {
@@ -374,7 +404,7 @@
   "stop_loss_pct": 15,
   "round_hours": 24,
   "open_position": null,
-  "rejected": 2955,
+  "rejected": 2956,
   "max_drawdown_pct": 0.0,
   "wins": 0,
   "losses": 0,
