@@ -2198,7 +2198,8 @@ def rank_score(m, info, prev_holders=None, prev_ts=None):
     if prev_holders and prev_ts and h > prev_holders:
         growth = max(growth, (h - prev_holders) / max((time.time() - prev_ts) / 60, 1))
     growth_s = min(growth, 10) / 10
-    return 0.3 * age_s + 0.2 * mc_s + 0.25 * ratio_s + 0.25 * growth_s
+    paid_s = 0.08 if m.get("dex_paid") else 0.0
+    return 0.3 * age_s + 0.2 * mc_s + 0.25 * ratio_s + 0.25 * growth_s + paid_s
 
 
 def confidence(m, info):
@@ -2213,6 +2214,8 @@ def confidence(m, info):
     c -= 6 if m["age_min"] < 60 else 0
     c -= 5 if m["m5"] > 25 else 0
     c += 4 if m["age_min"] > 180 else 0
+    if m.get("dex_paid"):
+        c += 4
     prior = m.get("deployer_prior")
     if isinstance(prior, int) and not isinstance(prior, bool) and prior < DEPLOYER_BONUS_UNDER:
         c += 3
@@ -2855,6 +2858,11 @@ def deliver_alert(state, token, chat_id, m, info):
     if not gate_alert(state, m, info):
         return False
     try:
+        import dex_paid
+        dex_paid.mark(m, getter=get_json)
+    except Exception:
+        m["dex_paid"] = bool(m.get("dex_paid"))
+    try:
         import postgate
         ok, why, _pair = postgate.confirm(state, m, info)
         if not ok:
@@ -3139,6 +3147,10 @@ def main():
                 if isinstance(prior, int) and not isinstance(prior, bool):
                     m["deployer_prior"] = prior
                 m["source"] = "x" if m["ca"] in X_HITS else "fresh"
+                srcs = (FRESH_META.get(m["ca"]) or {}).get("sources") or []
+                if m["source"] == "fresh" and "gecko_trending_5m" in srcs:
+                    m["source"] = "gecko_trending"
+                    m["lane"] = m.get("lane") or "gecko_trending"
                 kept.append(m)
             except Exception as exc:
                 log("heartbeat: coin error", m.get("sym"), type(exc).__name__)
@@ -3201,6 +3213,11 @@ def main():
             log("heartbeat: coin error", m.get("sym"), type(exc).__name__)
     summary["deep_pass"] = len(passed)
 
+    try:
+        import dex_paid
+        dex_paid.mark_passed(passed, getter=get_json)
+    except Exception as exc:
+        log("dex paid check skipped:", type(exc).__name__)
     passed.sort(key=lambda t: -rank_score(t[0], t[1], t[2].get("holders"), t[2].get("ts")))
     if passed:
         for m, info, _ in passed:

@@ -68,7 +68,8 @@ def limits(mc=None):
 
 def safety_limits(mc=None):
     row = limits(mc)
-    row["insider_include_large"] = False
+    # Judge every insider graph as a % of supply, including large graphs.
+    row["insider_include_large"] = True
     return row
 
 

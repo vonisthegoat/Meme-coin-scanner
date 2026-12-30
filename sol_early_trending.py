@@ -269,7 +269,12 @@ def fetch_preview(getter):
 
 def _pair_mc(pair):
     try:
-        return float(pair.get("marketCap") or pair.get("fdv") or 0)
+        mc = pair.get("marketCap")
+        if mc in (None, "", 0, 0.0):
+            mc = pair.get("fdv")
+        if mc in (None, "", 0, 0.0):
+            return 0.0
+        return float(mc)
     except (TypeError, ValueError):
         return 0.0
 
@@ -670,5 +675,5 @@ def price_lookup(scanner, cas, chains=None):
                 liq = pair["liquidity"].get("usd")
             prev = out.get(ca)
             if prev is None or (liq or 0) > (prev.get("liq") or 0):
-                out[ca] = {"mc": mc, "liq": liq}
+                out[ca] = {"mc": mc if mc > 0 else None, "liq": liq}
     return out

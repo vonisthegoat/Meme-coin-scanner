@@ -137,11 +137,18 @@ def track_open_prices(state, price_fn, now=None):
         if not isinstance(rec, dict):
             continue
         info = prices.get(ca) if isinstance(prices, dict) else None
-        if not isinstance(info, dict):
-            continue
-        mc = info.get("mc")
+        mc = info.get("mc") if isinstance(info, dict) else None
         if isinstance(mc, bool) or not isinstance(mc, (int, float)) or mc <= 0:
-            continue
+            # DexScreener sometimes omits market cap. Keep the call tracked.
+            seed = rec.get("last_mc")
+            if not isinstance(seed, (int, float)) or isinstance(seed, bool) or seed <= 0:
+                seed = rec.get("entry_mc")
+            if not isinstance(seed, (int, float)) or isinstance(seed, bool) or seed <= 0:
+                saved = alerted.get(ca) if isinstance(alerted.get(ca), dict) else {}
+                seed = saved.get("last_mc") or saved.get("mc")
+            if not isinstance(seed, (int, float)) or isinstance(seed, bool) or seed <= 0:
+                continue
+            mc = float(seed)
         rec["last_mc"] = float(mc)
         peak = rec.get("peak_mc")
         if not isinstance(peak, (int, float)) or isinstance(peak, bool):

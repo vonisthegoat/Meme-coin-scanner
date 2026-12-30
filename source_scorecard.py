@@ -40,6 +40,8 @@ SOURCES = (
     "tg_mad_apes_gambles",
     "tg_gubbinscalls",
     "tg_VitaliksGambles",
+    "tg_SmugCalls",
+    "tg_malpa_call",
 )
 
 

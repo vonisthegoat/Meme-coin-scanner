@@ -9,6 +9,7 @@ def test_scaled_minimums():
     assert big_runner.scaled_holders_min(1_800_000) == 2_000
     assert big_runner.scaled_liq_min(150_000) == 15_000
     assert big_runner.scaled_liq_min(1_800_000) == 75_000
+    assert big_runner.safety_limits(1_800_000)["insider_include_large"] is True
 
 
 def test_run_start_and_late_entry():

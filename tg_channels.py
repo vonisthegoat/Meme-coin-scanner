@@ -148,6 +148,15 @@ def _run_one(state, scanner, token, chat_id, dry_run, deadline, channel, source,
             metrics["lane"] = source
             metrics["lane_tag"] = "Source: " + (channel.get("name") or cid)
             if not ok:
+                import runstart
+                rok, _rwhy = runstart.check(metrics, pair, state)
+                if rok:
+                    import big_runner
+                    ok, pre_why, metrics = scanner.prefilter(ca, pair, big_runner.limits(metrics.get("mc")))
+                    metrics["source"] = source
+                    metrics["lane"] = "big_runner" if (metrics.get("mc") or 0) > 60_000 else source
+                    metrics["lane_tag"] = "Source: " + (channel.get("name") or cid)
+            if not ok:
                 stats["failed"] += 1
                 decisionlog.record(source, ca, metrics.get("sym"), "fail", pre_why)
                 continue

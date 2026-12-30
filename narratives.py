@@ -842,6 +842,9 @@ def verifiable_reason(metrics, state=None, pair=None, info=None):
             return False, "impersonator", matched
     if str(metrics.get("lane") or "") == "big_runner" or str(metrics.get("source") or "") == "big_runner":
         return True, "Big Runner", matched
+    lane = str(metrics.get("lane") or metrics.get("source") or "")
+    if lane in ("pump_graduating", "fresh_migration", "gecko_trending") or lane.startswith("tg_"):
+        return _require_untweeted_runner(metrics, state, pair, matched, "Source: " + lane)
     if x_data_unavailable():
         # While X is unreadable, skip the tweet requirement. Early lanes keep
         # the SLR shape. Every other coin needs a real run start.

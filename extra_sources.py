@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import time
 
+import curve
 import decisionlog
-import holders
 import source_scorecard
 
 PUMP_FILL_MIN = 0.85
@@ -18,6 +18,9 @@ MIGRATION_MAX_AGE_MIN = 15.0
 MIGRATION_BUY_SELL = 1.5
 CANDIDATE_CAP = 12
 SAFETY_CAP = 4
+CURVE_READ_CAP = 12
+INITIAL_VIRTUAL_SOL = 30_000_000_000
+GRADUATION_SOL = 85_000_000_000
 GECKO_HEADERS = {"Accept": "application/json;version=20230302"}
 
 
@@ -28,6 +31,32 @@ def _num(value):
         return float(value)
     except (TypeError, ValueError):
         return None
+
+
+def _progress_from_virtual(virtual_sol):
+    virtual_sol = _num(virtual_sol)
+    if virtual_sol is None or virtual_sol <= 0:
+        return None
+    span = float(GRADUATION_SOL - INITIAL_VIRTUAL_SOL)
+    if span <= 0:
+        return None
+    return max(0.0, min(1.0, (virtual_sol - INITIAL_VIRTUAL_SOL) / span))
+
+
+def graduating_fill(coin=None, state=None):
+    """Bonding-curve fill from 0 to 1. None when reserves are unknown."""
+    if isinstance(state, dict):
+        if state.get("complete"):
+            return 1.0
+        real = _num(state.get("real_sol_reserves"))
+        if real is not None and real >= 0:
+            return max(0.0, min(1.0, real / float(GRADUATION_SOL)))
+        return _progress_from_virtual(state.get("virtual_sol_reserves"))
+    if isinstance(coin, dict):
+        if coin.get("complete"):
+            return 1.0
+        return _progress_from_virtual(coin.get("virtual_sol_reserves"))
+    return None
 
 
 def _best_pair(scanner, ca):
@@ -87,44 +116,93 @@ def _consider(state, scanner, token, chat_id, source, ca, pair, stats, safety_us
         return safety_used
     stats["passed"] += 1
     decisionlog.record(source, ca, metrics.get("sym"), "pass", "ok")
+    source_scorecard.record_mention(state, {
+        "source": source,
+        "post_id": source,
+        "ca": ca,
+        "ticker": metrics.get("sym") or "",
+        "name": metrics.get("name") or "",
+        "mc_at_post": metrics.get("mc"),
+        "posted": False,
+        "post_type": "fresh",
+    })
     if scanner.deliver_alert(state, token, chat_id, metrics, info):
         stats["posted"] += 1
+        for row in (state.get("source_scorecard") or {}).get("mentions") or []:
+            if isinstance(row, dict) and row.get("ca") == ca and row.get("source") == source:
+                row["posted"] = True
     return safety_used
 
 
-def run_pump_graduating(state, scanner, token, chat_id, dry_run, deadline=None):
-    source = "pump_graduating"
-    stats = {"candidates": 0, "passed": 0, "posted": 0, "failed": 0, "skipped": 0}
+def _pump_mints(scanner, deadline=None):
+    """Collect possible graduating mints from free public lists."""
+    found = []
+    seen = set()
+
+    def add(mint, coin=None):
+        mint = scanner.normalize_ca(mint) if mint else ""
+        if not mint or mint in seen:
+            return
+        seen.add(mint)
+        found.append((mint, coin if isinstance(coin, dict) else None))
+
+    # DexScreener pump.fun pairs first: those are the coins most likely near graduation.
+    if deadline is None or time.time() < deadline:
+        try:
+            data, _err = scanner.get_json(
+                "https://api.dexscreener.com/latest/dex/search",
+                params={"q": "pumpfun"},
+                tries=1,
+                timeout=8,
+            )
+            pairs = data.get("pairs") if isinstance(data, dict) else None
+            for pair in pairs or []:
+                if str(pair.get("chainId") or "").lower() != "solana":
+                    continue
+                if str(pair.get("dexId") or "").lower() not in ("pumpfun", "pump"):
+                    continue
+                add((pair.get("baseToken") or {}).get("address"))
+        except Exception as exc:
+            scanner.log("pump_graduating search skipped:", type(exc).__name__)
     try:
         data, err = scanner.get_json(
             "https://frontend-api-v3.pump.fun/coins/currently-live?offset=0&limit=48&includeNsfw=false",
             tries=1, timeout=8,
         )
+        coins = data if isinstance(data, list) else []
+        if not coins:
+            scanner.log("pump_graduating live list skipped:", err or "empty")
+        for coin in coins:
+            if isinstance(coin, dict) and not coin.get("complete"):
+                add(coin.get("mint"), coin)
     except Exception as exc:
-        scanner.log("pump_graduating skipped:", type(exc).__name__)
-        return stats
-    coins = data if isinstance(data, list) else []
-    if not coins:
-        scanner.log("pump_graduating skipped:", err or "empty")
+        scanner.log("pump_graduating live list skipped:", type(exc).__name__)
+    return found
+
+
+def run_pump_graduating(state, scanner, token, chat_id, dry_run, deadline=None):
+    source = "pump_graduating"
+    stats = {"candidates": 0, "passed": 0, "posted": 0, "failed": 0, "skipped": 0}
+    mints = _pump_mints(scanner, deadline)
+    if not mints:
+        scanner.log("pump_graduating: candidates 0, passed 0, posted 0")
         return stats
     safety_used = 0
-    for coin in coins:
+    curve_reads = 0
+    for ca, coin in mints:
         if deadline is not None and time.time() >= deadline:
             break
         if stats["candidates"] >= CANDIDATE_CAP:
             break
-        if not isinstance(coin, dict) or coin.get("complete"):
-            continue
-        fill = holders.fill_rate(coin.get("virtual_sol_reserves"))
-        if fill is None:
+        fill = graduating_fill(coin=coin)
+        if fill is None and curve_reads < CURVE_READ_CAP:
+            curve_reads += 1
             try:
-                import curve
-                fill = curve.curve_fill(curve.curve_state(coin.get("mint")))
+                fill = graduating_fill(state=curve.curve_state(ca))
             except Exception:
                 fill = None
         if fill is None or fill < PUMP_FILL_MIN or fill > PUMP_FILL_MAX:
             continue
-        ca = scanner.normalize_ca(coin.get("mint"))
         pair = _best_pair(scanner, ca)
         if not pair:
             continue
@@ -150,10 +228,44 @@ def run_fresh_migration(state, scanner, token, chat_id, dry_run, deadline=None):
         scanner.log("fresh_migration skipped:", type(exc).__name__)
         return stats
     pools = data.get("data") if isinstance(data, dict) else None
-    if not pools:
-        scanner.log("fresh_migration skipped:", err or "empty")
-        return stats
     safety_used = 0
+    if not pools:
+        scanner.log("fresh_migration gecko skipped:", err or "empty")
+        try:
+            search, _serr = scanner.get_json(
+                "https://api.dexscreener.com/latest/dex/search",
+                params={"q": "pumpswap"},
+                tries=1,
+                timeout=8,
+            )
+            for pair in (search.get("pairs") if isinstance(search, dict) else None) or []:
+                if str(pair.get("chainId") or "").lower() != "solana":
+                    continue
+                dex = str(pair.get("dexId") or "").lower()
+                if dex not in ("pumpswap", "raydium"):
+                    continue
+                created = pair.get("pairCreatedAt")
+                if not isinstance(created, (int, float)):
+                    continue
+                created_s = created / 1000.0 if created > 10_000_000_000 else float(created)
+                if (time.time() - created_s) / 60.0 > MIGRATION_MAX_AGE_MIN:
+                    continue
+                ca = scanner.normalize_ca((pair.get("baseToken") or {}).get("address"))
+                if not ca:
+                    continue
+                tx = ((pair.get("txns") or {}).get("m5") or {})
+                b5 = _num(tx.get("buys")) or 0
+                s5 = _num(tx.get("sells")) or 0
+                if s5 <= 0 or b5 < s5 * MIGRATION_BUY_SELL:
+                    continue
+                stats["candidates"] += 1
+                safety_used = _consider(state, scanner, token, chat_id, source, ca, pair, stats, safety_used)
+                if stats["candidates"] >= CANDIDATE_CAP:
+                    break
+        except Exception as exc:
+            scanner.log("fresh_migration search skipped:", type(exc).__name__)
+        scanner.log(f"fresh_migration: candidates {stats['candidates']}, passed {stats['passed']}, posted {stats['posted']}")
+        return stats
     now = time.time()
     for pool in pools:
         if deadline is not None and time.time() >= deadline:

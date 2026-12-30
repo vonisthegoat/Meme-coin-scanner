@@ -98,6 +98,15 @@ def test_track_open_and_dump():
     rec["ts"] = time.time() - 15 * 60
     rec["peak_mc"] = None
     rec["last_mc"] = None
+    filled = statsbook.track_open_prices(state, lambda cas: {CA: {"mc": None, "liq": 0.05}})
+    assert filled == 1
+    rec = state["alert_stats"]["open"][CA]
+    assert rec["last_mc"] == 36_000
+    assert rec["peak_mc"] == 36_000
+    rec["ts"] = time.time() - 15 * 60
+    rec.pop("mc_15m", None)
+    rec.pop("dump_15m", None)
+    rec["min_mc_15m"] = 36_000
     filled = statsbook.track_open_prices(state, lambda cas: {CA: {"mc": 27_000, "liq": 12_000}})
     assert filled == 1
     rec = state["alert_stats"]["open"][CA]
