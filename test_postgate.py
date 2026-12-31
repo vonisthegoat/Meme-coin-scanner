@@ -48,6 +48,9 @@ def test_slr_profile_and_rejects():
     assert not ok and why.startswith("not_slr_profile")
     ok, why = postgate.slr_profile(_slr(liq=11_662))
     assert not ok and "liq" in why
+    bare = _slr(socials={}, social_links=[])
+    ok, why = postgate.slr_profile(bare, _pair(info={"socials": [], "websites": []}))
+    assert ok, why
     narratives.set_x_data_unavailable(True)
     try:
         ok, why, _ = narratives.verifiable_reason(_slr(source="sol_early_trending", lane="sol_early_trending"), {})

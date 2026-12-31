@@ -53,6 +53,43 @@ def lane_of(metrics):
     return lane or "fresh"
 
 
+def dedupe_closed(state):
+    """Keep one closed row per call. Same CA and call time is one post, not four."""
+    if not isinstance(state, dict):
+        return 0
+    book = _book(state)
+    kept = []
+    seen = {}
+    removed = 0
+    for row in book["closed"]:
+        if not isinstance(row, dict):
+            removed += 1
+            continue
+        key = (row.get("ca"), row.get("ts"))
+        if key in seen:
+            prev = kept[seen[key]]
+            # Keep the later close, but the higher peak.
+            peak = row.get("peak_mc")
+            prev_peak = prev.get("peak_mc")
+            if isinstance(peak, (int, float)) and (
+                not isinstance(prev_peak, (int, float)) or peak > prev_peak
+            ):
+                prev["peak_mc"] = peak
+            removed += 1
+            continue
+        seen[key] = len(kept)
+        kept.append(row)
+    book["closed"] = kept[-200:]
+    return removed
+
+
+def _closed_call(book, ca, ts):
+    for row in book.get("closed") or []:
+        if isinstance(row, dict) and row.get("ca") == ca and row.get("ts") == ts:
+            return True
+    return False
+
+
 def _book(state):
     book = state.setdefault("alert_stats", {})
     if not isinstance(book.get("open"), dict):
@@ -119,6 +156,8 @@ def track_open_prices(state, price_fn, now=None):
             continue
         if len(pending) >= TRACK_OPEN_CAP:
             break
+        if _closed_call(book, ca, rec.get("ts")):
+            continue
         pending.append(ca)
         mc = rec.get("mc")
         if isinstance(mc, (int, float)) and mc > 0:
@@ -200,6 +239,7 @@ def refresh(state, now=None):
     hours = float(settings.section("paper").get("round_hours") or 24)
     limit = hours * 3600
     book = _book(state)
+    dedupe_closed(state)
     alerted = state.get("alerted") if isinstance(state.get("alerted"), dict) else {}
     still_open = {}
     for ca, rec in list(book["open"].items()):
@@ -222,7 +262,8 @@ def refresh(state, now=None):
         if isinstance(rec.get("ts"), (int, float)) and age >= limit and ret is not None:
             rec["status"] = "closed"
             rec["closed_ts"] = now
-            book["closed"].append(rec)
+            if not _closed_call(book, ca, rec.get("ts")):
+                book["closed"].append(rec)
         else:
             still_open[ca] = rec
     book["open"] = still_open

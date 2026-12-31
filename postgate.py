@@ -14,6 +14,9 @@ UNTWEETED_MC_MIN = 25_000
 UNTWEETED_MC_MAX = 60_000
 UNTWEETED_MAX_AGE_MIN = 60.0
 UNTWEETED_LIQ_MIN = 15_000
+# Social stays recorded, but a missing link no longer blocks a coin that
+# already fits the rest of the early shape. Several SOL Early skips later ran.
+UNTWEETED_REQUIRE_SOCIAL = False
 UNTWEETED_M5_MIN = 0.0          # 5m change must be positive (strictly above 0)
 UNTWEETED_V5_MIN = 1_500.0      # active 5m volume, USD
 
@@ -159,7 +162,7 @@ def slr_profile(metrics, pair=None, extra_social=None):
         return False, f"not_slr_profile MC ${mc:,.0f} outside ${UNTWEETED_MC_MIN:,.0f}-${UNTWEETED_MC_MAX:,.0f}"
     if age >= UNTWEETED_MAX_AGE_MIN:
         return False, f"not_slr_profile age {age:.0f}m >= {UNTWEETED_MAX_AGE_MIN:.0f}m"
-    if not has_real_social(metrics, pair, extra_social):
+    if UNTWEETED_REQUIRE_SOCIAL and not has_real_social(metrics, pair, extra_social):
         return False, "not_slr_profile no real social"
     if liq < UNTWEETED_LIQ_MIN:
         return False, f"not_slr_profile liq ${liq:,.0f} < ${UNTWEETED_LIQ_MIN:,.0f}"

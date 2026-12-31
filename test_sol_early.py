@@ -126,7 +126,7 @@ def test_source_fresh_gates():
     assert not ok and "moved" in why
     bare = dict(pair, info={"socials": [], "websites": []})
     ok, why = src.source_fresh(bare, 32_000, now - 120, now=now)
-    assert not ok and "social" in why
+    assert ok, why
 
 
 def test_scorecard_and_distrust():

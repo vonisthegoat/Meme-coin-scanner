@@ -2850,16 +2850,72 @@ def gate_alert(state, m, info=None, pair=None):
     ok, why, _matched = narratives.verifiable_reason(m, state, pair=pair, info=info)
     if not ok:
         log(f"skip {m.get('sym')}: {why}")
+        decisionlog.record(m.get("lane") or m.get("source") or "main", m.get("ca"), m.get("sym"), "skip", why)
         return False
     allow, why2 = narratives.should_alert(state, m.get("ca"), m)
     if not allow:
         log(f"skip {m.get('sym')}: {why2}")
+        decisionlog.record(m.get("lane") or m.get("source") or "main", m.get("ca"), m.get("sym"), "skip", why2)
         return False
+    return True
+
+
+_REMOTE_ALERTED = {"ts": 0.0, "cas": set()}
+
+
+def _remote_alerted_cas():
+    """CAs already posted by the other live workflow. Empty on a fetch miss."""
+    now = time.time()
+    if now - float(_REMOTE_ALERTED.get("ts") or 0) < 20 and _REMOTE_ALERTED.get("cas") is not None:
+        return _REMOTE_ALERTED["cas"]
+    cas = set()
+    try:
+        raw, err = get_json(
+            "https://raw.githubusercontent.com/vonisthegoat/Meme-coin-scanner/main/state.json",
+            tries=1,
+            timeout=8,
+        )
+        if isinstance(raw, dict):
+            cas = set((raw.get("alerted") or {}) if isinstance(raw.get("alerted"), dict) else [])
+            cas.update((raw.get("call_log") or {}) if isinstance(raw.get("call_log"), dict) else [])
+    except Exception:
+        cas = set()
+    _REMOTE_ALERTED["ts"] = now
+    _REMOTE_ALERTED["cas"] = cas
+    return cas
+
+
+def already_posted(state, metrics):
+    """One CA posts once, unless Big Runner cooldown or a new catalyst allows it."""
+    metrics = metrics if isinstance(metrics, dict) else {}
+    ca = metrics.get("ca")
+    if not ca:
+        return False
+    if ca in X_REPUMP:
+        return False
+    local = ca in (state.get("alerted") or {}) or ca in (state.get("call_log") or {})
+    remote = ca in _remote_alerted_cas()
+    if not local and not remote:
+        return False
+    if remote and not local:
+        return True
+    lane = str(metrics.get("lane") or metrics.get("source") or "")
+    if lane == "big_runner" or metrics.get("big_runner"):
+        try:
+            import big_runner
+            blocked, _why = big_runner.cooldown_blocks(state, ca, metrics.get("mc"))
+            return bool(blocked)
+        except Exception:
+            return True
     return True
 
 
 def deliver_alert(state, token, chat_id, m, info):
     """Post one VIP card. The photo is the DexScreener image when that URL exists."""
+    if already_posted(state, m):
+        log(f"skip {m.get('sym')}: already called")
+        decisionlog.record(m.get("lane") or m.get("source") or "main", m.get("ca"), m.get("sym"), "skip", "already called")
+        return False
     try:
         import source_scorecard
         lane = str(m.get("lane") or m.get("source") or "")

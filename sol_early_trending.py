@@ -27,6 +27,7 @@ VOLUME_LEAD = 1.5
 SOL_EARLY_MC_MAX = 60_000
 SOL_EARLY_AGE_MAX_MINUTES = 60.0
 SOL_EARLY_MAX_POST_MOVE_MULT = 2.0
+SOL_EARLY_REQUIRE_SOCIAL = False
 RETRY_KEEP_SEC = 60 * 60
 
 _POST_ID = re.compile(r'data-post="solearlytrending/(\d+)"')
@@ -339,7 +340,7 @@ def source_fresh(pair, mc_at_post=None, post_ts=None, metrics=None, extra_social
     moved = _move_mult(pair, mc_at_post, post_ts, now=now)
     if moved is not None and moved > SOL_EARLY_MAX_POST_MOVE_MULT:
         return False, f"sol early moved {moved:.2f}x since post"
-    if not postgate.has_real_social(metrics, pair, extra_social):
+    if SOL_EARLY_REQUIRE_SOCIAL and not postgate.has_real_social(metrics, pair, extra_social):
         return False, "sol early no real social"
     return True, "ok"
 
